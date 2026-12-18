@@ -163,7 +163,7 @@ stick.addEventListener('pointermove', e => { if (e.pointerId === sid) stickMove(
 const stickEnd = e => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ''; input.x = input.y = 0; };
 stick.addEventListener('pointerup', stickEnd); stick.addEventListener('pointercancel', stickEnd);
 document.querySelectorAll('.k').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); input.press.push(b.dataset.b); b.classList.add('on'); }); const off = () => b.classList.remove('on'); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
-const KB = { KeyQ: 'FB', KeyE: 'UP', KeyU: 'LP', KeyI: 'MP', KeyO: 'HP', KeyJ: 'LK', KeyK: 'MK', KeyL: 'HK', Space: 'SA' }; const held = {};
+const KB = { KeyJ: 'P', KeyK: 'K', KeyL: 'J', KeyU: 'P', KeyI: 'K', KeyO: 'J', Space: 'SA' }; const held = {};
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (KB[e.code] && !e.repeat && match) { input.press.push(KB[e.code]); e.preventDefault(); } if (e.code === 'Escape' && match) $('pauseB').click(); held[e.code] = true; keyDir(); });
 addEventListener('keyup', e => { held[e.code] = false; keyDir(); });
 function keyDir() { if (sid !== null) return; input.x = (held.KeyD || held.ArrowRight ? 1 : 0) - (held.KeyA || held.ArrowLeft ? 1 : 0); input.y = (held.KeyW || held.ArrowUp ? 1 : 0) - (held.KeyS || held.ArrowDown ? 1 : 0); }
@@ -171,14 +171,14 @@ function keyDir() { if (sid !== null) return; input.x = (held.KeyD || held.Arrow
 // ---------- latihan ----------
 const TUT = [
   { t: 'Geser joystick ke <b>kanan</b> untuk maju mendekati boneka.', ok: () => input.x > 0 },
-  { t: 'Tekan <b>LP</b> (pukul ringan) untuk memukul cepat.', key: 'LP' },
-  { t: 'Tekan <b>HP</b> (pukul berat): lambat tapi sakit.', key: 'HP' },
-  { t: 'Tekan <b>MK</b> (tendang sedang): jangkauannya lebih jauh.', key: 'MK' },
-  { t: 'Tahan joystick <b>ke bawah</b> lalu tekan <b>HK</b> untuk sapuan yang menjatuhkan lawan.', key: 'cHK' },
-  { t: 'Geser joystick <b>ke atas</b> untuk lompat, lalu tekan tombol <b>Tendang</b> di udara.', key: 'jK' },
-  { t: 'Tekan <b>BOLA</b> untuk menembakkan bola energi dari jauh.', key: 'FB' },
-  { t: 'Tekan <b>NAIK</b> untuk pukulan naik berapi. Kebal di awal, bagus untuk melawan lompatan!', key: 'UP' },
-  { t: 'Combo: tekan <b>LP</b> lalu cepat tekan <b>MP</b>. Dapatkan <b>2 HIT</b>!', combo: 2 },
+  { t: 'Tekan <b>PUKUL</b> untuk memukul cepat.', key: 'LP' },
+  { t: 'Tekan <b>PUKUL</b> 3x cepat: pukulan makin kuat (ringan, sedang, berat).', key: 'HP' },
+  { t: 'Tahan joystick <b>ke depan</b> lalu tekan <b>TENDANG</b>: tendangan berat.', key: 'HK' },
+  { t: 'Tahan joystick <b>ke bawah-depan</b> lalu tekan <b>TENDANG</b> untuk sapuan yang menjatuhkan lawan.', key: 'cHK' },
+  { t: 'Geser joystick <b>ke atas</b> untuk lompat, lalu tekan <b>TENDANG</b> di udara.', key: 'jK' },
+  { t: 'Mundur menjauh, lalu tekan <b>JURUS</b>: bola energi!', key: 'FB' },
+  { t: 'Dekati boneka, lalu tekan <b>JURUS</b>: pukulan naik berapi!', key: 'UP' },
+  { t: 'Combo: tekan <b>PUKUL</b> beberapa kali dengan cepat. Dapatkan <b>2 HIT</b>!', combo: 2 },
   { t: 'Bar biru sudah penuh. Tekan <b>SUPER</b> untuk jurus pamungkas!', key: 'SA', fill: true },
   { t: 'Untuk <b>menangkis</b>, tahan joystick <b>menjauhi</b> lawan. Tahan ke bawah-belakang untuk menangkis serangan bawah. Latihan selesai, silakan coba bebas!', end: true },
 ];

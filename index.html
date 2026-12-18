@@ -172,13 +172,13 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 #stick{width:150px;height:150px;border-radius:50%;background:#ffffff14;border:3px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0008}
 #stick .ar{position:absolute;font-size:14px;opacity:.6;font-weight:800}
-.pad{display:grid;grid-template-columns:repeat(3,60px);gap:8px;pointer-events:auto;justify-items:center}
-.k{width:60px;height:60px;border-radius:50%;border:3px solid #ffffffcc;font-weight:800;font-size:12px;line-height:1;display:grid;place-items:center;text-align:center;touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(2,78px);gap:8px;pointer-events:auto;justify-items:center}
+.k{width:78px;height:78px;border-radius:50%;border:3px solid #ffffffcc;font-weight:800;font-size:13px;line-height:1;display:grid;place-items:center;text-align:center;touch-action:none}
 .k.p{background:#e6394699}.k.kk{background:#2e7dd799}.k:active,.k.on{filter:brightness(1.6);transform:scale(.94)}
 .k small{display:block;font-size:10px;opacity:.85}
-.sprow{grid-column:1/4;display:flex;gap:8px;width:100%}.k.sp{flex:1;width:auto;height:38px;border-radius:14px;background:#ff8a1a99;font-size:14px}#kSA{grid-column:1/4;width:100%;height:44px;border-radius:14px;background:#073a44;border-color:var(--c);font-size:16px}#kSA.ready{background:var(--c);color:#062a30;box-shadow:0 0 16px var(--c)}
-@media (max-width:420px){#stick{width:128px;height:128px}#knob{width:56px;height:56px;margin:-28px 0 0 -28px}.pad{grid-template-columns:repeat(3,56px);gap:7px}.k{width:56px;height:56px}}
-@media (max-height:430px){#stick{width:120px;height:120px}#knob{width:52px;height:52px;margin:-26px 0 0 -26px}.pad{grid-template-columns:repeat(3,52px)}.k{width:52px;height:52px}#kSA{height:38px}.k.sp{height:32px}}
+.sprow{grid-column:1/4;display:flex;gap:8px;width:100%}.k.sp{background:#ff8a1a99}#kSA{background:#073a44;border-color:var(--c)}#kSA.ready{background:var(--c);color:#062a30;box-shadow:0 0 16px var(--c)}
+@media (max-width:420px){#stick{width:128px;height:128px}#knob{width:56px;height:56px;margin:-28px 0 0 -28px}.pad{grid-template-columns:repeat(2,70px);gap:8px}.k{width:70px;height:70px}}
+@media (max-height:430px){#stick{width:120px;height:120px}#knob{width:52px;height:52px;margin:-26px 0 0 -26px}.pad{grid-template-columns:repeat(2,64px)}.k{width:64px;height:64px}}
 </style>
 <div id="vs" hidden><div class="vh l"><img id="vsI0" alt=""><div class="vn"><b id="vsN0"></b><span id="vsC0"></span></div></div><div class="vh r"><img id="vsI1" alt=""><div class="vn"><b id="vsN1"></b><span id="vsC1"></span></div></div><div class="vsT">VS</div><div class="vsS">GANG WARUNG · MALAM</div></div>
 <div id="cap"></div>
@@ -192,10 +192,8 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 <div id="ctl" hidden>
   <div id="stick"><div id="knob"></div><span class="ar" style="top:6px;left:50%;transform:translateX(-50%)">LOMPAT</span><span class="ar" style="bottom:6px;left:50%;transform:translateX(-50%)">JONGKOK</span></div>
   <div class="pad">
-    <button class="k p" data-b="LP">LP<small>Pukul ringan</small></button><button class="k p" data-b="MP">MP<small>Pukul sedang</small></button><button class="k p" data-b="HP">HP<small>Pukul berat</small></button>
-    <button class="k kk" data-b="LK">LK<small>Tendang ringan</small></button><button class="k kk" data-b="MK">MK<small>Tendang sedang</small></button><button class="k kk" data-b="HK">HK<small>Tendang berat</small></button>
-    <div class="sprow"><button class="k sp" data-b="FB">BOLA</button><button class="k sp" data-b="UP">NAIK</button></div>
-    <button class="k" id="kSA" data-b="SA">SUPER</button>
+    <button class="k p" data-b="P">PUKUL</button><button class="k kk" data-b="K">TENDANG</button>
+    <button class="k sp" data-b="J">JURUS</button><button class="k" id="kSA" data-b="SA">SUPER</button>
   </div>
 </div>
 

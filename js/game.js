@@ -155,6 +155,16 @@ export class Match {
   // tombol: LP MP HP LK MK HK SA
   press(p, btn) {
     if (p.ko || p.down > 0 || p.stun > 0 || this.state !== 'fight') return;
+    // tombol sederhana: PUKUL / TENDANG / JURUS -> kekuatan dipilih otomatis
+    if (btn === 'P' || btn === 'K' || btn === 'J') {
+      const now = performance.now();
+      if (p.act && !(p.hitDone && p.landed && p.act.m <= 7)) { p.buf = { b: btn, t: now }; return; } // simpan tekanan, jalankan begitu serangan selesai
+      const o = this.P[1 - p.k], fwd = this.dirOf(p) * p.face > .5;
+      if (btn === 'J') btn = Math.abs(o.x - p.x) < 1.6 ? 'UP' : 'FB';
+      else { const chain = p.lastB === btn && now - p.lastBT < 800 ? Math.min(2, p.chainN + 1) : 0;
+        const lvl = fwd ? 2 : chain; btn = ['L', 'M', 'H'][lvl] + btn;
+        const ok = this.press(p, btn); if (ok) { p.lastB = btn[1]; p.lastBT = now; p.chainN = lvl; } return ok; }
+    }
     if (p.act) { // batalkan serangan ringan ke serangan berikutnya (combo) setelah kena
       if (!(p.hitDone && p.landed && p.act.m <= 7 && btn !== 'SA')) return;
     }
@@ -165,10 +175,11 @@ export class Match {
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
     const mv = MOVES[CHARS[p.ci].style]?.[key]; p.vi = (p.vi || 0) + 1; p.seq = mv ? mv[p.vi % mv.length] : a.p;
-    p.act = a; p.actKey = key; p.t = 0; p.hitDone = false; p.landed = false;
+    p.act = a; p.actKey = key; p.t = 0; if (this.cfg.dummy) this.cfg.onEvent?.({ type: 'act', key, by: p.k }); p.hitDone = false; p.landed = false;
     if (a.rise) { p.vy = 7; p.y = .001; p.vx = p.face * 1.3; p.f.grounded = false; snd(240, .25, 'sawtooth', .08); }
     if (a.super) { snd(180, .7, 'sawtooth', .12); this.say(CHARS[p.ci].ulti.toUpperCase() + '!', .9); }
     else snd(700 - a.dmg * 25, .05, 'triangle', .05);
+    return true;
   }
   hurt(att, def, a, proj) {
     const dx = def.x - att.x; if (def.ko || def.down > 0) return false;
@@ -281,7 +292,7 @@ export class Match {
         if (!p.hitDone && p.t >= a.hit) { p.hitDone = true;
           if (a.proj) this.shoot(p);
           else { p.x += p.face * (a.super ? .5 : .1); if (a.dmg > 9 && !a.super) { const gx = p.x + p.face * a.reach * .75, gy = a.crouch ? .5 : 1.35; this.ar.spark(gx, gy, '#ffb347'); this.emit({ ev: 'spark', x: gx, y: gy, c: '#ffb347' }); } this.hurt(p, o, a); } }
-        if (p.t >= a.dur) p.act = null;
+        if (p.t >= a.dur) { p.act = null; if (p.buf && now - p.buf.t < 350) { const b = p.buf.b; p.buf = null; this.press(p, b); } else p.buf = null; }
       }
       // lompat (joystick ke atas)
       if (live && my > .5 && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { p.vy = 5.6; p.y = .001; p.vx = mx * 2.4; snd(500, .08, 'triangle', .06); }
