@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Fighter } from './fighter.js';
 
 export const CHARS = [
-  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.2, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true },
+  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.2, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
   { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 2.7, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf' },
 ];
 
@@ -29,6 +29,7 @@ const A = {
   jK: { dur: .5, hit: .16, dmg: 9, reach: 1.2, h: 'over', p: [[0, 'jkick', 22]], m: 7, air: true },
   FB: { dur: .62, hit: .2, dmg: 8, reach: 99, h: 'high', p: [[0, 'windR', 22], [.16, 'palm', 30], [.46, 'idle', 10]], m: 6, proj: true },
   UP: { dur: .78, hit: .14, dmg: 12, reach: 1.1, h: 'high', p: [[0, 'crouch', 34], [.06, 'upper', 32], [.6, 'idle', 8]], m: 8, rise: true, down: true },
+  DP: { dur: .72, hit: .3, dmg: 14, reach: 1.25, h: 'high', p: [[0, 'windR', 26], [.2, 'cross', 34], [.5, 'idle', 10]], m: 0, dash: true, down: true, launch: true },
   SA: { dur: 1.3, hit: .82, dmg: 28, reach: 1.9, h: 'high', p: [[0, 'ultiCharge', 10], [.74, 'ultiHit', 24]], m: 0, super: true, down: true },
 };
 // gerakan per gaya: tiap tombol punya beberapa variasi yang dipakai bergantian (ancang-ancang -> pukul -> kembali)
@@ -191,7 +192,7 @@ export class Match {
     const c = this.cfg, [ga, gb] = await Promise.all([loadFresh(c.p1), loadFresh(c.p2)]);
     this.P = [ga, gb].map((g, k) => {
       const f = new Fighter(g); f.style = CHARS[k ? c.p2 : c.p1].style; this.ar.S.add(f.root);
-      return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 200, ul: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
+      return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 200, ul: 0, jm: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
     });
     // bayangan untuk jurus super (Josh)
     await Promise.all(this.P.map(async p => { if (!CHARS[p.ci].shadow) return; const g = await loadFresh(p.ci); const f = new Fighter(g); f.style = CHARS[p.ci].style; const col = new THREE.Color(this.cfg.aura?.[p.k] || '#8a4dff');
@@ -228,7 +229,7 @@ export class Match {
       const now = performance.now();
       if (p.act && !(p.hitDone && p.landed && p.act.m <= 7)) { p.buf = { b: btn, t: now }; return; } // simpan tekanan, jalankan begitu serangan selesai
       const o = this.P[1 - p.k], fwd = this.dirOf(p) * p.face > .5;
-      if (btn === 'J') btn = Math.abs(o.x - p.x) < 1.6 ? 'UP' : 'FB';
+      if (btn === 'J') btn = CHARS[p.ci].jurus || (Math.abs(o.x - p.x) < 1.6 ? 'UP' : 'FB');
       else { const chain = p.lastB === btn && now - p.lastBT < 800 ? Math.min(2, p.chainN + 1) : 0;
         const lvl = fwd ? 2 : chain; btn = ['L', 'M', 'H'][lvl] + btn;
         const ok = this.press(p, btn); if (ok) { p.lastB = btn[1]; p.lastBT = now; p.chainN = lvl; } return ok; }
@@ -238,7 +239,7 @@ export class Match {
     }
     let key = btn;
     if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; }
-    else if (btn === 'FB' || btn === 'UP') { if (p.y > 0) return; if (btn === 'FB' && p.fb) return; }
+    else if (btn === 'FB' || btn === 'UP' || btn === 'DP') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
     else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
@@ -256,20 +257,21 @@ export class Match {
     if (a.air && Math.abs(att.y - def.y) > 1.2) return;
     if (!a.air && def.y > .8 && a.h === 'low') return;
     att.landed = true;
-    const back = (this.dirOf(def) * -att.face) > 0; // def menahan arah menjauhi penyerang
+    const back = (this.dirOf(def) * -att.face) > 0 || this.blkOf(def); // def menahan arah menjauhi penyerang
     let blocked = def.blockHold && back && !def.act && def.stun <= 0 && def.y <= 0 && !a.super;
     if (blocked && a.h === 'low' && !def.crouch) blocked = false;
     if (blocked && a.h === 'over' && def.crouch) blocked = false;
     let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp;
     const col = this.cfg.aura?.[att.k] || '#ffe066';
-    if (blocked) { dmg *= .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); }
+    if (blocked) { dmg *= .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); def.jm = Math.min(100, (def.jm || 0) + 3); }
     else {
       const ctr = def.act ? (def.hitDone ? 'PUNISH COUNTER' : 'COUNTER HIT') : null;
       if (ctr) { dmg *= def.hitDone ? 1.3 : 1.2; this.ui.banner(att.k, ctr); this.emit({ ev: 'ctr', k: att.k, t: ctr }); snd(990, .12, 'square', .07); }
+      att.jm = Math.min(100, (att.jm || 0) + 7); def.jm = Math.min(100, (def.jm || 0) + 4);
       att.combo = (att.lastHit && performance.now() - att.lastHit < 900) ? att.combo + 1 : 1; att.lastHit = performance.now(); att.stats.hits++; att.stats.maxCombo = Math.max(att.stats.maxCombo, att.combo);
       if (att.combo > 1) { dmg *= Math.max(.5, 1 - (att.combo - 1) * .1); this.ui.combo(att.k, att.combo); this.emit({ ev: 'combo', k: att.k, n: att.combo }); }
       def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; if (ctr) def.stun += .15; def.kb = att.face * (a.super ? 6 : a.dmg > 9 ? 3.2 : 1.8); this.hitstop = a.dmg > 9 ? .09 : .05;
-      if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = 1.1; def.vy = a.super ? 4 : 2.2; def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
+      if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = a.launch ? 1.5 : 1.1; def.vy = a.launch ? 5 : a.super ? 4 : 2.2; if (a.launch) { def.kb = att.face * 13; this.shake = .4; this.hitstop = .14; } def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
       else def.f.pose(def.crouch ? 'crouchBlock' : a.h === 'low' ? 'hitLow' : a.h === 'mid' ? 'hitMid' : (att.combo % 2 ? 'hit' : 'hitMid'), 30);
       this.shake = a.super ? .5 : a.dmg > 9 ? .22 : .12;
       snd(a.h === 'low' ? 140 : 200 + a.dmg * 6, .12, 'square', .2);
@@ -282,6 +284,7 @@ export class Match {
     this.cfg.onEvent?.({ type: 'hit', key: proj ? 'FB' : att.actKey, blocked, combo: att.combo, by: att.k });
     if (def.hp <= 0) this.ko(def, att);
   }
+  blkOf(p) { const inp = p.k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? null : this.remote); return !!inp?.block; }
   dirOf(p) { const inp = p.k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); return inp?.x || 0; }
   ko(def, win) {
     def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'roundEnd'; snd(110, .5, 'sawtooth', .2);
@@ -313,8 +316,9 @@ export class Match {
     if (dist > 1.4) inp.x = toward; else if (dist < .65) inp.x = -toward * .7; else inp.x = toward * p.ai.sd * .8;
     p.ai.sp = (p.ai.sp ?? 1.5) - dt;
     if (p.ai.sp <= 0 && this.state === 'fight' && p.y <= 0) { p.ai.sp = .8 + Math.random() * 1.6;
-      if (dist > 2.3 && !p.fb && Math.random() < d.aggr) { inp.x = 0; return this.press(p, 'FB'); }
-      if (dist < 1.4 && (o.y > .3 || o.act) && Math.random() < d.aggr * .7) return this.press(p, 'UP'); }
+      if ((p.jm || 0) >= 100 && CHARS[p.ci].jurus) { if (dist < 3 && Math.random() < d.aggr) return this.press(p, CHARS[p.ci].jurus); }
+      else if (dist > 2.3 && !p.fb && (p.jm || 0) >= 100 && Math.random() < d.aggr) { inp.x = 0; return this.press(p, 'FB'); }
+      if (!CHARS[p.ci].jurus && (p.jm || 0) >= 100 && dist < 1.4 && (o.y > .3 || o.act) && Math.random() < d.aggr * .7) return this.press(p, 'UP'); }
     if (p.ai.next <= 0 && dist < 1.55) {
       p.ai.next = d.think[0] + Math.random() * (d.think[1] - d.think[0]);
       if (Math.random() > d.aggr) return;
@@ -349,19 +353,22 @@ export class Match {
       p.lastDir = dirNow;
       if (p.kb) { p.x += p.kb * dt; p.kb *= Math.pow(.002, dt); if (Math.abs(p.kb) < .05) p.kb = 0; }
       if (p.dash > 0) { p.dash -= dt; const fw = p.dashDir * p.face > 0; p.x += p.dashDir * (fw ? 8 : 6.5) * dt * Math.min(1, p.dash * 8); mx = 0; const g2 = .55; if (Math.abs(o.x - p.x) < g2) p.x = o.x - Math.sign(o.x - p.x || -p.face) * g2; p.x = Math.max(-6.5, Math.min(6.5, p.x)); p.f.layer(0, 0, 0); p.f.pose(fw ? 'body' : 'block', 26); this.place(p, dt, now); continue; }
-      p.blockHold = live && mx * p.face < 0;
+      const btnBlk = live && this.blkOf(p); if (btnBlk) mx = 0;
+      p.blockHold = live && (mx * p.face < 0 || btnBlk);
       p.crouch = live && my < -.5 && p.y <= 0 && p.down <= 0;
       if (p.stun > 0) { p.stun -= dt; mx = 0; }
       if (p.down > 0 && !p.ko) { p.down -= dt; mx = 0; if (p.down <= .35 && p.y <= 0) { p.f.grounded = true; p.f.pose('crouch', 10); } }
       if (p.act) {
         mx = 0; p.t += dt; const a = p.act; const sq = p.seq || a.p; let pose = sq[0]; for (const q of sq) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]);
         if (a.super) { const L = this.ar.ultiLight; L.color.set(this.cfg.aura?.[k] || '#4df3ff'); L.position.set(p.x + p.face * .4, 1.3, .6); L.intensity = 9 * Math.sin(Math.min(1, p.t / a.dur) * Math.PI); }
+        if (a.dash && p.t > .08 && p.t < a.hit) { const nx = p.x + p.face * 9 * dt; if (Math.abs(o.x - nx) > .7) p.x = nx; if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .04; this.ar.spark(p.x + p.face * .5, 1.35, '#ffcf4a'); } }
         if (a.rise && p.t < .5 && (p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .035; const fx = p.x + p.face * .35, fy = p.y + 1.9; this.ar.spark(fx, fy, '#ff8a1a'); this.emit({ ev: 'spark', x: fx, y: fy, c: '#ff8a1a' }); }
         if (!p.hitDone && p.t >= a.hit) { p.hitDone = true;
           if (a.proj) this.shoot(p);
           else { p.x += p.face * (a.super ? .5 : .1); if (a.dmg > 9 && !a.super) { const gx = p.x + p.face * a.reach * .75, gy = a.crouch ? .5 : 1.35; this.ar.spark(gx, gy, '#ffb347'); this.emit({ ev: 'spark', x: gx, y: gy, c: '#ffb347' }); } this.hurt(p, o, a.super && p.shadow ? Object.assign({}, a, { reach: 99 }) : a); } }
         if (p.t >= a.dur) { p.act = null; if (p.buf && now - p.buf.t < 350) { const b = p.buf.b; p.buf = null; this.press(p, b); } else p.buf = null; }
       }
+      if (this.state === 'fight' && !this.cfg.dummy) p.jm = Math.min(100, (p.jm || 0) + dt * 5);
       if (p.shadow) this.stepShadow(p, o, dt);
       // lompat (joystick ke atas)
       if (live && my > .5 && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { p.vy = 5.6; p.y = .001; p.vx = mx * 2.4; snd(500, .08, 'triangle', .06); }
@@ -387,7 +394,7 @@ export class Match {
     this.camera(dt);
     this.ui.hud(P, this.timer, this.round);
     if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
-    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2)] : 0) }); }
+    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0)]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2)] : 0) }); }
   }
   // ---------- bayangan Josh: keluar dari badan, menerjang, memukul bertubi-tubi ----------
   stepShadow(p, o, dt) {
@@ -442,7 +449,7 @@ export class Match {
   }
   // ---------- online: tamu menerima keadaan dari tuan rumah ----------
   netMsg(m) {
-    if (this.cfg.net?.role === 'host') { if (m.ev === 'in') { this.remote.x = m.x; this.remote.y = m.y; if (m.b) this.remote.press.push(...m.b); } return; }
+    if (this.cfg.net?.role === 'host') { if (m.ev === 'in') { this.remote.x = m.x; this.remote.y = m.y; this.remote.block = !!m.k; if (m.b) this.remote.press.push(...m.b); } return; }
     if (m.ev === 'st') this.snap = m;
     else if (m.ev === 'say') this.ui.say(m.t);
     else if (m.ev === 'spark') this.ar.spark(m.x, m.y, m.c, m.big);
@@ -453,10 +460,10 @@ export class Match {
   }
   stepGuest(dt, now) {
     const s = this.snap; const P = this.P;
-    if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; this.place(p, dt, now); }
+    if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; p.jm = q[8] || 0; this.place(p, dt, now); }
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.sh?.[k]; if (!p.shadow) continue; if (q) { p.shadow.x = q[0]; p.shadow.op = q[2]; if (p.shadow.f.targetName !== q[1]) p.shadow.f.pose(q[1], 30); } else p.shadow.op = 0; this.placeShadow(p, dt); }
     if (s) { this.gb = this.gb || []; const B = s.b || []; while (this.gb.length > B.length) this.ar.S.remove(this.gb.pop()); while (this.gb.length < B.length) this.gb.push(this.ar.ball(B[this.gb.length][2] ? '#ff9f43' : '#4df3ff')); B.forEach((q, i) => { this.gb[i].position.set(q[0], q[1], 0); this.gb[i].rotation.z += dt * 9; }); }
-    if (now - (this._snd || 0) > 50) { this._snd = now; const b = this.input.press.splice(0); this.cfg.net.send({ ev: 'in', x: this.input.x, y: this.input.y, b: b.length ? b : undefined }); }
+    if (now - (this._snd || 0) > 50) { this._snd = now; const b = this.input.press.splice(0); this.cfg.net.send({ ev: 'in', x: this.input.x, y: this.input.y, k: this.input.block ? 1 : 0, b: b.length ? b : undefined }); }
     this.stepCine(dt); this.camera(dt); this.ui.hud(P, s ? s.t : 60, s ? s.r : 1);
   }
 }

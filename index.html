@@ -37,6 +37,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes capIn{from{transform:translateX(var(--dx,-80px));opacity:0}}#cap.r{--dx:80px}
 body.cine #hud,body.cine #ctl,body.cine #pauseB{visibility:hidden}
 .wrapseg{flex-wrap:wrap;margin-top:4px}.wrapseg button{flex:1 1 28%;min-height:40px}
+.sa.jb{margin-top:3px;border-color:#ff8a1a88}.sa.jb i{background:#ff8a1a}.sa.jb::after{content:'JURUS'}
+.k.off{visibility:hidden;pointer-events:none}.k:not(.off)#kJ,.k:not(.off)#kSA{animation:kPop .35s cubic-bezier(.2,1.6,.4,1)}#kJ:not(.off){box-shadow:0 0 16px #ff8a1a}#kSA:not(.off){background:var(--c);color:#062a30;box-shadow:0 0 16px var(--c)}@keyframes kPop{from{transform:scale(.3)}}
+.k.blk{grid-column:1/3;width:100%;height:46px;border-radius:16px;background:#6b7a8f99}
 #msg.pop{animation:mPop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes mPop{from{transform:scale(2.6);opacity:0;letter-spacing:20px}}
 </style>
 </head>
@@ -185,17 +188,18 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 <div id="vs" hidden><div class="vh l"><img id="vsI0" alt=""><div class="vn"><b id="vsN0"></b><span id="vsC0"></span></div></div><div class="vh r"><img id="vsI1" alt=""><div class="vn"><b id="vsN1"></b><span id="vsC1"></span></div></div><div class="vsT">VS</div><div class="vsS" id="vsS"></div></div>
 <div id="cap"></div>
 <div id="hud" hidden>
-  <div class="pl"><div class="nm"><span id="n0">-</span><span class="st" id="w0"><i></i><i></i></span></div><div class="bar"><i id="h0"></i><b id="g0"></b></div><div class="sa" id="sa0"><i id="u0"></i></div></div>
+  <div class="pl"><div class="nm"><span id="n0">-</span><span class="st" id="w0"><i></i><i></i></span></div><div class="bar"><i id="h0"></i><b id="g0"></b></div><div class="sa" id="sa0"><i id="u0"></i></div><div class="sa jb" id="jb0"><i id="j0"></i></div></div>
   <div><div id="time">60</div><div id="rnd">RONDE 1</div></div>
-  <div class="pl r"><div class="nm"><span class="st" id="w1"><i></i><i></i></span><span id="n1">-</span></div><div class="bar"><i id="h1"></i><b id="g1"></b></div><div class="sa" id="sa1"><i id="u1"></i></div></div>
+  <div class="pl r"><div class="nm"><span class="st" id="w1"><i></i><i></i></span><span id="n1">-</span></div><div class="bar"><i id="h1"></i><b id="g1"></b></div><div class="sa" id="sa1"><i id="u1"></i></div><div class="sa jb" id="jb1"><i id="j1"></i></div></div>
 </div>
 <div id="msg"></div><div class="cmb" id="cmb0"></div><div class="cmb" id="cmb1"></div><div class="ctr" id="ctr0"></div><div class="ctr" id="ctr1"></div>
 <button id="pauseB" hidden aria-label="Jeda">II</button>
 <div id="ctl" hidden>
   <div id="stick"><div id="knob"></div><span class="ar" style="top:6px;left:50%;transform:translateX(-50%)">LOMPAT</span><span class="ar" style="bottom:6px;left:50%;transform:translateX(-50%)">JONGKOK</span></div>
   <div class="pad">
+    <button class="k sp off" id="kJ" data-b="J">JURUS</button><button class="k off" id="kSA" data-b="SA">SUPER</button>
     <button class="k p" data-b="P">PUKUL</button><button class="k kk" data-b="K">TENDANG</button>
-    <button class="k sp" data-b="J">JURUS</button><button class="k" id="kSA" data-b="SA">SUPER</button>
+    <button class="k blk" id="kBlk">TANGKIS</button>
   </div>
 </div>
 

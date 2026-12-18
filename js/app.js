@@ -113,7 +113,7 @@ const ui = {
   cap(k, n, c) { const e = $('cap'); if (k < 0) { e.className = ''; document.body.classList.remove('cine'); return; } document.body.classList.add('cine'); e.innerHTML = '<b>' + esc(n) + '</b><span>' + esc(c) + '</span>'; e.className = 'on ' + (k ? 'r' : 'l'); },
   banner(k, t) { const e = $('ctr' + k); e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
   combo(k, n) { const e = $('cmb' + k); e.innerHTML = '<b>' + n + '</b> HITS'; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 900); },
-  hud(P, t, r) { for (let k = 0; k < 2; k++) { const hp = Math.max(0, P[k].hp); $('h' + k).style.width = Math.min(100, hp) + '%'; $('g' + k).style.width = Math.max(0, hp - 100) + '%'; $('u' + k).style.width = P[k].ul + '%'; $('sa' + k).classList.toggle('full', P[k].ul >= 100); } $('time').textContent = t === Infinity ? '∞' : Math.ceil(t); $('rnd').textContent = 'RONDE ' + r; const mine = P[net && net.role === 'guest' ? 1 : 0]; $('kSA').classList.toggle('ready', mine.ul >= 100); },
+  hud(P, t, r) { for (let k = 0; k < 2; k++) { const hp = Math.max(0, P[k].hp); $('h' + k).style.width = Math.min(100, hp) + '%'; $('g' + k).style.width = Math.max(0, hp - 100) + '%'; $('u' + k).style.width = P[k].ul + '%'; $('j' + k).style.width = (P[k].jm || 0) + '%'; $('sa' + k).classList.toggle('full', P[k].ul >= 100); } $('time').textContent = t === Infinity ? '∞' : Math.ceil(t); $('rnd').textContent = 'RONDE ' + r; const mine = P[net && net.role === 'guest' ? 1 : 0]; $('kSA').classList.toggle('off', mine.ul < 100); $('kJ').classList.toggle('off', (mine.jm || 0) < 100); },
 };
 let paused = false, ticket = null;
 function fightUI(on) { $('hud').hidden = $('ctl').hidden = $('pauseB').hidden = !on; for (const s of SCR) if (on) $(s).hidden = true; $('msg').textContent = ''; }
@@ -161,17 +161,19 @@ $('resume').onclick = () => { paused = false; $('pause').hidden = true; };
 $('quit').onclick = () => { paused = false; $('pause').hidden = true; closeFight(); leaveRoom(); show('home'); };
 
 // ---------- kontrol: joystick + 6 tombol + SUPER ----------
-const input = { x: 0, y: 0, press: [] };
+const input = { x: 0, y: 0, press: [], block: false };
 const stick = $('stick'), knob = $('knob'); let sid = null;
 function stickMove(e) { const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R * .8) { dx *= R * .8 / d; dy *= R * .8 / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; const t = R * .3; input.x = dx > t ? 1 : dx < -t ? -1 : 0; input.y = dy < -t * 1.2 ? 1 : dy > t * 1.2 ? -1 : 0; }
 stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; stick.setPointerCapture(sid); stickMove(e); });
 stick.addEventListener('pointermove', e => { if (e.pointerId === sid) stickMove(e); });
 const stickEnd = e => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ''; input.x = input.y = 0; };
 stick.addEventListener('pointerup', stickEnd); stick.addEventListener('pointercancel', stickEnd);
-document.querySelectorAll('.k').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); input.press.push(b.dataset.b); b.classList.add('on'); }); const off = () => b.classList.remove('on'); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
+const kBlk = $('kBlk'); const blkOn = e => { e.preventDefault(); input.block = true; kBlk.classList.add('on'); }, blkOff = () => { input.block = false; kBlk.classList.remove('on'); };
+kBlk.addEventListener('pointerdown', blkOn); kBlk.addEventListener('pointerup', blkOff); kBlk.addEventListener('pointerleave', blkOff); kBlk.addEventListener('pointercancel', blkOff);
+document.querySelectorAll('.k[data-b]').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); input.press.push(b.dataset.b); b.classList.add('on'); }); const off = () => b.classList.remove('on'); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); });
 const KB = { KeyJ: 'P', KeyK: 'K', KeyL: 'J', KeyU: 'P', KeyI: 'K', KeyO: 'J', Space: 'SA' }; const held = {};
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (KB[e.code] && !e.repeat && match) { input.press.push(KB[e.code]); e.preventDefault(); } if (e.code === 'Escape' && match) $('pauseB').click(); held[e.code] = true; keyDir(); });
-addEventListener('keyup', e => { held[e.code] = false; keyDir(); });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (KB[e.code] && !e.repeat && match) { input.press.push(KB[e.code]); e.preventDefault(); } if (e.code === 'Escape' && match) $('pauseB').click(); held[e.code] = true; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyH') input.block = true; keyDir(); });
+addEventListener('keyup', e => { held[e.code] = false; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyH') input.block = false; keyDir(); });
 function keyDir() { if (sid !== null) return; input.x = (held.KeyD || held.ArrowRight ? 1 : 0) - (held.KeyA || held.ArrowLeft ? 1 : 0); input.y = (held.KeyW || held.ArrowUp ? 1 : 0) - (held.KeyS || held.ArrowDown ? 1 : 0); }
 
 // ---------- latihan ----------
@@ -182,17 +184,16 @@ const TUT = [
   { t: 'Tahan joystick <b>ke depan</b> lalu tekan <b>TENDANG</b>: tendangan berat.', key: 'HK' },
   { t: 'Tahan joystick <b>ke bawah-depan</b> lalu tekan <b>TENDANG</b> untuk sapuan yang menjatuhkan lawan.', key: 'cHK' },
   { t: 'Geser joystick <b>ke atas</b> untuk lompat, lalu tekan <b>TENDANG</b> di udara.', key: 'jK' },
-  { t: 'Mundur menjauh, lalu tekan <b>JURUS</b>: bola energi!', key: 'FB' },
-  { t: 'Dekati boneka, lalu tekan <b>JURUS</b>: pukulan naik berapi!', key: 'UP' },
+  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP'], fillJ: true },
   { t: 'Combo: tekan <b>PUKUL</b> beberapa kali dengan cepat. Dapatkan <b>2 HIT</b>!', combo: 2 },
   { t: 'Bar biru sudah penuh. Tekan <b>SUPER</b> untuk jurus pamungkas!', key: 'SA', fill: true },
-  { t: 'Untuk <b>menangkis</b>, tahan joystick <b>menjauhi</b> lawan. Tahan ke bawah-belakang untuk menangkis serangan bawah. Latihan selesai, silakan coba bebas!', end: true },
+  { t: 'Untuk <b>menangkis</b>, tahan tombol <b>TANGKIS</b> (atau joystick menjauhi lawan). Tahan ke bawah-belakang untuk menangkis serangan bawah. Latihan selesai, silakan coba bebas!', end: true },
 ];
 let tutI = 0, dummyMode = 'diam';
 function startTut() { tutI = 0; $('tut').hidden = false; paintTut(); }
-function paintTut() { const s = TUT[tutI]; $('tutTx').innerHTML = `<b>Langkah ${tutI + 1}/${TUT.length}</b><br>${s.t}`; if (s.fill && match) match.P[0].ul = 100; $('tutSkip').textContent = s.end ? 'Selesai' : 'Lewati'; }
+function paintTut() { const s = TUT[tutI]; $('tutTx').innerHTML = `<b>Langkah ${tutI + 1}/${TUT.length}</b><br>${s.t}`; if (s.fill && match) match.P[0].ul = 100; if (s.fillJ && match) match.P[0].jm = 100; $('tutSkip').textContent = s.end ? 'Selesai' : 'Lewati'; }
 function tutNext() { if (tutI < TUT.length - 1) { tutI++; snd(990, .1, 'triangle', .08); paintTut(); } else $('tut').hidden = true; }
-function tutEvent(ev) { if (!match?.cfg.dummy || $('tut').hidden) return; const s = TUT[tutI]; if (ev.by !== 0) return; if (s.key && ev.key === s.key) tutNext(); else if (s.combo && ev.combo >= s.combo) tutNext(); }
+function tutEvent(ev) { if (!match?.cfg.dummy || $('tut').hidden) return; const s = TUT[tutI]; if (ev.by !== 0) return; if ((s.key && ev.key === s.key) || (s.keys && s.keys.includes(ev.key))) tutNext(); else if (s.combo && ev.combo >= s.combo) tutNext(); }
 setInterval(() => { if (match?.cfg.dummy && !$('tut').hidden && TUT[tutI].ok?.()) tutNext(); }, 200);
 $('tutSkip').onclick = () => tutNext();
 $('tutExit').onclick = () => { closeFight(); show('home'); };
