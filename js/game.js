@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Fighter, loadAnims } from './fighter.js';
 
 export const CHARS = [
-  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'TN' },
+  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', atk: 'josh', shadow: true, jurus: 'TN' },
   { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 3.1, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf', dragon: true, jurus: 'WK' },
   { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di udara.', ulti: 'Garuda Sakti', style: 'silat', garuda: true, jurus: 'TG' },
   { id: 'shadee', name: 'Shadee', file: 'shadee.glb', img: 'p/shadee.webp', spd: 3.7, pow: .95, hp: .95, desc: 'Pemanah goblin. Gesit, menyerang dari jauh.', ulti: 'Menara Panah', style: 'box', atk: 'archer', tower: true, jurus: 'RP' },
@@ -688,7 +688,7 @@ export class Match {
         if (a.sakura) { if (p.t < .3) { const sd = Math.sign(o.x - p.x) || p.face; p.x = Math.max(-5, Math.min(5, p.x - sd * 5 * dt)); p.face = sd; }
           if (p.t > .25 && p.t < .72 && (p.skc = (p.skc || 0) - dt) <= 0) { p.skc = .035; this.fxAdd({ kind: 'sakura', k: p.k, m: 'line', x0: p.x + p.face * .5, y0: p.y + 1.3 + (Math.random() - .5) * .3, ox: (Math.random() - .5) * .5, oy: .5 + Math.random() * 1.1, T: .22 + Math.random() * .12, arc: (Math.random() - .5) * .8, cnt: 1 }); } }
         if (a.bots && p.t > .2 && p.t < .7 && (p.bt = (p.bt || 0) - dt) <= 0) { p.bt = .06; const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; this.fxAdd({ kind: 'bot', k: p.k, m: 'line', x0: p.x + sd * .55, y0: p.y + 1.25, ox: (Math.random() - .5) * .5, oy: .15 + Math.random() * 1.1, T: Math.max(.15, a.hit - p.t + (Math.random() - .5) * .1), arc: .4 + Math.random() * .6, cnt: 1 }); }
-        if (a.tornado && !p.tnd && p.t >= .22) { p.tnd = 1; const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; this.fxAdd({ kind: 'tornado', k: p.k, m: 'line', x0: p.x + sd * .6, y0: 0, ox: 0, oy: -o.y, T: a.hit - .22, cnt: 1 }); snd(160, .6, 'sawtooth', .07); }
+        if (a.tornado && !p.tnd && p.t >= .22) { p.tnd = 1; const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; this.fxAdd({ kind: 'tornado', k: p.k, m: 'line', x0: p.x + sd * .6, y0: 0, ox: -sd * .15, oy: -o.y, T: a.hit - .22, cnt: 1 }); this.fxAdd({ kind: 'tornado', k: p.k, m: 'line', x0: Math.max(-5.8, Math.min(5.8, o.x + sd * 2.2)), y0: 0, ox: sd * .15, oy: -o.y, T: a.hit - .22, cnt: 1 }); snd(160, .6, 'sawtooth', .07); }
         if (a.msl && !p.msd) { p.msd = 1; this.fxShot(a.msl, p, o, a.hit - p.t); }
         if (a.super && CHARS[p.ci].rain && p.t > .35 && p.t < 1.55 && (p.rn = (p.rn || 0) - dt) <= 0) { p.rn = .085; this.fxRain(CHARS[p.ci].rain, p, o); }
         if (a.quake && !p.hitDone && p.t >= a.hit) this.fxQuake(p, o);

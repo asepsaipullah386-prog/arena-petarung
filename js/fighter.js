@@ -41,6 +41,7 @@ const ATK = {
   silat: { SW: ['Leg_Sweep_1', 1.4, .6, .6], LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Hook_Punch', 1.15, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Roundhouse_Kick_1', 1.1, .45, .5], HK: ['Side_Kick', .8, .5, .55] },
   kf: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick', .95, .5, .6], WK: { c: 'Hurricane_Kick', full: 1, noHip: 1 } },
 };ATK.archer = { ...ATK.box, PA: ['Standing_Draw_Arrow', 1.0, .85, .15, 1] };
+ATK.josh = { ...ATK.box, MK: ['Mma_Kick', .6, .4, .5] }; // Side_Kick membuat tangan Josh tampak bengkok
 ATK.kyra = { ...ATK.kf, HK: ['Mma_Kick', .6, .45, .6], MK: ['Mma_Kick', .6, .4, .5] };
 ATK.brute = { ...ATK.box, HP: ['Mutant_Punch', .5, .4, .5], MP: ['Mutant_Swiping', 1.3, .5, .55], DP: ['Mutant_Punch', .5, .4, .5] };
 
@@ -170,10 +171,12 @@ function fixArmWeights(scene) {
         // lengan baju (di luar bahu, sepanjang lengan atas) tetap ikut lengan supaya tidak sobek saat lengan diangkat
         if (n.s === 0 && (v.x - c.pts[0].x) * c.sgn > unit * .01 && v.y > ySp) continue;
         const to = island && v.y < yHip ? ((v.x > 0) === (wp('LeftUpLeg').x > 0) ? upLegL : upLegR) : v.y < yHip + unit * .06 ? hips : v.y < ySp ? spine : spine2;
+        // baju di ketiak/bahu (di atas dada): pindahkan separuh saja supaya baju melar, bukan sobek saat lengan diangkat
+        const keep = !window.__noPit && n.s === 0 && v.y > ySp && !island ? .5 : 0;
         let slot = -1;
-        for (let k = 0; k < 4; k++) { const bi = SI.getComponent(i, k); if (c.set.has(bi)) SW.setComponent(i, k, 0); if (bi === to) slot = k; }
+        for (let k = 0; k < 4; k++) { const bi = SI.getComponent(i, k); if (c.set.has(bi)) SW.setComponent(i, k, SW.getComponent(i, k) * keep); if (bi === to) slot = k; }
         if (slot < 0) for (let k = 0; k < 4; k++) if (SW.getComponent(i, k) === 0) { slot = k; SI.setComponent(i, k, to); break; }
-        if (slot >= 0) SW.setComponent(i, slot, SW.getComponent(i, slot) + w);
+        if (slot >= 0) SW.setComponent(i, slot, SW.getComponent(i, slot) + w * (1 - keep));
         moved++;
       }
     }
@@ -246,7 +249,7 @@ export class Fighter {
     this.scale = height / (hb * 1.04);
     s.scale.setScalar(this.scale); s.position.y = -bot * this.scale + 0.02;
     this.body.add(s);
-    s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (o.material) { o.material.roughness = Math.max(o.material.roughness ?? .7, .55); o.material.metalness = 0; o.material.side = THREE.DoubleSide; } } });
+    s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (o.material) { o.material.roughness = Math.max(o.material.roughness ?? .7, .55); o.material.metalness = 0; o.material.side = THREE.DoubleSide; if (!window.__noBf) { o.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif'); }; o.material.customProgramCacheKey = () => 'bf'; } } } });
     this.model = s;
     this.b = {};
     s.traverse(o => { if (o.isBone) this.b[o.name.replace(/^mixamorig:?/, '')] = o; });
