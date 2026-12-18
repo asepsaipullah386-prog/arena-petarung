@@ -57,11 +57,18 @@ function openSelect() {
   if (mode === 'watch') { wStep = 0; wPick = [pick, (pick + 1) % CHARS.length]; $('selTitle').textContent = 'Komputer 1 (kiri): pilih petarung'; $('selGo').textContent = 'Lanjut'; } else $('selGo').textContent = 'Mulai';
   paintChars(); show('select');
 }
+const STATS = { josh: [7, 9, 7, 6], xinn: [8, 7, 9, 7], yush: [8, 8, 9, 7], shadee: [6, 9, 8, 5], kyra: [6, 10, 8, 5], basalt: [10, 4, 5, 10], krant: [9, 5, 6, 9] };
+const stHtml = c => (STATS[c.id] || [7, 7, 7, 7]).map((v, k) => `<span>${['POWER', 'SPEED', 'TEKNIK', 'DEFENSE'][k]}</span><u>${Array.from({ length: 10 }, (_, n) => `<s class="${n < v ? 'f' : ''}"></s>`).join('')}</u>`).join('');
 function paintChars() {
-  const cur = mode === 'watch' ? wPick[wStep] : pick;
-  $('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === cur ? ' sel' : ''}" data-i="${i}"><div class="chv"><img src="${c.img}" alt=""><canvas width="240" height="300"></canvas></div><b>${esc(c.name)}</b><span>${esc(c.desc)}</span><span style="color:var(--c);margin-top:2px">SUPER: ${esc(c.ulti)}</span></button>`).join('');
-  $('chars').querySelectorAll('.ch').forEach(b => b.onclick = () => { if (mode === 'watch') wPick[wStep] = +b.dataset.i; else { pick = +b.dataset.i; me.char = pick; save(); } snd(720, .05, 'triangle', .06); paintChars(); });
-  show3d.attach([...$('chars').querySelectorAll('.chv canvas')], cur);
+  const cur = mode === 'watch' ? wPick[wStep] : pick, two = mode === 'watch' && wStep === 1;
+  $('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === (two ? wPick[0] : cur) ? ' sel' : ''}${two && i === wPick[1] ? ' sel2' : ''}" data-i="${i}"><img src="${c.img}" alt=""><b>${esc(c.name)}</b></button>`).join('') + '<button class="ch rnd" data-i="r">?<b>Acak</b></button>';
+  $('chars').querySelectorAll('.ch').forEach(b => b.onclick = () => { const v = b.dataset.i === 'r' ? Math.floor(Math.random() * CHARS.length) : +b.dataset.i; if (mode === 'watch') wPick[wStep] = v; else { pick = v; me.char = pick; save(); } snd(720, .05, 'triangle', .06); paintChars(); });
+  const p1 = mode === 'watch' ? wPick[0] : pick, c1 = CHARS[p1];
+  $('p1Name').textContent = c1.name; $('p1Sub').textContent = 'SUPER: ' + c1.ulti; $('p1St').innerHTML = stHtml(c1);
+  const showP2 = two, c2 = CHARS[wPick[1]];
+  $('p2Tag').textContent = mode === 'watch' ? 'CPU 2' : mode === 'room' ? 'P2' : 'CPU'; $('p2cv').hidden = !showP2; $('p2Q').hidden = showP2;
+  $('p2Name').textContent = showP2 ? c2.name : '???'; $('p2Sub').textContent = showP2 ? 'SUPER: ' + c2.ulti : '\u00a0'; $('p2St').innerHTML = showP2 ? stHtml(c2) : stHtml({ id: '-' }).replace(/ class="f"/g, ' class=""');
+  show3d.attach([[$('p1cv'), p1, .35], ...(showP2 ? [[$('p2cv'), wPick[1], -.35]] : [])], p1);
 }
 $('arenaSeg').innerHTML = '<button data-a="acak">Acak</button>' + ARENAS.map(a => `<button data-a="${a.id}">${esc(a.name)}</button>`).join('');
 const paintArena = () => $('arenaSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.a === (me.arena || 'acak')));

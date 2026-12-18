@@ -931,17 +931,17 @@ export class Match {
 export class Showcase {
   constructor() { this.R = null; this.F = []; this.cv = []; this.on = false; this.sel = -1; }
   async init() {
-    if (this.R) return; const R = this.R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(240, 300); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1; R.setClearColor(0, 0);
+    if (this.R) return; const R = this.R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(300, 360); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1; R.setClearColor(0, 0);
     const S = this.S = new THREE.Scene(); S.add(new THREE.HemisphereLight('#fff', '#556', 1.5)); const d = new THREE.DirectionalLight('#fff', 2.6); d.position.set(2, 3, 4); S.add(d); const d2 = new THREE.DirectionalLight('#9cf', 1.2); d2.position.set(-3, 2, -2); S.add(d2);
-    this.cam = new THREE.PerspectiveCamera(28, 240 / 300, .1, 50); this.cam.position.set(0, 1.0, 3.75); this.cam.lookAt(0, .93, 0);
+    this.cam = new THREE.PerspectiveCamera(28, 300 / 360, .1, 50); this.cam.position.set(0, 1.0, 3.75); this.cam.lookAt(0, .93, 0);
     await loadAnims('anims.json');
     await Promise.all(CHARS.map(async (c, i) => { try { const g = await loadFresh(i); if (c.bz) g.scene.traverse(o => { if (o.isSkinnedMesh) o.geometry.setDrawRange(0, c.bz.n * 3); }); const f = new Fighter(g, { fix: !c.noFix }); f.style = c.style; f.root.rotation.y = .3; f.root.visible = false; S.add(f.root); f.pose('idle'); this.F[i] = f; } catch (e) { } }));
   }
-  attach(canvases, sel) { this.cv = canvases; if (sel !== this.sel) { const f = this.F[sel]; if (f && f.hasClip('win')) { f.setClip('win', 1); } this.F.forEach((g, i) => { if (g && i !== sel) g.pose('idle'); }); this.sel = sel; } if (!this.on) { this.on = true; this.last = performance.now(); setTimeout(() => this.loop(), 60); } this.init().then(() => { const f = this.F[sel]; if (f && this.sel === sel && f.hasClip('win') && !f._shown) { f._shown = 1; f.setClip('win', 1); } }); }
+  attach(pairs, sel) { this.cv = pairs; if (sel !== this.sel) { this.sel = sel; this.F.forEach((g, i) => { if (g && i !== sel) g.pose('idle'); }); const f = this.F[sel]; if (f && f.hasClip('win')) f.setClip('win', 1); } if (!this.on) { this.on = true; this.last = performance.now(); setTimeout(() => this.loop(), 60); } this.init().then(() => { const f = this.F[this.sel]; if (f && !f._shown && f.hasClip('win')) { f._shown = 1; f.setClip('win', 1); } }); }
   loop() {
-    if (!this.cv.length || !this.cv.some(c => c.isConnected && c.offsetParent)) { this.on = false; return; }
+    if (!this.cv.length || !this.cv.some(([c]) => c.isConnected && c.offsetParent)) { this.on = false; return; }
     requestAnimationFrame(() => this.loop()); const now = performance.now(); if (now - this.last < 33) return; const dt = Math.min(.1, (now - this.last) / 1000); this.last = now; if (!this.R) return;
-    this.F.forEach((f, i) => { if (!f) return; if (i === this.sel && f.cl && f.cl.k === 'win' && f.cl.t >= 2.85) f.setClip('win', 1); f.update(dt); });
-    this.cv.forEach((cv, i) => { const f = this.F[i]; if (!f || !cv.isConnected) return; f.root.visible = true; this.R.render(this.S, this.cam); f.root.visible = false; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(this.R.domElement, 0, 0, cv.width, cv.height); if (!cv._ok) { cv._ok = 1; cv.previousElementSibling && (cv.previousElementSibling.style.visibility = 'hidden'); } });
+    const used = new Set(this.cv.map(p => p[1])); this.F.forEach((f, i) => { if (!f || !used.has(i)) return; if (i === this.sel && f.cl && f.cl.k === 'win' && f.cl.t >= 2.85) f.setClip('win', 1); f.update(dt); });
+    for (const [cv, i, ry] of this.cv) { const f = this.F[i]; if (!f || !cv.offsetParent) continue; f.root.rotation.y = ry; f.root.visible = true; this.R.render(this.S, this.cam); f.root.visible = false; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(this.R.domElement, 0, 0, cv.width, cv.height); }
   }
 }
