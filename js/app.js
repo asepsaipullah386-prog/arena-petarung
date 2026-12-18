@@ -24,7 +24,7 @@ function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 100
   if (match && match.state === 'fight' && !paused && autoOK && raw < .5) { fpsT += raw; fpsN++; if (fpsT > 2.5) { if (fpsN / fpsT < 50) autoOK = arena.autoDown(); fpsT = 0; fpsN = 0; } } if (match && !paused) match.step(dt, now); arena.frame(dt, now, match && match.state === 'fight'); }
 requestAnimationFrame(loop);
 let ready = false;
-preload(p => $('loadBar').style.width = Math.round(p * 100) + '%').then(() => { ready = true; $('loadTx').textContent = 'Siap bertarung!'; setTimeout(() => $('loadBox').hidden = true, 900); }).catch(() => $('loadTx').textContent = 'Gagal memuat petarung. Periksa internet lalu muat ulang.');
+preload(p => { $('loadBar').style.width = Math.round(p * 100) + '%'; window.introProg?.(p); }).then(() => { ready = true; window.introProg?.(1); $('loadTx').textContent = 'Siap bertarung!'; setTimeout(() => $('loadBox').hidden = true, 900); }).catch(() => { $('loadTx').textContent = 'Gagal memuat petarung. Periksa internet lalu muat ulang.'; window.introProg?.(1); });
 
 // ---------- layar ----------
 const SCR = ['nameS', 'home', 'select', 'path', 'room', 'rank', 'shop', 'set'];
