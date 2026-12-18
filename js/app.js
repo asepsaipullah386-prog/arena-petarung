@@ -27,18 +27,18 @@ let ready = false;
 preload(p => { $('loadBar').style.width = Math.round(p * 100) + '%'; window.introProg?.(p); }).then(() => { ready = true; window.introProg?.(1); $('loadTx').textContent = 'Siap bertarung!'; setTimeout(() => $('loadBox').hidden = true, 900); }).catch(() => { $('loadTx').textContent = 'Gagal memuat petarung. Periksa internet lalu muat ulang.'; window.introProg?.(1); });
 
 // ---------- layar ----------
-const SCR = ['nameS', 'home', 'select', 'path', 'room', 'rank', 'shop', 'set'];
+const SCR = ['nameS', 'home', 'select', 'path', 'room', 'rank', 'shop', 'charShop', 'set'];
 let stack = [];
 function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if (push && stack.at(-1) !== id) stack.push(id); if (id === 'home') stack = ['home']; }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { snd(500, .05, 'triangle', .06); stack.pop(); if (stack.at(-1) === 'room' || stack.at(-1) === undefined) stack = ['home']; leaveRoom(); show(stack.at(-1) || 'home', false); });
 const RANKS = [['BRONZE', '#cd8a4a', '🥉'], ['SILVER', '#c8d2dc', '🥈'], ['GOLD', '#ffd23a', '🥇'], ['PLATINUM', '#7fe8e0', '💠'], ['DIAMOND', '#8ab8ff', '💎'], ['LEGEND', '#ff6ad8', '👑']];
 function rankOf(w) { const lv = Math.floor(w / 5), t = Math.min(RANKS.length - 1, Math.floor(lv / 3)), r = RANKS[t]; return t === RANKS.length - 1 ? [r[0], r[1], r[2]] : [r[0] + ' ' + ['III', 'II', 'I'][lv % 3], r[1], r[2]]; }
 function paintMe() { $('meName').textContent = me.name || '-'; $('meCoin').textContent = me.coins; $('meRec').textContent = me.wins + ' M · ' + me.losses + ' K'; $('shopCoin').textContent = me.coins; const [rn, rc, ri] = rankOf(me.wins || 0); $('meRank').textContent = rn; $('meRank').style.color = rc; $('meShield').textContent = ri; }
-const pop = (t, m) => { $('popT').textContent = t; $('popM').textContent = m; $('pop').hidden = false; }; $('popOk').onclick = () => $('pop').hidden = true;
+function pop(t, m, act, fn) { $('popT').textContent = t; $('popM').textContent = m; $('popAct').hidden = !act; $('popAct').textContent = act || ''; $('popAct').onclick = () => { $('pop').hidden = true; fn?.(); }; $('popOk').textContent = act ? 'Batal' : 'OK'; $('pop').hidden = false; } $('popOk').onclick = () => $('pop').hidden = true;
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { snd(720, .05, 'triangle', .06); const x = b.dataset.x;
   if (x === 'feedback') location.href = 'mailto:asepsaipullah386@gmail.com?subject=' + encodeURIComponent('Feedback Arena Bertanding') + '&body=' + encodeURIComponent('Nama: ' + (me.name || '') + '\n\nMasukan:\n');
   else if (x === 'admin') pop('Chat Admin', 'Kirim pesan ke admin lewat email: asepsaipullah386@gmail.com');
-  else if (x === 'tokochar') pop('Toko Karakter', 'Semua 7 petarung sudah terbuka gratis. Petarung baru akan dijual di sini nanti.');
+  else if (x === 'tokochar') { paintCharShop(); show('charShop'); }
   else if (x === 'iklan') pop('Iklan +10 Poin', 'Tonton iklan untuk dapat 10 poin. Fitur ini aktif di versi Play Store.'); });
 
 // ---------- nama wajib ----------
@@ -49,6 +49,13 @@ $('nameIn').onkeydown = e => { if (e.key === 'Enter') $('nameOk').click(); };
 $('meEdit').onclick = askName;
 
 // ---------- menu utama ----------
+const PRICE = { josh: 300, shadee: 500, kyra: 500, basalt: 800, krant: 800 };
+if (!Array.isArray(me.chars)) me.chars = ['xinn', 'yush'];
+const owns = i => me.chars.includes(CHARS[i].id), ownedIdx = () => CHARS.map((_, i) => i).filter(owns);
+if (!owns(me.char || 0)) me.char = CHARS.findIndex(c => c.id === 'yush');
+function buyChar(i, after) { const c = CHARS[i], pr = PRICE[c.id] || 500;
+  if (me.coins < pr) return pop('Gold kurang', `${c.name} harganya 🪙 ${pr}. Gold kamu 🪙 ${me.coins}. Menangkan pertandingan untuk dapat gold.`);
+  pop('Beli ' + c.name + '?', `Harga 🪙 ${pr}. Gold kamu 🪙 ${me.coins}.`, 'Beli', () => { me.coins -= pr; me.chars.push(c.id); save(); snd(1200, .15, 'triangle', .1); after?.(); pop(c.name + ' terbuka!', 'Sekarang ' + c.name + ' bisa dimainkan.'); }); }
 let mode = 'versus', diff = 'sedang', pick = me.char || 0, run = null, wStep = 0, wPick = [0, 1];
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
   snd(660, .06, 'triangle', .07); const g = b.dataset.go;
@@ -62,15 +69,16 @@ function openSelect() {
   $('selTitle').textContent = { arcade: 'Arcade: pilih petarung', versus: 'Versus: pilih petarung', room: 'Lawan Teman: pilih petarung', train: 'Latihan: pilih petarung', tourn: 'Turnamen: pilih petarung', watch: 'Komputer vs Komputer: pilih petarung kiri' }[mode];
   $('diffSeg').hidden = mode !== 'versus' && mode !== 'watch';
   $('selNote').textContent = { arcade: 'Kalahkan 3 lawan berturut-turut. Lawan makin kuat di tiap tahap.', versus: 'Satu pertandingan, menang 2 ronde.', room: 'Setelah memilih, buat room atau gabung ke room teman.', train: 'Belajar semua tombol bersama boneka latihan.', tourn: '8 petarung. Menang 3 kali untuk jadi juara.', watch: 'Pilih petarung untuk Komputer 1, lalu Komputer 2. Tidak mengubah koin & peringkat.' }[mode];
-  if (mode === 'watch') { wStep = 0; wPick = [pick, (pick + 1) % CHARS.length]; $('selTitle').textContent = 'Komputer 1 (kiri): pilih petarung'; $('selGo').textContent = 'Lanjut'; } else $('selGo').textContent = 'Mulai';
+  if (!owns(pick)) pick = ownedIdx()[0];
+  if (mode === 'watch') { const oi = ownedIdx(); wStep = 0; wPick = [pick, oi.find(i => i !== pick) ?? pick]; $('selTitle').textContent = 'Komputer 1 (kiri): pilih petarung'; $('selGo').textContent = 'Lanjut'; } else $('selGo').textContent = 'Mulai';
   paintChars(); show('select');
 }
 const STATS = { josh: [7, 9, 7, 6], xinn: [8, 7, 9, 7], yush: [8, 8, 9, 7], shadee: [6, 8, 8, 6], kyra: [6, 8, 8, 7], basalt: [8, 6, 7, 9], krant: [9, 6, 6, 8] };
 const stHtml = c => (STATS[c.id] || [7, 7, 7, 7]).map((v, k) => `<span>${['POWER', 'SPEED', 'TEKNIK', 'DEFENSE'][k]}</span><u>${Array.from({ length: 10 }, (_, n) => `<s class="${n < v ? 'f' : ''}"></s>`).join('')}</u>`).join('');
 function paintChars() {
   const cur = mode === 'watch' ? wPick[wStep] : pick, two = mode === 'watch' && wStep === 1;
-  $('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === (two ? wPick[0] : cur) ? ' sel' : ''}${two && i === wPick[1] ? ' sel2' : ''}" data-i="${i}"><img src="${c.img}" alt=""><b>${esc(c.name)}</b></button>`).join('') + '<button class="ch rnd" data-i="r">?<b>Acak</b></button>';
-  $('chars').querySelectorAll('.ch').forEach(b => b.onclick = () => { const v = b.dataset.i === 'r' ? Math.floor(Math.random() * CHARS.length) : +b.dataset.i; if (mode === 'watch') wPick[wStep] = v; else { pick = v; me.char = pick; save(); } snd(720, .05, 'triangle', .06); paintChars(); });
+  $('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === (two ? wPick[0] : cur) ? ' sel' : ''}${two && i === wPick[1] ? ' sel2' : ''}${owns(i) ? '' : ' lock'}" data-i="${i}"><img src="${c.img}" alt=""><b>${owns(i) ? esc(c.name) : '🪙 ' + (PRICE[c.id] || 500)}</b></button>`).join('') + '<button class="ch rnd" data-i="r">?<b>Acak</b></button>';
+  $('chars').querySelectorAll('.ch').forEach(b => b.onclick = () => { const oi = ownedIdx(), v = b.dataset.i === 'r' ? oi[Math.floor(Math.random() * oi.length)] : +b.dataset.i; if (!owns(v)) return buyChar(v, () => { if (mode === 'watch') wPick[wStep] = v; else { pick = v; me.char = v; save(); } paintChars(); }); if (mode === 'watch') wPick[wStep] = v; else { pick = v; me.char = pick; save(); } snd(720, .05, 'triangle', .06); paintChars(); });
   const p1 = mode === 'watch' ? wPick[0] : pick, c1 = CHARS[p1];
   $('p1Name').textContent = c1.name; $('p1Sub').textContent = 'SUPER: ' + c1.ulti; $('p1St').innerHTML = stHtml(c1);
   const showP2 = two, c2 = CHARS[wPick[1]];
@@ -253,6 +261,10 @@ $('tutSkip').onclick = () => tutNext();
 $('tutExit').onclick = () => { closeFight(); show('home'); };
 $('tutDummy').onclick = () => { dummyMode = dummyMode === 'diam' ? 'jongkok' : 'diam'; if (match) match.cfg.dummy = dummyMode; $('tutDummy').textContent = 'Boneka: ' + dummyMode; };
 
+// ---------- toko karakter ----------
+function paintCharShop() { $('csCoin').textContent = me.coins;
+  $('csItems').innerHTML = CHARS.map((c, i) => `<div class="it cs"><img src="${c.img}" alt=""><b>${esc(c.name)}</b><span class="note">${esc(c.desc)}</span>${owns(i) ? '<button disabled>Dimiliki</button>' : `<button data-c="${i}">🪙 ${PRICE[c.id] || 500}</button>`}</div>`).join('');
+  $('csItems').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => buyChar(+b.dataset.c, paintCharShop)); }
 // ---------- toko ----------
 function paintShop() {
   $('items').innerHTML = AURA.map(a => { const own = me.owned.includes(a.id), on = me.aura === a.id; return `<div class="it${on ? ' on' : ''}" style="--k:${a.col}"><div class="dot"></div><b>${esc(a.name)}</b><span class="note">${own ? 'Dimiliki' : '🪙 ' + a.price}</span><button data-a="${a.id}" ${on ? 'disabled' : ''}>${on ? 'Dipakai' : own ? 'Pakai' : 'Beli'}</button></div>`; }).join('');

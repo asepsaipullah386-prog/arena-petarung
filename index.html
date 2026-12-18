@@ -129,7 +129,7 @@ body.watching #ctl{display:none!important}
 .load{text-align:center;margin-top:12px}
 .load i{display:block;height:6px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin:6px auto 0;max-width:280px}.load i u{display:block;height:100%;width:0;background:var(--c)}
 </style>
-<div id="pop" hidden><div class="bx"><h3 id="popT"></h3><p id="popM"></p><button class="btn" id="popOk" style="width:100%">OK</button></div></div>
+<div id="pop" hidden><div class="bx"><h3 id="popT"></h3><p id="popM"></p><button class="btn" id="popAct" style="width:100%;margin-bottom:8px;background:linear-gradient(#4fd86a,#1f8a3a);color:#fff" hidden></button><button class="btn" id="popOk" style="width:100%">OK</button></div></div>
 <div class="scr" id="home" hidden><div class="wrap"><div class="hm">
   <div class="side"><div class="prof"><span class="sh" id="meShield">🛡️</span><div><b id="meName">-</b><span class="rkx" id="meRank">BRONZE III</span><span class="pt">🪙 <span id="meCoin">0</span> POIN · <span id="meRec">0 M · 0 K</span></span></div><button id="meEdit" title="Ganti nama">✏️</button></div>
   <div class="sbtn">
@@ -261,6 +261,15 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
   <div class="top"><button class="back" data-back>←</button><h2>Toko</h2><span class="pill" style="font-weight:800">🪙 <span id="shopCoin">0</span></span></div>
   <p class="note" style="margin-bottom:10px">Warna aura saat memakai jurus SUPER. Dapat koin dari setiap pertandingan.</p>
   <div class="items" id="items"></div>
+</div></div>
+
+<style>.it.cs img{width:100%;height:110px;object-fit:contain;display:block}.it.cs .note{display:block;min-height:2.4em;font-size:12px;margin:2px 0 6px}.it.cs button{width:100%;min-height:38px;border-radius:10px;border:0;background:linear-gradient(#ffd23a,#c98a1a);color:#3a2200;font-weight:900}.it.cs button[disabled]{background:#ffffff1a;color:#9fb8e8}
+@media (min-width:640px){#csItems{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ch.lock img{filter:grayscale(1) brightness(.45)}.ch.lock:after{content:"🔒";position:absolute;top:30%;left:0;right:0;text-align:center;font-size:24px}.ch.lock b{color:#ffd23a}</style>
+<div class="scr" id="charShop" hidden><div class="wrap">
+  <div class="top"><button class="back" data-back>←</button><h2>Toko Karakter</h2><span class="pill" style="font-weight:800">🪙 <span id="csCoin">0</span></span></div>
+  <p class="note" style="margin-bottom:10px">Beli petarung baru dengan gold. Gold didapat dari setiap pertandingan.</p>
+  <div class="items" id="csItems"></div>
 </div></div>
 
 <!-- ===== pengaturan ===== -->
