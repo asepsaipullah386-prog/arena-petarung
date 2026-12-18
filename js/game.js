@@ -7,10 +7,10 @@ export const CHARS = [
   { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
   { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 3.1, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf', dragon: true, jurus: 'WK' },
   { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di sapuan.', ulti: 'Garuda Sakti', style: 'silat', garuda: true, jurus: 'SW' },
-  { id: 'shadee', name: 'Shadee', file: 'shadee.glb', img: 'p/shadee.webp', spd: 3.7, pow: .95, hp: .95, desc: 'Pemanah goblin. Gesit, menyerang dari jauh.', ulti: 'Hujan Panah', style: 'box', rain: 'arrow', jurus: 'PA' },
-  { id: 'kyra', name: 'Kyra', file: 'kyra.glb', img: 'p/kyra.webp', spd: 3.8, pow: .97, hp: .95, desc: 'Ratu tendangan. Paling cepat.', ulti: 'Tendangan Api', style: 'kf', rain: 'fire', jurus: 'WK' },
-  { id: 'basalt', name: 'Basalt', file: 'basalt.glb', img: 'p/basalt.webp', spd: 2.7, pow: 1.22, hp: 1.15, desc: 'Raksasa batu. Lambat tapi sangat keras.', ulti: 'Batu Langit', style: 'box', rain: 'rock', jurus: 'GP', noFix: true },
-  { id: 'krant', name: 'Krant', file: 'krant.glb', img: 'p/krant.webp', spd: 2.9, pow: 1.15, hp: 1.1, desc: 'Robot meriam. Berat dan bertenaga.', ulti: 'Badai Roket', style: 'box', rain: 'rocket', jurus: 'CN', noFix: true },
+  { id: 'shadee', name: 'Shadee', file: 'shadee.glb', img: 'p/shadee.webp', spd: 3.7, pow: .95, hp: .95, desc: 'Pemanah goblin. Gesit, menyerang dari jauh.', ulti: 'Hujan Panah', style: 'box', atk: 'archer', rain: 'arrow', jurus: 'PA' },
+  { id: 'kyra', name: 'Kyra', file: 'kyra.glb', img: 'p/kyra.webp', spd: 3.8, pow: .97, hp: .95, desc: 'Ratu tendangan. Paling cepat.', ulti: 'Tendangan Api', style: 'kf', atk: 'kyra', rain: 'fire', jurus: 'WK' },
+  { id: 'basalt', name: 'Basalt', file: 'basalt.glb', img: 'p/basalt.webp', spd: 2.7, pow: 1.22, hp: 1.15, desc: 'Raksasa batu. Lambat tapi sangat keras.', ulti: 'Batu Langit', style: 'box', atk: 'brute', rain: 'rock', jurus: 'GP', noFix: true },
+  { id: 'krant', name: 'Krant', file: 'krant.glb', img: 'p/krant.webp', spd: 2.9, pow: 1.15, hp: 1.1, desc: 'Robot meriam. Berat dan bertenaga.', ulti: 'Badai Roket', style: 'box', atk: 'brute', rain: 'rocket', jurus: 'CN', noFix: true },
 ];
 
 const FXC = { arrow: '#7dff5a', cannon: '#ff8a1a', rock: '#9cff7a', rocket: '#ff7a1a', fire: '#ff6a1a' };
@@ -556,7 +556,7 @@ export class Match {
       if (p.stun > 0) { p.stun -= dt; mx = 0; }
       if (p.down > 0 && !p.ko) { p.down -= dt; mx = 0; if (p.f.hasClip('getup') ? p.down <= .6 : p.down <= .35) { if (p.y <= 0) { p.f.grounded = true; p.f.pose(p.f.hasClip('getup') ? 'getup' : 'crouch', 10); } } }
       if (p.act) {
-        mx = 0; p.t += dt; const a = p.act; if (!p.f.attackClip(CHARS[p.ci].style, p.actKey, p.t, a.hit, a.dur)) { const sq = p.seq || a.p; let pose = sq[0]; for (const q of sq) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]); }
+        mx = 0; p.t += dt; const a = p.act; if (!p.f.attackClip(CHARS[p.ci].atk || CHARS[p.ci].style, p.actKey, p.t, a.hit, a.dur)) { const sq = p.seq || a.p; let pose = sq[0]; for (const q of sq) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]); }
         if (a.super) { const L = this.ar.ultiLight; L.color.set(this.cfg.aura?.[k] || '#4df3ff'); L.position.set(p.x + p.face * .4, 1.3, .6); L.intensity = 9 * Math.sin(Math.min(1, p.t / a.dur) * Math.PI); }
         if (a.dash && p.t > .08 && p.t < a.hit) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; p.x += (o.x - sd * .75 - p.x) * Math.min(1, dt * 16); if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .04; this.ar.spark(p.x + p.face * .5, 1.35, '#ffcf4a'); } }
         if (a.multi) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; if (p.t < .7) { p.x += (o.x - sd * .85 - p.x) * Math.min(1, dt * 9); p.vx = 0; } p.spin = p.f.cl ? 0 : p.t < .72 ? (p.t / .72) * Math.PI * 4 : 0;

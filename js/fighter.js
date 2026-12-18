@@ -40,7 +40,10 @@ const ATK = {
   box: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Hook_Punch', 1.15, .45, .5], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick_1', 1.1, .5, .55], DP: ['Cross_Punch', 1.1, .4, .5] },
   silat: { SW: ['Leg_Sweep_1', 1.4, .6, .6], LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Hook_Punch', 1.15, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Roundhouse_Kick_1', 1.1, .45, .5], HK: ['Side_Kick', .8, .5, .55] },
   kf: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick', .95, .5, .6], WK: { c: 'Hurricane_Kick', full: 1, noHip: 1 } },
-};
+};ATK.archer = { ...ATK.box, PA: ['Standing_Draw_Arrow', 1.0, .85, .15, 1] };
+ATK.kyra = { ...ATK.kf, HK: ['Mma_Kick', .6, .45, .6], MK: ['Mma_Kick', .6, .4, .5] };
+ATK.brute = { ...ATK.box, HP: ['Mutant_Punch', .5, .4, .5], MP: ['Mutant_Swiping', 1.3, .5, .55], DP: ['Mutant_Punch', .5, .4, .5] };
+
 
 // ---------- pose ----------
 const guardArms = { LeftArm: [-35, 0, 22], LeftForeArm: [-150, 0, -8], RightArm: [-20, 0, -22], RightForeArm: [-140, 0, 8] };
