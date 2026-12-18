@@ -207,12 +207,13 @@ export class Fighter {
     this.apply();
     for (const n in add) { const c = this.cur[n]; for (let i = 0; i < 3; i++) c[i] -= add[n][i]; }
     this.cur._y -= yAdd;
+    this.liftAboveFloor(); // tidak ada bagian badan yang menembus lantai (lutut, tangan, kepala)
   }
   // saat terbaring: angkat badan supaya tidak ada bagian (kaki, tangan, kepala) yang menembus lantai
   liftAboveFloor() {
     this.root.updateMatrixWorld(true); const v = this._lv || (this._lv = new THREE.Vector3()); let low = 1e9;
-    for (const n of ['Hips', 'Spine2', 'Head', 'HeadTop_End', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase']) { const b = this.b[n]; if (!b) continue; b.getWorldPosition(v); low = Math.min(low, v.y); }
-    const need = .07 - low; if (need > 0) this.body.position.y += need;
+    for (const n of ['Hips', 'Spine2', 'Head', 'HeadTop_End', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftToe_End', 'RightToe_End']) { const b = this.b[n]; if (!b) continue; b.getWorldPosition(v); low = Math.min(low, v.y); }
+    const need = .04 - low; if (need > 0) this.body.position.y += need;
   }
   apply() {
     const s = this.model, root = s.parent; s.updateMatrixWorld(true);
