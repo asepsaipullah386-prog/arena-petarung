@@ -1,5 +1,6 @@
 // Arena Bertanding: menu, mode permainan, kontrol, koin, toko, peringkat online, lawan teman.
-import { Arena, Match, CHARS, ARENAS, DIFF, preload, snd, music, audio } from './game.js';
+import { Arena, Match, CHARS, ARENAS, DIFF, preload, snd, music, audio, Showcase } from './game.js';
+const show3d = new Showcase();
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -58,8 +59,9 @@ function openSelect() {
 }
 function paintChars() {
   const cur = mode === 'watch' ? wPick[wStep] : pick;
-  $('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === cur ? ' sel' : ''}" data-i="${i}"><img src="${c.img}" alt=""><b>${esc(c.name)}</b><span>${esc(c.desc)}</span><span style="color:var(--c);margin-top:2px">SUPER: ${esc(c.ulti)}</span></button>`).join('');
+  $('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === cur ? ' sel' : ''}" data-i="${i}"><div class="chv"><img src="${c.img}" alt=""><canvas width="240" height="300"></canvas></div><b>${esc(c.name)}</b><span>${esc(c.desc)}</span><span style="color:var(--c);margin-top:2px">SUPER: ${esc(c.ulti)}</span></button>`).join('');
   $('chars').querySelectorAll('.ch').forEach(b => b.onclick = () => { if (mode === 'watch') wPick[wStep] = +b.dataset.i; else { pick = +b.dataset.i; me.char = pick; save(); } snd(720, .05, 'triangle', .06); paintChars(); });
+  show3d.attach([...$('chars').querySelectorAll('.chv canvas')], cur);
 }
 $('arenaSeg').innerHTML = '<button data-a="acak">Acak</button>' + ARENAS.map(a => `<button data-a="${a.id}">${esc(a.name)}</button>`).join('');
 const paintArena = () => $('arenaSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.a === (me.arena || 'acak')));
