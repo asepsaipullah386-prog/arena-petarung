@@ -65,7 +65,7 @@ export const DIFF = {
 
 // ---------- loader ----------
 const loader = new GLTFLoader(); const cache = {};
-let nagaGeo = null, nagaNM = null; const nagaP = () => nagaGeo ? Promise.resolve(nagaGeo) : loader.loadAsync('naga.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && !nagaGeo) { nagaGeo = o.geometry; nagaNM = o.material.normalMap; } }); return nagaGeo; }).catch(() => null);
+let nagaGeo = null, nagaNM = null, nagaMap = null; const nagaP = () => nagaGeo ? Promise.resolve(nagaGeo) : loader.loadAsync('naga.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && !nagaGeo) { nagaGeo = o.geometry; nagaNM = o.material.normalMap; nagaMap = o.material.map; } }); return nagaGeo; }).catch(() => null);
 export function preload(onProg) {
   nagaP();
   const prog = CHARS.map(() => 0);
@@ -167,8 +167,8 @@ export class Arena {
     }
   }
   // naga cahaya: badan bersisik yang meliuk, surai, sirip punggung, kepala bermoncong dengan rahang terbuka
-  dragon(col = '#ffb020', n = 24, geo = null, nm = null) {
-    if (geo) return this.dragonGLB(col, geo, nm);
+  dragon(col = '#ffb020', n = 24, geo = null, nm = null, map = null, tint = null) {
+    if (geo) return this.dragonGLB(col, geo, nm, map, tint);
     const g = new THREE.Group(), segs = [], c = new THREE.Color(col);
     const skin = new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(.85), emissive: c, emissiveIntensity: .38, roughness: .35, metalness: .45 });
     const dark = new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(.35), emissive: c, emissiveIntensity: .15, roughness: .5, metalness: .3 });
@@ -209,7 +209,7 @@ export class Arena {
   // semburan api dari mulut naga ke arah dir
   fire(x, y, dir) { for (let i = 0; i < 2; i++) { const k = Math.random(); this.spark(x + dir * (.25 + k * 1.1), y - k * .25 + (Math.random() - .5) * .25 * (1 + k), ['#ff4a00', '#ff9a00', '#ffd23a', '#fff3b0'][Math.floor(Math.random() * 4)]); } }
   // naga dari model Tripo: badan dibengkokkan mengikuti jalur meliuk (deformasi di CPU)
-  dragonGLB(col, geo, nm) {
+  dragonGLB(col, geo, nm, map, tint) {
     const c = new THREE.Color(col), g = new THREE.Group(), geom = geo.clone(); geom.deleteAttribute('tangent');
     const base = geo.attributes.position.array, N = base.length / 3, sIdx = new Float32Array(N);
     for (let i = 0; i < N; i++) sIdx[i] = base[i * 3] + .5; // 0 = kepala, 1 = ekor
@@ -219,11 +219,11 @@ export class Arena {
       if (y < .12 && z < .07) tmp.copy(belly).lerp(back, Math.max(0, (y - .04) / .08)); else if (y > .21) tmp.copy(back).lerp(spine, Math.min(1, (y - .21) / .08)); else tmp.copy(back);
       cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b; }
     geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, emissive: c, emissiveIntensity: .32, roughness: .3, metalness: .5, normalMap: nm || null, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({ color: map ? (tint || '#ffffff') : '#ffffff', map: map || null, vertexColors: !map, emissive: c, emissiveIntensity: map ? .18 : .32, roughness: .3, metalness: .5, normalMap: nm || null, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geom, mat); mesh.frustumCulled = false; g.add(mesh);
     const glowM = new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col, opacity: .35 });
     const glows = []; for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(glowM); sp.scale.setScalar(1.3 - i * .1); g.add(sp); glows.push(sp); }
-    mat.userData.base = .9; glowM.userData.base = .35;
+    mat.userData.base = map ? 1.25 : .9; glowM.userData.base = .35;
     const head = new THREE.Object3D(); g.add(head);
     g.userData = { glb: true, base, sIdx, mesh, glows, head, mats: [mat, glowM], S: 3.2, K: 64 }; g.visible = false; this.S.add(g); return g;
   }
@@ -290,7 +290,7 @@ export class Match {
       f.root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set('#140a26'); o.material.emissive = col.clone(); o.material.emissiveIntensity = .22; o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.castShadow = false; } });
       f.root.visible = false; this.ar.S.add(f.root); p.shadow = { f, op: 0 }; }));
     if (this.P.some(p => CHARS[p.ci].dragon)) await nagaP();
-    for (const p of this.P) if (CHARS[p.ci].dragon) p.drg = { d: [this.ar.dragon('#ffb020', 24, nagaGeo, nagaNM), this.ar.dragon('#ff3b2a', 24, nagaGeo, nagaNM)], op: [0, 0], st: [null, null] };
+    for (const p of this.P) if (CHARS[p.ci].dragon) p.drg = { d: [this.ar.dragon('#ffb020', 24, nagaGeo, nagaNM, nagaMap), this.ar.dragon('#ff3b2a', 24, nagaGeo, nagaNM, nagaMap, '#ff5a4a')], op: [0, 0], st: [null, null] };
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     if (!this.cfg.hold) this.beginRound(); return this;
   }
