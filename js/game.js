@@ -469,7 +469,7 @@ export class Match {
     if (blocked && !sp && a.h === 'over' && def.crouch) blocked = false;
     let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp;
     const col = this.cfg.aura?.[att.k] || '#ffe066';
-    if (blocked) { dmg *= .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); def.jm = Math.min(100, (def.jm || 0) + 3); }
+    if (blocked) { dmg = this.blkOf(def) ? 0 : dmg * .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); def.jm = Math.min(100, (def.jm || 0) + 3); }
     else {
       const ctr = def.act ? (def.hitDone ? 'PUNISH COUNTER' : 'COUNTER HIT') : null;
       if (ctr) { dmg *= def.hitDone ? 1.3 : 1.2; this.ui.banner(att.k, ctr); this.emit({ ev: 'ctr', k: att.k, t: ctr }); snd(990, .12, 'square', .07); }
