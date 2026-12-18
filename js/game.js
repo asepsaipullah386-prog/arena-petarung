@@ -4,16 +4,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Fighter, loadAnims } from './fighter.js';
 
 export const CHARS = [
-  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
+  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'TN' },
   { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 3.1, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf', dragon: true, jurus: 'WK' },
   { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di udara.', ulti: 'Garuda Sakti', style: 'silat', garuda: true, jurus: 'TG' },
   { id: 'shadee', name: 'Shadee', file: 'shadee.glb', img: 'p/shadee.webp', spd: 3.7, pow: .95, hp: .95, desc: 'Pemanah goblin. Gesit, menyerang dari jauh.', ulti: 'Menara Panah', style: 'box', atk: 'archer', tower: true, jurus: 'RP' },
   { id: 'kyra', name: 'Kyra', file: 'kyra.glb', img: 'p/kyra.webp', spd: 3.8, pow: .97, hp: .95, desc: 'Ratu tendangan. Paling cepat.', ulti: 'Sakura Beku', style: 'kf', atk: 'kyra', freeze: true, jurus: 'SK' },
   { id: 'basalt', name: 'Basalt', file: 'basalt.glb', img: 'p/basalt.webp', spd: 2.7, pow: 1.22, hp: 1.15, desc: 'Raksasa batu. Lambat tapi sangat keras.', ulti: 'Batu Raksasa', style: 'box', atk: 'brute', bigrock: true, jurus: 'RT', noFix: true },
-  { id: 'krant', name: 'Krant', file: 'krant.glb', img: 'p/krant.webp', spd: 2.9, pow: 1.15, hp: 1.1, desc: 'Robot baja. Menangkap, membanting, melempar.', ulti: 'Badai Bazoka', style: 'box', atk: 'brute', bazooka: true, bz: {n: 17411, c: [-0.276, 0.537, 0.076], ax: [-0.098, -0.868, 0.486]}, jurus: 'TH', noFix: true },
+  { id: 'krant', name: 'Krant', file: 'krant.glb', img: 'p/krant.webp', spd: 2.9, pow: 1.15, hp: 1.1, desc: 'Robot baja. Menangkap, membanting, melempar.', ulti: 'Badai Bazoka', style: 'box', atk: 'brute', bazooka: true, bz: {n: 17411, c: [-0.276, 0.537, 0.076], ax: [-0.098, -0.868, 0.486]}, jurus: 'RB', noFix: true },
 ];
 
-const FXC = { sakura: '#ff9ad5', arrow: '#7dff5a', cannon: '#ff8a1a', rock: '#9cff7a', rocket: '#ff7a1a', fire: '#ff6a1a' };
+const FXC = { bot: '#4df3ff', tornado: '#bff6ff', sakura: '#ff9ad5', arrow: '#7dff5a', cannon: '#ff8a1a', rock: '#9cff7a', rocket: '#ff7a1a', fire: '#ff6a1a' };
 const BGS = {
   gunung: { split: .71, fog: '#cfe0ee', sky: '#ffffff', gnd: '#6a6a70', hI: 1.35, sun: '#fff6e8', sI: 2.2, bright: 1 },
   karang: { split: .74, fog: '#bfe6ff', sky: '#ffffff', gnd: '#c2a070', hI: 1.45, sun: '#fff4d6', sI: 2.5, bright: 1 },
@@ -52,6 +52,8 @@ const A = {
   RT: { dur: 1.0, hit: .85, dmg: 15, reach: 1.4, h: 'high', p: [[0, 'crouch', 22], [.28, 'windR', 26], [.36, 'cross', 30], [.48, 'windL', 26], [.56, 'cross', 30], [.68, 'windR', 26], [.76, 'cross', 30], [.92, 'idle', 10]], m: 0, sp: true, down: true, throwRocks: true },
   SK: { dur: .95, hit: .8, dmg: 15, reach: 1.3, h: 'high', p: [[0, 'crouch', 24], [.25, 'palm', 30], [.42, 'windL', 26], [.52, 'palm', 30], [.85, 'idle', 10]], m: 0, sp: true, down: true, sakura: true },
   PA: { dur: .7, hit: .42, dmg: 12, reach: 1.2, h: 'high', p: [[0, 'windR', 24], [.18, 'palm', 30], [.55, 'idle', 10]], m: 0, sp: true, msl: 'arrow' },
+  RB: { dur: 1.05, hit: .9, dmg: 15, reach: 1.3, h: 'high', p: [[0, 'windR', 24], [.18, 'palm', 30], [.45, 'windL', 26], [.55, 'palm', 30], [.92, 'idle', 10]], m: 0, sp: true, down: true, bots: true },
+  TN: { dur: 1.0, hit: .82, dmg: 15, reach: 1.3, h: 'high', p: [[0, 'windR', 26], [.18, 'cross', 36], [.6, 'cross', 10], [.85, 'idle', 10]], m: 0, sp: true, down: true, launch: true, tornado: true },
   CN: { dur: .8, hit: .45, dmg: 14, reach: 1.2, h: 'high', p: [[0, 'windR', 22], [.2, 'cross', 30], [.6, 'idle', 10]], m: 0, sp: true, msl: 'cannon', down: true },
   GP: { dur: .9, hit: .5, dmg: 15, reach: 1.4, h: 'low', p: [[0, 'crouch', 24], [.25, 'ultiHit', 26], [.65, 'idle', 10]], m: 0, sp: true, down: true, dash: true, quake: true },
   SW: { dur: .7, hit: .24, dmg: 13, reach: 1.7, h: 'low', p: [[0, 'crouch', 32], [.1, 'sweep', 30], [.5, 'crouch', 12]], m: 0, crouch: true, down: true, sp: true, dash: true },
@@ -294,6 +296,10 @@ export class Arena {
     else if (kind === 'rocket') { g.add(part(G.cyl, S('#f0a020'), .07, .5, .07, 0), part(G.cone, S('#d0301a'), .07, .18, .07, .34), part(G.cone, S('#555'), .12, .12, .02, -.22)); glow(g, '#ff8a1a', .5, -.36); }
     else if (kind === 'rock') { const m = new THREE.Mesh(G.ico, new THREE.MeshStandardMaterial({ color: '#59564f', roughness: .95, flatShading: true, emissive: '#1d5a22', emissiveIntensity: .5 })); m.scale.setScalar(.24); g.add(m); }
     else if (kind === 'sakura') { const pm = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({ map: this.petalTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); g.add(pm); g.userData.petal = pm; }
+    else if (kind === 'bot') { const M = S('#9aa4b0'), O = S('#ff8a1a'); g.add(part(G.cyl, M, .1, .16, .08, 0), part(G.cyl, O, .07, .1, .07, .14), part(G.cyl, M, .015, .08, .015, .23)); const e = B('#4df3ff'); for (const x of [-.03, .03]) { const m = part(G.ico, e, .018, .018, .018, .15); m.position.set(x, .15, .07); g.add(m); } for (const x of [-.05, .05]) { const l = part(G.cyl, M, .02, .08, .02, -.11); l.position.x = x; g.add(l); } glow(g, '#4df3ff', .25, .23); g.scale.setScalar(1.5); g.userData.bot = 1; }
+    else if (kind === 'tornado') { if (!this._twTex) { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); for (let i = 0; i < 9; i++) { x.strokeStyle = `rgba(${200 + i * 6},235,255,${.35 + (i % 3) * .2})`; x.lineWidth = 2 + (i % 3) * 2; x.beginPath(); x.moveTo(i * 16 - 30, 64); x.bezierCurveTo(i * 16, 40, i * 16 + 20, 20, i * 16 + 40, 0); x.stroke(); } this._twTex = new THREE.CanvasTexture(c); this._twTex.wrapS = THREE.RepeatWrapping; }
+      const mk = (r1, r2, h, y, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 18, 1, true), new THREE.MeshBasicMaterial({ map: this._twTex, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.position.y = y; return m; };
+      const a = mk(.75, .18, 1.6, 1.0, .9), b = mk(.6, .1, 1.5, .95, .6); b.scale.x = -1; g.add(a, b, mk(.95, .7, .5, 2.0, .5)); g.userData.tw = [a, b]; glow(g, '#bff6ff', 1.1, .25); }
     else if (kind === 'cannon') { g.add(part(G.ico, S('#2a2a2a'), .2, .2, .2, 0)); glow(g, '#ff7a1a', .8, 0); }
     else { glow(g, '#ff5a10', .9, 0); const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, color: '#fff0a0', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); c.scale.setScalar(.35); g.add(c); }
     g.renderOrder = 6; return g;
@@ -531,12 +537,12 @@ export class Match {
     }
     let key = btn;
     if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; }
-    else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR' || btn === 'WK' || btn === 'SW' || btn === 'PA' || btn === 'CN' || btn === 'GP' || btn === 'GF' || btn === 'TG' || btn === 'TH' || btn === 'RP' || btn === 'RT' || btn === 'SK') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
+    else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR' || btn === 'WK' || btn === 'SW' || btn === 'PA' || btn === 'CN' || btn === 'GP' || btn === 'GF' || btn === 'TG' || btn === 'TH' || btn === 'RB' || btn === 'TN' || btn === 'RP' || btn === 'RT' || btn === 'SK') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
     else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
     const mv = MOVES[CHARS[p.ci].style]?.[key]; p.vi = (p.vi || 0) + 1; p.seq = mv ? mv[p.vi % mv.length] : a.p;
-    p.act = a; p.actKey = key; p.t = 0; if (this.cfg.dummy) this.cfg.onEvent?.({ type: 'act', key, by: p.k }); p.hitDone = false; p.landed = false; p.msd = 0; p.rn = 0; p.rhits = 0; p.gst = 0; p.slam = 0; p.thrown = 0; p.rst = 0; p.rk = 0;
+    p.act = a; p.actKey = key; p.t = 0; if (this.cfg.dummy) this.cfg.onEvent?.({ type: 'act', key, by: p.k }); p.hitDone = false; p.landed = false; p.msd = 0; p.rn = 0; p.rhits = 0; p.gst = 0; p.slam = 0; p.thrown = 0; p.rst = 0; p.rk = 0; p.bt = 0; p.tnd = 0;
     if (a.multi && a.fists) { p.mh = 0; snd(520, .2, 'square', .06); }
     else if (a.multi) { p.vy = 4.6; p.y = .001; p.vx = p.face * 3.4; p.f.grounded = false; p.mh = 0; snd(300, .3, 'sawtooth', .06); }
     if (a.leap) { const o = this.P[1 - p.k]; p.vy = 5.2; p.y = .001; p.vx = Math.max(-8, Math.min(8, (o.x - p.face * .75 - p.x) / .69)); p.f.grounded = false; snd(330, .3, 'sawtooth', .07); }
@@ -676,6 +682,8 @@ export class Match {
           for (const tt of [.32, .44, .56, .68]) if (p.t >= tt && !(p.rk & (1 << (tt * 100 | 0) % 31))) { p.rk = (p.rk || 0) | (1 << (tt * 100 | 0) % 31); this.fxAdd({ kind: 'rock', k: p.k, m: 'line', x0: p.x + p.face * .5, y0: p.y + 1.6, ox: (Math.random() - .5) * .3, oy: .6 + Math.random() * .7, T: Math.max(.12, .86 - tt), arc: 1.2, cnt: 1, s: 1.3 + Math.random() * .5 }); snd(120, .12, 'square', .08); } }
         if (a.sakura) { if (p.t < .3) { const sd = Math.sign(o.x - p.x) || p.face; p.x = Math.max(-5, Math.min(5, p.x - sd * 5 * dt)); p.face = sd; }
           if (p.t > .25 && p.t < .72 && (p.skc = (p.skc || 0) - dt) <= 0) { p.skc = .035; this.fxAdd({ kind: 'sakura', k: p.k, m: 'line', x0: p.x + p.face * .5, y0: p.y + 1.3 + (Math.random() - .5) * .3, ox: (Math.random() - .5) * .5, oy: .5 + Math.random() * 1.1, T: .22 + Math.random() * .12, arc: (Math.random() - .5) * .8, cnt: 1 }); } }
+        if (a.bots && p.t > .2 && p.t < .7 && (p.bt = (p.bt || 0) - dt) <= 0) { p.bt = .06; const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; this.fxAdd({ kind: 'bot', k: p.k, m: 'line', x0: p.x + sd * .55, y0: p.y + 1.25, ox: (Math.random() - .5) * .5, oy: .15 + Math.random() * 1.1, T: Math.max(.15, a.hit - p.t + (Math.random() - .5) * .1), arc: .4 + Math.random() * .6, cnt: 1 }); }
+        if (a.tornado && !p.tnd && p.t >= .22) { p.tnd = 1; const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; this.fxAdd({ kind: 'tornado', k: p.k, m: 'line', x0: p.x + sd * .6, y0: 0, ox: 0, oy: -o.y, T: a.hit - .22, cnt: 1 }); snd(160, .6, 'sawtooth', .07); }
         if (a.msl && !p.msd) { p.msd = 1; this.fxShot(a.msl, p, o, a.hit - p.t); }
         if (a.super && CHARS[p.ci].rain && p.t > .35 && p.t < 1.55 && (p.rn = (p.rn || 0) - dt) <= 0) { p.rn = .085; this.fxRain(CHARS[p.ci].rain, p, o); }
         if (a.quake && !p.hitDone && p.t >= a.hit) this.fxQuake(p, o);
@@ -900,7 +908,7 @@ export class Match {
     const L = this.fx || []; for (let i = L.length - 1; i >= 0; i--) { const f = L[i]; f.t += dt; const d = this.P[1 - f.k]; let done = false, vx, vy;
       if (f.m === 'line') { const tx = (d ? d.x : f.x0) + f.ox, ty = (d ? d.y : 0) + f.oy, k = Math.min(1, f.t / f.T), nx = f.x0 + (tx - f.x0) * k, ny = f.y0 + (ty - f.y0) * k + (f.arc ? Math.sin(k * Math.PI) * f.arc : 0); vx = nx - f.x; vy = ny - f.y; f.x = nx; f.y = ny; done = k >= 1; }
       else { f.vy -= 14 * dt; f.x += f.vx * dt; f.y += f.vy * dt; vx = f.vx; vy = f.vy; done = f.y < 0 && f.vy < 0 || f.t > f.T; }
-      f.o.position.set(f.x, f.y, .25); if (f.kind === 'rock') { f.o.rotation.x += dt * 7; f.o.rotation.y += dt * 5; } else if (vx || vy) f.o.rotation.z = Math.atan2(vy, vx) - Math.PI / 2;
+      f.o.position.set(f.x, f.y, .25); if (f.kind === 'tornado') { f.o.userData.tw.forEach((m, j) => m.rotation.y += dt * (j ? -14 : 18)); f.o.rotation.z = Math.sin(f.t * 9) * .08; if (Math.random() < .5) this.ar.spark(f.x + (Math.random() - .5) * .8, Math.random() * 1.6, '#e8fbff'); } else if (f.kind === 'bot') { f.o.rotation.z = Math.sin(f.t * 30) * .3; f.o.rotation.y = vx > 0 ? .4 : Math.PI - .4; } else if (f.kind === 'rock') { f.o.rotation.x += dt * 7; f.o.rotation.y += dt * 5; } else if (vx || vy) f.o.rotation.z = Math.atan2(vy, vx) - Math.PI / 2;
       if (f.o.userData.petal) f.o.userData.petal.rotation.x += dt * 9;
       if (f.o.userData.fl) f.o.userData.fl.scale.setScalar(f.o.userData.fs * (1 + Math.sin(f.t * 40) * .2));
       if (done || f.t > 3) { this.ar.S.remove(f.o); L.splice(i, 1);
