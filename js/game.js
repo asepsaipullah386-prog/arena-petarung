@@ -397,6 +397,13 @@ const THEMES = {
   atap: { bpm: 122, root: 38, sc: [0, 3, 5, 7, 8, 10], prog: [0, 4, 5, 3], lead: 'sawtooth', mel: [0, -1, 4, -1, 3, -1, 5, 4, 3, -1, 2, -1, 3, 2, 0, -1] },
   pasar: { bpm: 140, root: 43, sc: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], lead: 'square', mel: [4, 4, 5, 4, 2, -1, 0, 2, 4, -1, 5, 6, 5, 4, 2, -1] },
   dojo: { bpm: 108, root: 42, sc: [0, 2, 5, 7, 9], prog: [0, 3, 2, 4], lead: 'pluck', mel: [4, -1, 3, 2, -1, 0, 2, -1, 3, -1, 4, 3, 2, -1, 0, -1] },
+  gunung: { bpm: 96, root: 38, sc: [0, 2, 3, 7, 8], prog: [0, 3, 1, 4], lead: 'pluck', mel: [0, -1, 2, 3, -1, 4, 3, -1, 2, -1, 1, 0, -1, 2, -1, -1] },
+  karang: { bpm: 128, root: 47, sc: [0, 2, 4, 7, 9], prog: [0, 4, 5, 3], lead: 'triangle', mel: [4, 3, 2, -1, 0, 2, 4, 5, -1, 4, 2, -1, 3, 2, 1, -1] },
+  hutan: { bpm: 112, root: 41, sc: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 6, 4], lead: 'sawtooth', mel: [0, 2, 4, -1, 4, 5, 4, 2, -1, 1, 2, -1, 0, -1, 6, 4] },
+  padang: { bpm: 146, root: 44, sc: [0, 2, 4, 5, 7, 9, 10], prog: [0, 6, 3, 4], lead: 'square', mel: [0, 2, 4, 2, 5, 4, 2, -1, 6, 5, 4, -1, 2, 4, 0, -1] },
+  gua: { bpm: 90, root: 36, sc: [0, 1, 5, 7, 8], prog: [0, 1, 3, 2], lead: 'pluck', mel: [4, -1, -1, 3, -1, 1, 0, -1, 3, -1, 4, -1, 6, 5, -1, -1] },
+  menu: { bpm: 100, root: 43, sc: [0, 3, 5, 7, 10], prog: [0, 4, 3, 5], lead: 'triangle', soft: 1, mel: [4, -1, 5, 4, 3, -1, 2, -1, 3, 4, -1, 2, 0, -1, -1, -1] },
+  intro: { bpm: 84, root: 45, sc: [0, 2, 4, 7, 9], prog: [0, 3, 4, 0], lead: 'triangle', soft: 2, mel: [0, -1, 2, -1, 4, -1, 7, -1, 6, -1, 4, -1, 5, -1, -1, -1] },
 };
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function mvoice(t, f, d, type, v, cut) { const o = AC.createOscillator(), g = AC.createGain(); let out = g;
@@ -414,22 +421,26 @@ function mtick() {
   if (!AC || !musTheme) return; const T = THEMES[musTheme], sp = 60 / T.bpm / 4;
   while (musNext < AC.currentTime + .25) {
     const t = musNext, st = musStep % 16, bar = Math.floor(musStep / 16) % 4, deg = T.prog[bar], sc = T.sc, nt = d => T.root + sc[((d % sc.length) + sc.length) % sc.length] + 12 * Math.floor(d / sc.length);
-    if (st === 0 || st === 8 || (st === 10 && bar % 2) || (st === 14 && bar === 3)) mdrum(t, 'k');
-    if (st === 4 || st === 12 || (bar === 3 && st >= 13)) mdrum(t, 's');
-    mdrum(t, st % 4 === 2 ? 'H' : 'h');
+    if (!T.soft) { if (st === 0 || st === 8 || (st === 10 && bar % 2) || (st === 14 && bar === 3)) mdrum(t, 'k');
+      if (st === 4 || st === 12 || (bar === 3 && st >= 13)) mdrum(t, 's');
+      mdrum(t, st % 4 === 2 ? 'H' : 'h'); }
+    else if (T.soft === 1) { if (st === 0 || st === 8) mdrum(t, 'k'); if (st === 12) mdrum(t, 's'); if (st % 4 === 2) mdrum(t, 'H'); }
+    else if (st === 0 && bar !== 3) mdrum(t, 'k');
     if ([0, 3, 6, 8, 11, 14].includes(st)) mvoice(t, mtof(nt(deg) - 12), sp * 2, 'sawtooth', .16, 420);
     if (st % 8 === 0) for (const k of [0, 2, 4]) mvoice(t, mtof(nt(deg + k) + 12), sp * 7, 'triangle', .035, 1800);
-    const m = T.mel[st]; if (m >= 0 && musStep % 64 >= 16) mvoice(t, mtof(nt(m + deg + (bar === 3 ? 1 : 0)) + 24), sp * 1.6, T.lead, T.lead === 'pluck' ? .12 : .06, T.lead === 'sawtooth' ? 2600 : 0);
+    const m = T.mel[st]; if (m >= 0 && (T.soft || musStep % 64 >= 16)) mvoice(t, mtof(nt(m + deg + (bar === 3 ? 1 : 0)) + 24), sp * 1.6, T.lead, T.lead === 'pluck' ? .12 : .06, T.lead === 'sawtooth' ? 2600 : 0);
     musStep++; musNext += sp;
   }
 }
+export const musicNow = () => musBus ? musTheme : null;
 export function music(on, theme) {
+  if (!on) musTheme = null;
   if (musT) { clearInterval(musT); musT = null; } if (musBus) { const b = musBus; try { b.gain.setTargetAtTime(0, AC.currentTime, .15); } catch (e) { } setTimeout(() => b.disconnect(), 800); musBus = null; }
   if (!on || !audio.music) return;
   try { AC = AC || new AudioContext(); if (AC.state !== 'running') AC.resume();
     if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * .3, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const comp = AC.createDynamicsCompressor(); musBus = AC.createGain(); musBus.gain.value = .32; musBus.connect(comp).connect(AC.destination);
-    theme = ({ gunung: 'dojo', karang: 'pantai', hutan: 'pasar', padang: 'pasar', gua: 'atap' })[theme] || theme; musTheme = THEMES[theme] ? theme : Object.keys(THEMES)[Math.floor(Math.random() * 5)]; musStep = 0; musNext = AC.currentTime + .1; mtick(); musT = setInterval(mtick, 60);
+    musTheme = THEMES[theme] ? theme : ARENAS[Math.floor(Math.random() * ARENAS.length)].id; musStep = 0; musNext = AC.currentTime + .1; mtick(); musT = setInterval(mtick, 60);
   } catch (e) { }
 }
 

@@ -1,5 +1,5 @@
 // Arena Bertanding: menu, mode permainan, kontrol, koin, toko, peringkat online, lawan teman.
-import { Arena, Match, CHARS, ARENAS, DIFF, preload, snd, music, audio, Showcase } from './game.js';
+import { Arena, Match, CHARS, ARENAS, DIFF, preload, snd, music, musicNow, audio, Showcase } from './game.js';
 const show3d = new Showcase();
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,7 +29,7 @@ preload(p => { $('loadBar').style.width = Math.round(p * 100) + '%'; window.intr
 // ---------- layar ----------
 const SCR = ['nameS', 'home', 'select', 'path', 'room', 'rank', 'shop', 'charShop', 'set'];
 let stack = [];
-function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if (id === 'home' && !me.tourDone) setTimeout(startTour, 600); if (push && stack.at(-1) !== id) stack.push(id); if (id === 'home') stack = ['home']; }
+function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if (id === 'home' && !me.tourDone) setTimeout(startTour, 600); if (['home', 'select', 'rank', 'shop', 'charShop', 'set', 'path', 'room', 'nameS'].includes(id)) menuMusic(); if (push && stack.at(-1) !== id) stack.push(id); if (id === 'home') stack = ['home']; }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { snd(500, .05, 'triangle', .06); stack.pop(); if (stack.at(-1) === 'room' || stack.at(-1) === undefined) stack = ['home']; leaveRoom(); show(stack.at(-1) || 'home', false); });
 const RANKS = [['BRONZE', '#d08a4c', 0], ['SILVER', '#cfd8e2', 300], ['GOLD', '#ffd23a', 600], ['PLATINUM', '#6ff0d8', 900], ['DIAMOND', '#7ec4ff', 1200], ['MASTER', '#c58cff', 1500], ['IMMORTAL', '#ff5a4a', 1800], ['LEGEND', '#ffcf3a', 2100]];
 const rpOf = () => (me.rp ??= Math.max(0, (me.wins || 0) * 25 - (me.losses || 0) * 10));
@@ -291,7 +291,7 @@ function paintShop() {
 }
 
 // ---------- pengaturan ----------
-function paintSet() { document.querySelectorAll('#set .seg').forEach(sg => { const k = sg.dataset.k; sg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', String(me.set[k]) === b.dataset.v); b.onclick = () => { me.set[k] = k === 'gfx' ? b.dataset.v : +b.dataset.v; audio.music = !!me.set.music; audio.sfx = !!me.set.sfx; if (k === 'gfx') arena.gfx(me.set.gfx); save(); paintSet(); }; }); }); }
+function paintSet() { document.querySelectorAll('#set .seg').forEach(sg => { const k = sg.dataset.k; sg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', String(me.set[k]) === b.dataset.v); b.onclick = () => { me.set[k] = k === 'gfx' ? b.dataset.v : +b.dataset.v; audio.music = !!me.set.music; audio.sfx = !!me.set.sfx; if (k === 'gfx') arena.gfx(me.set.gfx); if (k === 'music') { if (audio.music) menuMusic(); else music(false); } save(); paintSet(); }; }); }); }
 
 // ---------- peringkat online (Tamu) ----------
 const SKEY = 'ab_sess';
@@ -345,6 +345,7 @@ function paintTour() {
 $('tourNext').onclick = () => { if (++tourI >= TOUR.length) endTour(); else paintTour(); };
 $('tourSkip').onclick = endTour;
 addEventListener('resize', () => { if (!$('tour').hidden) paintTour(); });
+function menuMusic() { if (match) return; if (document.getElementById('intro')) { if (musicNow() !== 'intro') music(true, 'intro'); setTimeout(menuMusic, 800); return; } if (musicNow() !== 'menu') music(true, 'menu'); }
 async function openRank() { show('rank'); $('rkList').innerHTML = '<p class="note">Memuat...</p>'; try { rkData = await (await fetch('/api/leaderboard')).json(); } catch (e) { rkData = null; } paintRank(); }
 function paintRank() {
   $('rkTiers').innerHTML = tierRow();
