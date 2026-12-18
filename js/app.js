@@ -31,9 +31,26 @@ const SCR = ['nameS', 'home', 'select', 'path', 'room', 'rank', 'shop', 'charSho
 let stack = [];
 function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if (push && stack.at(-1) !== id) stack.push(id); if (id === 'home') stack = ['home']; }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { snd(500, .05, 'triangle', .06); stack.pop(); if (stack.at(-1) === 'room' || stack.at(-1) === undefined) stack = ['home']; leaveRoom(); show(stack.at(-1) || 'home', false); });
-const RANKS = [['BRONZE', '#cd8a4a', '🥉'], ['SILVER', '#c8d2dc', '🥈'], ['GOLD', '#ffd23a', '🥇'], ['PLATINUM', '#7fe8e0', '💠'], ['DIAMOND', '#8ab8ff', '💎'], ['LEGEND', '#ff6ad8', '👑']];
-function rankOf(w) { const lv = Math.floor(w / 5), t = Math.min(RANKS.length - 1, Math.floor(lv / 3)), r = RANKS[t]; return t === RANKS.length - 1 ? [r[0], r[1], r[2]] : [r[0] + ' ' + ['III', 'II', 'I'][lv % 3], r[1], r[2]]; }
-function paintMe() { $('meName').textContent = me.name || '-'; $('meCoin').textContent = me.coins; $('meRec').textContent = me.wins + ' M · ' + me.losses + ' K'; $('shopCoin').textContent = me.coins; const [rn, rc, ri] = rankOf(me.wins || 0); $('meRank').textContent = rn; $('meRank').style.color = rc; $('meShield').textContent = ri; }
+const RANKS = [['BRONZE', '#d08a4c', 0], ['SILVER', '#cfd8e2', 300], ['GOLD', '#ffd23a', 600], ['PLATINUM', '#6ff0d8', 900], ['DIAMOND', '#7ec4ff', 1200], ['MASTER', '#c58cff', 1500], ['IMMORTAL', '#ff5a4a', 1800], ['LEGEND', '#ffcf3a', 2100]];
+const rpOf = () => (me.rp ??= Math.max(0, (me.wins || 0) * 25 - (me.losses || 0) * 10));
+function tierOf(rp) { let t = 0; RANKS.forEach((r, i) => { if (rp >= r[2]) t = i; }); return t; }
+function rankOf(rp) { const t = tierOf(rp), r = RANKS[t], sub = t === RANKS.length - 1 ? 3 : Math.min(3, 1 + Math.floor((rp - r[2]) / 100)); return [t === RANKS.length - 1 ? r[0] : r[0] + ' ' + ['III', 'II', 'I'][sub - 1], r[1], t, sub]; }
+// lencana peringkat (SVG buatan sendiri)
+function badge(t, sz = 64, pips = -1) {
+  const C = [['#f2b27a', '#a85a24', '#5e2c0c'], ['#f4f8fb', '#9fb0c0', '#4c5966'], ['#fff1a0', '#e6a51c', '#7a4a06'], ['#d8fff6', '#4fd0bd', '#14675d'], ['#dff3ff', '#4ea6f2', '#123f7a'], ['#f0dcff', '#9a5ae6', '#3e1670'], ['#ffd2a0', '#e8402e', '#6e0e08'], ['#fff6c0', '#f0b21e', '#7a4a00']][t];
+  const id = 'b' + t + Math.random().toString(36).slice(2, 7), sh = 'M50 14 L80 24 Q80 62 50 84 Q20 62 20 24 Z';
+  let x = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C[0]}"/><stop offset="1" stop-color="${C[1]}"/></linearGradient><radialGradient id="${id}g" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+  if (t === 6) x += `<path d="M50 0 Q60 10 58 18 Q70 8 72 22 Q84 18 82 34 L18 34 Q16 18 28 22 Q30 8 42 18 Q40 10 50 0Z" fill="#ff8a1e"/><path d="M50 6 Q56 14 54 22 Q64 16 64 28 L36 28 Q36 16 46 22 Q44 14 50 6Z" fill="#ffd23a"/>`;
+  if (t >= 4) { const w = t === 7 ? C[1] : C[0]; x += `<g fill="${w}" stroke="${C[2]}" stroke-width="1.5"><path d="M22 30 Q4 22 2 6 Q10 14 14 12 Q8 24 22 22Z M22 40 Q2 38 0 22 Q8 30 14 28 Q6 38 22 34Z"/><path d="M78 30 Q96 22 98 6 Q90 14 86 12 Q92 24 78 22Z M78 40 Q98 38 100 22 Q92 30 86 28 Q94 38 78 34Z"/></g>`; }
+  if (t === 1 || t === 2) x += `<g fill="${C[1]}"><path d="M20 70 Q8 56 10 38 Q14 50 22 58Z"/><path d="M80 70 Q92 56 90 38 Q86 50 78 58Z"/></g>`;
+  x += `<path d="${sh}" fill="url(#${id})" stroke="${C[2]}" stroke-width="3"/><path d="M50 20 L74 28 Q74 60 50 77 Q26 60 26 28 Z" fill="none" stroke="#fff6" stroke-width="1.5"/>`;
+  const M = { 0: `<path d="M50 26 L53 32 L53 66 L50 72 L47 66 L47 32Z M42 36 H58 V39 H42Z" fill="${C[2]}"/>`, 1: `<path d="M36 30 L66 66 M64 30 L34 66" stroke="${C[2]}" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="48" r="5" fill="${C[0]}" stroke="${C[2]}" stroke-width="2"/>`, 2: `<path d="M50 28 L56 40 L69 41 L59 50 L62 63 L50 56 L38 63 L41 50 L31 41 L44 40Z" fill="#fff8d0" stroke="${C[2]}" stroke-width="2"/>`, 3: `<path d="M50 30 L62 46 L50 64 L38 46Z" fill="#b8fff0" stroke="${C[2]}" stroke-width="2"/>`, 4: `<path d="M38 38 L44 30 H56 L62 38 L50 64Z" fill="#c8ecff" stroke="${C[2]}" stroke-width="2"/><path d="M38 38 H62 M44 30 L50 64 L56 30" stroke="${C[2]}" stroke-width="1.2" fill="none"/>`, 5: `<path d="M50 30 L60 46 L50 66 L40 46Z" fill="#e3c8ff" stroke="${C[2]}" stroke-width="2"/><path d="M40 24 L44 18 L50 23 L56 18 L60 24Z" fill="#ffd23a"/>`, 6: `<path d="M50 30 L61 44 L50 66 L39 44Z" fill="#ff2a3c" stroke="#ffd23a" stroke-width="2.5"/>`, 7: `<path d="M50 30 Q62 36 66 50 Q58 46 56 52 L50 68 L44 52 Q42 46 34 50 Q38 36 50 30Z" fill="#fff2b0" stroke="${C[2]}" stroke-width="2"/><path d="M38 22 L42 12 L50 19 L58 12 L62 22Z" fill="#ffd23a" stroke="${C[2]}" stroke-width="1.5"/>` };
+  x += M[t] + `<ellipse cx="44" cy="34" rx="14" ry="9" fill="url(#${id}g)" opacity=".5"/>`;
+  if (pips >= 0) for (let i = 0; i < 3; i++) x += `<rect x="${37 + i * 9.5}" y="88" width="7" height="6" rx="1" fill="${i < pips ? '#fff' : '#ffffff33'}"/>`;
+  return `<svg viewBox="0 0 100 ${pips >= 0 ? 96 : 88}" width="${sz}" height="${sz * (pips >= 0 ? .96 : .88)}">${x}</svg>`;
+}
+function tierRow() { const rp = rpOf(), [, , ct, sub] = rankOf(rp); return '<div class="tiers">' + RANKS.map((r, i) => `<div class="tr${i === ct ? ' on' : ''}${i > ct ? ' lk' : ''}">${badge(i, 58, i < ct ? 3 : i === ct ? sub : 0)}<b style="color:${r[1]}">${r[0]}</b><span>${r[2]}+</span></div>`).join('') + '</div>' + (ct < RANKS.length - 1 ? `<p class="note" style="text-align:center">RP kamu <b style="color:#ffd23a">${rp}</b> · butuh ${RANKS[ct + 1][2] - rp} RP lagi ke ${RANKS[ct + 1][0]}</p>` : `<p class="note" style="text-align:center">RP kamu <b style="color:#ffd23a">${rp}</b> · kamu sudah LEGEND!</p>`) + '<p class="note" style="text-align:center">Menang +25 RP (sempurna +10), kalah −10 RP.</p>'; }
+function paintMe() { $('meName').textContent = me.name || '-'; $('meCoin').textContent = me.coins; $('meRec').textContent = me.wins + ' M · ' + me.losses + ' K'; $('shopCoin').textContent = me.coins; const [rn, rc, rt, rs] = rankOf(rpOf()); $('meRank').textContent = rn; $('meRank').style.color = rc; $('meShield').innerHTML = badge(rt, 40, rt === 7 ? -1 : rs); }
 function pop(t, m, act, fn) { $('popT').textContent = t; $('popM').textContent = m; $('popAct').hidden = !act; $('popAct').textContent = act || ''; $('popAct').onclick = () => { $('pop').hidden = true; fn?.(); }; $('popOk').textContent = act ? 'Batal' : 'OK'; $('pop').hidden = false; } $('popOk').onclick = () => $('pop').hidden = true;
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { snd(720, .05, 'triangle', .06); const x = b.dataset.x;
   if (x === 'feedback') location.href = 'mailto:asepsaipullah386@gmail.com?subject=' + encodeURIComponent('Feedback Arena Bertanding') + '&body=' + encodeURIComponent('Nama: ' + (me.name || '') + '\n\nMasukan:\n');
@@ -194,9 +211,9 @@ function endFight(res, o) {
   let extra = '', bonus = {};
   if (run?.kind === 'arcade' && mode === 'arcade') { if (res.win) { run.stage++; if (run.stage >= run.list.length) { extra = 'Kamu menamatkan Arcade!'; bonus.stageClear = true; me.coins += 100; } } }
   if (run?.kind === 'tourn' && mode === 'tourn') { tournAfter(res.win); if (res.win && run.champ?.me) { extra = 'Kamu JUARA turnamen!'; bonus.champion = true; me.coins += 200; } }
-  me.coins += coin; res.win ? me.wins++ : me.losses++; save();
+  me.coins += coin; res.win ? me.wins++ : me.losses++; const rp0 = rpOf(), drp = res.win ? 25 + (res.perfect ? 10 : 0) : -10; me.rp = Math.max(0, rp0 + drp); const up = tierOf(me.rp) > tierOf(rp0); save();
   $('resT').textContent = res.win ? 'MENANG!' : 'KALAH'; $('resT').style.color = res.win ? 'var(--y)' : '#ff8a8a';
-  $('resSub').textContent = (extra ? extra + ' ' : '') + `Ronde ${res.myRounds}–${res.oppRounds}` + (res.maxCombo > 1 ? ` · combo terbaik ${res.maxCombo} hit` : '');
+  $('resSub').textContent = (up ? 'NAIK RANK ke ' + RANKS[tierOf(me.rp)][0] + '! ' : '') + (extra ? extra + ' ' : '') + `RP ${drp > 0 ? '+' : ''}${me.rp - rp0} (${me.rp}) · Ronde ${res.myRounds}–${res.oppRounds}` + (res.maxCombo > 1 ? ` · combo terbaik ${res.maxCombo} hit` : '');
   $('resCoin').textContent = coin + (bonus.stageClear ? 100 : 0) + (bonus.champion ? 200 : 0); $('resPt').textContent = '...';
   const md = o.net ? 'online' : mode === 'tourn' ? 'turnamen' : mode;
   submit({ mode: md, diff: o.ai || 'sedang', win: res.win, myRounds: res.myRounds, oppRounds: res.oppRounds, perfect: res.perfect, ...bonus }).then(r => $('resPt').textContent = r ? '+' + r.gained + ' poin' + (r.why ? ' (' + r.why + ')' : '') : 'offline');
@@ -283,6 +300,7 @@ async function submit(body) { try { const s = await session(); if (!s) return nu
 let rkData = null, rkTab = 'week';
 async function openRank() { show('rank'); $('rkList').innerHTML = '<p class="note">Memuat...</p>'; try { rkData = await (await fetch('/api/leaderboard')).json(); } catch (e) { rkData = null; } paintRank(); }
 function paintRank() {
+  $('rkTiers').innerHTML = tierRow();
   $('rkSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === rkTab));
   if (!rkData) { $('rkList').innerHTML = '<p class="note">Peringkat belum bisa dimuat. Periksa internet.</p>'; return; }
   const rows = rkData[rkTab] || [];

@@ -44,6 +44,10 @@ body.cine #hud,body.cine #ctl,body.cine #pauseB{visibility:hidden}
 body.watching #ctl{display:none!important}
 #msg.mpop{animation:mPop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes mPop{from{transform:scale(1.5);opacity:0}}
 </style>
+<style>.tiers{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;background:linear-gradient(#141036,#0b0820);border:2px solid #3b2f7a;border-radius:12px;padding:10px 6px 8px;margin:6px 0}
+.tr{display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:10px;padding:4px 0}.tr svg{width:100%;max-width:62px;height:auto;filter:drop-shadow(0 3px 0 #0009)}
+.tr b{font:900 clamp(9px,2.2vw,15px)/1.1 "Baloo 2",system-ui;letter-spacing:.02em;margin-top:2px;text-shadow:0 2px 0 #0008}.tr span{font:800 clamp(9px,2vw,13px)/1.2 system-ui;color:#fff}
+.tr.on{background:#ffffff14;box-shadow:0 0 0 2px #ffd23a inset}.tr.lk svg{filter:grayscale(.55) brightness(.75) drop-shadow(0 3px 0 #0009)}</style>
 </head>
 <body>
 <!-- ===== intro studio ===== -->
@@ -95,7 +99,7 @@ body.watching #ctl{display:none!important}
 .hm{display:grid;grid-template-columns:1fr;gap:6px;align-items:center}
 @media (orientation:landscape) and (min-width:600px){.hm{grid-template-columns:.85fr 1fr 1.1fr;gap:14px}.side{order:-1}}
 .prof{display:flex;align-items:center;gap:10px;background:#0b0818d9;border:2px solid #d9a441;border-radius:8px;padding:6px 10px;box-shadow:0 4px 0 #0008}
-.prof .sh{font-size:34px;filter:drop-shadow(0 2px 0 #0008)}.prof div{flex:1;min-width:0}
+.prof .sh{font-size:34px;line-height:0;filter:drop-shadow(0 2px 0 #0008)}.prof div{flex:1;min-width:0}
 .prof b{display:block;font:900 16px/1.1 "Baloo 2",system-ui;color:#fff;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prof .rkx{display:block;font:900 13px/1.1 "Baloo 2",system-ui;letter-spacing:.06em}.prof .pt{display:block;font:800 12px/1.2 system-ui;color:#ffd23a}
 .prof button{background:#ffffff1a;border:1px solid #ffffff33;border-radius:6px;padding:4px 7px;font-size:12px}
@@ -248,6 +252,7 @@ body.watching #ctl{display:none!important}
 table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}table.pts td{padding:6px 4px;border-bottom:1px solid #ffffff1a}table.pts td:last-child{text-align:right;font-weight:800;color:var(--y)}</style>
 <div class="scr" id="rank" hidden><div class="wrap">
   <div class="top"><button class="back" data-back>←</button><h2>Peringkat</h2></div>
+  <div id="rkTiers"></div>
   <div class="seg" id="rkSeg"><button data-t="week" class="on">Mingguan</button><button data-t="all">Global</button></div>
   <div id="rkList"><p class="note">Memuat...</p></div>
   <details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">Cara dapat poin</summary>
