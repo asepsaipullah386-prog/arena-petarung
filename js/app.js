@@ -131,7 +131,7 @@ function showVS(cfg) {
 }
 async function fight(o) {
   if (match) { match.dispose(); match = null; }
-  const names = [me.name, o.oppName || CHARS[o.p2].name];
+  const names = [me.name, o.oppName || (o.ai ? 'Komputer' : CHARS[o.p2].name)];
   const th = o.arena || pickArena(); arena.build(th);
   const cfg = { arena: th, p1: o.p1 ?? pick, p2: o.p2, names: o.names || names, ai: o.ai || null, dummy: o.dummy || null, net: o.net || null, aura: o.aura || [auraCol(), '#ff9f43'], onEnd: res => endFight(res, o), onEvent: ev => tutEvent(ev) };
   fightUI(true); ui.say('MEMUAT...'); stack = ['home'];
