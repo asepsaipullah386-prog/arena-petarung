@@ -15,6 +15,8 @@ audio.music = !!me.set.music; audio.sfx = !!me.set.sfx;
 
 // ---------- arena 3D ----------
 const arena = new Arena($('c')); arena.gfx(me.set.gfx);
+// laptop tanpa akselerasi grafis (Chrome memakai SwiftShader) -> paksa ringan & beri tahu
+try { const gl = arena.R.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'), gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''; if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) { arena.slow = true; arena.R.setPixelRatio(.6); setTimeout(() => { const n = document.createElement('div'); n.className = 'gpuTip'; n.innerHTML = 'Game berat karena <b>akselerasi grafis</b> Chrome mati. Buka <b>chrome://settings/system</b>, nyalakan <b>"Gunakan akselerasi grafis"</b>, lalu Luncurkan ulang.'; n.onclick = () => n.remove(); document.body.appendChild(n); }, 1500); } } catch (e) { }
 let match = null, last = performance.now();
 let fpsT = 0, fpsN = 0, autoOK = true;
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
@@ -115,7 +117,10 @@ const ui = {
   cap(k, n, c) { const e = $('cap'); if (k < 0) { e.className = ''; document.body.classList.remove('cine'); return; } document.body.classList.add('cine'); e.innerHTML = '<b>' + esc(n) + '</b><span>' + esc(c) + '</span>'; e.className = 'on ' + (k ? 'r' : 'l'); },
   banner(k, t) { const e = $('ctr' + k); e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
   combo(k, n) { const e = $('cmb' + k); e.innerHTML = '<b>' + n + '</b> HITS'; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 900); },
-  hud(P, t, r) { for (let k = 0; k < 2; k++) { const hp = Math.max(0, P[k].hp); $('h' + k).style.width = Math.min(100, hp) + '%'; $('g' + k).style.width = Math.max(0, hp - 100) + '%'; $('u' + k).style.width = P[k].ul + '%'; $('j' + k).style.width = (P[k].jm || 0) + '%'; $('sa' + k).classList.toggle('full', P[k].ul >= 100); } $('time').textContent = t === Infinity ? '∞' : Math.ceil(t); $('rnd').textContent = 'RONDE ' + r; const mine = P[net && net.role === 'guest' ? 1 : 0]; $('kSA').classList.toggle('off', mine.ul < 100); $('kJ').classList.toggle('off', (mine.jm || 0) < 100); },
+  hud(P, t, r) { // hanya ubah tampilan yang berubah (hemat untuk laptop/HP lemah)
+    const set = (id, prop, v) => { const e = $(id), key = '_' + prop; if (e[key] === v) return; e[key] = v; if (prop === 'w') e.style.width = v; else if (prop === 't') e.textContent = v; else e.classList.toggle(prop, v); };
+    for (let k = 0; k < 2; k++) { const hp = Math.max(0, P[k].hp); set('h' + k, 'w', Math.min(100, hp).toFixed(1) + '%'); set('g' + k, 'w', Math.max(0, hp - 100).toFixed(1) + '%'); set('u' + k, 'w', Math.round(P[k].ul) + '%'); set('j' + k, 'w', Math.round(P[k].jm || 0) + '%'); set('sa' + k, 'full', P[k].ul >= 100); }
+    set('time', 't', t === Infinity ? '∞' : String(Math.ceil(t))); set('rnd', 't', 'RONDE ' + r); const mine = P[net && net.role === 'guest' ? 1 : 0]; set('kSA', 'off', mine.ul < 100); set('kJ', 'off', (mine.jm || 0) < 100); },
 };
 let paused = false, ticket = null;
 function fightUI(on) { $('hud').hidden = $('ctl').hidden = $('pauseB').hidden = !on; for (const s of SCR) if (on) $(s).hidden = true; $('msg').textContent = ''; }

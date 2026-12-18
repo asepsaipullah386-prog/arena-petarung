@@ -74,17 +74,18 @@ const loadFresh = ci => loader.loadAsync(CHARS[ci].file);
 // ---------- arena ----------
 export class Arena {
   constructor(canvas) {
-    const R = this.R = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance' });
+    const R = this.R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
-    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+    R.shadowMap.enabled = false; // bayangan bulat murah dipakai di bawah petarung
     const S = this.S = new THREE.Scene(); S.background = new THREE.Color('#0e1830'); S.fog = new THREE.Fog('#0e1830', 12, 30);
     this.cam = new THREE.PerspectiveCamera(38, 1, .1, 80); this.cam.position.set(0, 1.6, 6.5); this.cam.lookAt(0, 1, 0);
     const hemi = this.hemi = new THREE.HemisphereLight('#a9c4ff', '#2a1e14', 1.15); S.add(hemi);
-    const moon = this.moon = new THREE.DirectionalLight('#cfe0ff', 1.6); moon.position.set(4, 8, 6); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); Object.assign(moon.shadow.camera, { left: -6, right: 6, top: 6, bottom: -2 }); S.add(moon);
+    const moon = this.moon = new THREE.DirectionalLight('#cfe0ff', 1.6); moon.position.set(4, 8, 6); moon.castShadow = false; moon.shadow.mapSize.set(1024, 1024); Object.assign(moon.shadow.camera, { left: -6, right: 6, top: 6, bottom: -2 }); S.add(moon);
     const tex = (draw, w = 512, h = 512, rep = [1, 1]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); return t; };
     this.tex = tex;
     const crowd = this.crowd = new THREE.Group(); for (let i = 0; i < 26; i++) { const h = 1.4 + Math.random() * .4, c = new THREE.Mesh(new THREE.CapsuleGeometry(.2, h - .5, 4, 8), new THREE.MeshStandardMaterial({ color: '#2b2f45', roughness: .85 })); c.position.set(-12 + i * .95 + Math.random() * .3, h / 2 + .18, -3.4 + Math.random() * .3); c.userData.ph = Math.random() * 6; c.userData.h = h; crowd.add(c); } S.add(crowd);
     this.sparkTex = tex((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(.3, '#ffffffcc'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, 128, 128);
+    this.blobTex = tex((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, 64, 64);
     this.build('gang');
     this.sparks = []; this.ultiLight = new THREE.PointLight('#4df3ff', 0, 6, 2); S.add(this.ultiLight); this.hitLight = this.ultiLight; // satu lampu efek saja supaya ringan
     this.gfx('tinggi');
@@ -210,9 +211,10 @@ export class Arena {
     head.position.set(x, y + Math.sin(t * 9) * amp * .5, 0); head.rotation.y = dir > 0 ? 0 : Math.PI; head.rotation.z = Math.cos(t * 9) * .2; head.userData.jaw.rotation.z = -.25 - Math.abs(Math.sin(t * 6)) * .3;
     let px = x - dir * .12, py = head.position.y, pz = 0; segs.forEach((sg, i) => { const k = i + 1; const nx = x - dir * (.12 + k * sp), ny = y + Math.sin(t * 9 - k * .38) * amp * (1 + k * .025), nz = Math.cos(t * 7 - k * .32) * amp * .7; sg.position.set(nx, ny, nz); sg.rotation.set(0, Math.atan2(-(pz - nz), dir * (px - nx)) * dir + (dir > 0 ? 0 : Math.PI), Math.atan2(py - ny, Math.abs(px - nx))); px = nx; py = ny; pz = nz; });
   }
+  blob() { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .7), new THREE.MeshBasicMaterial({ map: this.blobTex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .015; this.S.add(m); return m; }
   // turunkan kualitas otomatis bila laptop/HP berat: 1) resolusi, 2) bayangan
-  autoDown() { this.lvl = (this.lvl || 0) + 1; if (this.lvl === 1) this.R.setPixelRatio(1); else if (this.lvl === 2) { this.R.shadowMap.enabled = false; this.moon.castShadow = false; this.S.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } else if (this.lvl === 3) this.R.setPixelRatio(.8); this._w = 0; return this.lvl <= 3; }
-  gfx(level) { const lo = level === 'rendah'; this.R.setPixelRatio(lo ? .85 : Math.min(devicePixelRatio, 1)); this.R.shadowMap.enabled = !lo; this.moon.castShadow = !lo; this.crowd.visible = true; this._w = 0; }
+  autoDown() { this.lvl = (this.lvl || 0) + 1; if (this.lvl === 1) this.R.setPixelRatio(1); else if (this.lvl === 2) this.R.setPixelRatio(.8); else if (this.lvl === 3) { this.R.setPixelRatio(.65); this.crowd.visible = false; } this._w = 0; return this.lvl <= 3; }
+  gfx(level) { const lo = level === 'rendah'; this.R.setPixelRatio(this.slow ? .6 : lo ? .75 : Math.min(devicePixelRatio, 1)); this.crowd.visible = true; this._w = 0; }
   spark(x, y, col = '#ffe066', big = false) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); m.position.set(x, y, .4); m.scale.setScalar(.2); this.S.add(m); this.sparks.push({ m, t: 0, big }); if (big) { this.hitLight.color.set(col); this.hitLight.position.set(x, y, .8); this.hitLight.intensity = 7; } }
   // bola energi: inti bercahaya + pendar
   ball(col) { const g = new THREE.Group(); const core = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })); const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); glow.scale.setScalar(1.1); g.add(core, glow); g.userData.glow = glow; this.S.add(g); return g; }
@@ -243,7 +245,7 @@ export class Match {
   async start() {
     const c = this.cfg, [ga, gb] = await Promise.all([loadFresh(c.p1), loadFresh(c.p2)]);
     this.P = [ga, gb].map((g, k) => {
-      const f = new Fighter(g); f.style = CHARS[k ? c.p2 : c.p1].style; this.ar.S.add(f.root);
+      const f = new Fighter(g); f.style = CHARS[k ? c.p2 : c.p1].style; this.ar.S.add(f.root); f.blob = this.ar.blob();
       return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 200, ul: 0, jm: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
     });
     // bayangan untuk jurus super (Josh)
@@ -254,7 +256,7 @@ export class Match {
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     if (!this.cfg.hold) this.beginRound(); return this;
   }
-  dispose() { this.clearBalls(); for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
+  dispose() { this.clearBalls(); for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.f.blob) this.ar.S.remove(p.f.blob); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
   // sinematik pembuka: kamera dekat ke tiap petarung, lalu ronde dimulai
   cinema() {
     this.state = 'intro'; this.cine = { t: 0, who: -1 };
@@ -515,6 +517,7 @@ export class Match {
   }
   clearBalls() { for (const f of [...(this.fbs || [])]) this.killBall(f, false); }
   place(p, dt, now) {
+    if (p.f.blob) { p.f.blob.position.x = p.x; const sc = Math.max(.4, 1 - p.y * .35); p.f.blob.scale.set(sc, sc, 1); }
     p.f.root.position.set(p.x, Math.max(0, p.y), 0); p.f.root.rotation.y = (p.face > 0 ? Math.PI / 2 - .45 : -Math.PI / 2 + .45) + (p.spin || 0) * p.face;
     const lying = p.ko || (p.down > .35);
     if (lying) { p.f.grounded = false; p.f.body.rotation.x += (-Math.PI / 2 * .92 - p.f.body.rotation.x) * Math.min(1, dt * 7); p.f.body.position.y += (.12 - p.f.body.position.y) * Math.min(1, dt * 7); }
