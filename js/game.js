@@ -205,7 +205,7 @@ export class Arena {
     for (const m of mats) { m.transparent = true; m.depthWrite = false; if (m.emissive) m.emissiveIntensity *= 2.4; m.userData.base = m.opacity ?? 1; }
     g.userData.mats = [...mats]; g.visible = false; this.S.add(g); return g;
   }
-  fadeDragon(d, op) { d.visible = op > .02; for (const m of d.userData.mats) m.opacity = m.userData.base * op; }
+  fadeDragon(d, op) { d.visible = op > .02; for (const m of d.userData.mats) m.opacity = m.userData.base * op; const m0 = d.userData.mats[0]; if (d.userData.glb) { const solid = m0.opacity > .97; m0.transparent = !solid; m0.depthWrite = solid; } }
   // semburan api dari mulut naga ke arah dir
   fire(x, y, dir) { for (let i = 0; i < 2; i++) { const k = Math.random(); this.spark(x + dir * (.25 + k * 1.1), y - k * .25 + (Math.random() - .5) * .25 * (1 + k), ['#ff4a00', '#ff9a00', '#ffd23a', '#fff3b0'][Math.floor(Math.random() * 4)]); } }
   // naga dari model Tripo: badan dibengkokkan mengikuti jalur meliuk (deformasi di CPU)
@@ -219,13 +219,29 @@ export class Arena {
       if (y < .12 && z < .07) tmp.copy(belly).lerp(back, Math.max(0, (y - .04) / .08)); else if (y > .21) tmp.copy(back).lerp(spine, Math.min(1, (y - .21) / .08)); else tmp.copy(back);
       cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b; }
     geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    const mat = new THREE.MeshStandardMaterial({ color: map ? (tint || '#ffffff') : '#ffffff', map: map || null, vertexColors: !map, emissive: c, emissiveIntensity: map ? .18 : .32, roughness: .3, metalness: .5, normalMap: nm || null, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({ color: map ? (tint || '#ffffff') : '#ffffff', map: map || null, vertexColors: !map, emissive: c, emissiveIntensity: map ? .3 : .32, roughness: .3, metalness: .5, normalMap: nm || null, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geom, mat); mesh.frustumCulled = false; g.add(mesh);
     const glowM = new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col, opacity: .35 });
     const glows = []; for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(glowM); sp.scale.setScalar(1.3 - i * .1); g.add(sp); glows.push(sp); }
-    mat.userData.base = map ? 1.25 : .9; glowM.userData.base = .35;
+    mat.userData.base = map ? 1 : .9; glowM.userData.base = .35;
     const head = new THREE.Object3D(); g.add(head);
-    g.userData = { glb: true, base, sIdx, mesh, glows, head, mats: [mat, glowM], S: 3.2, K: 64 }; g.visible = false; this.S.add(g); return g;
+    g.userData = { glb: true, base, sIdx, mesh, glows, head, mats: [mat, glowM], S: 2.6, K: 64 }; g.visible = false; this.S.add(g); return g;
+  }
+  // naga melingkari titik (cx,cy): kepala di sudut th, badan mengikuti lingkaran ke belakang
+  coilDragon(d, cx, cy, R, th, spin, t) {
+    const U = d.userData; if (!U.glb) { this.moveDragon(d, cx + Math.cos(th) * R, cy + Math.sin(th) * R * .8, Math.sign(-Math.sin(th) * spin) || 1, t); return; }
+    const S = U.S, K = U.K, pos = U.mesh.geometry.attributes.position, A = pos.array, B = U.base, yc = .15 * S;
+    if (!U.px) { U.px = new Float32Array(K + 1); U.py = new Float32Array(K + 1); U.pz = new Float32Array(K + 1); U.nx = new Float32Array(K + 1); U.ny = new Float32Array(K + 1); }
+    for (let j = 0; j <= K; j++) { const sl = j / K * S, a = th - spin * sl / R, r = R * (1 + j / K * .35);
+      U.px[j] = cx + Math.cos(a) * r; U.py[j] = cy + Math.sin(a) * r * .8 - yc; U.pz[j] = Math.sin(a * 2 + t * 3) * .35 + .25;
+      const nx = Math.cos(a), ny = Math.sin(a) * .8, nl = Math.hypot(nx, ny) || 1; U.nx[j] = nx / nl; U.ny[j] = ny / nl; }
+    const fz = spin > 0 ? 1 : -1;
+    for (let i = 0; i < A.length / 3; i++) { const f = U.sIdx[i] * K, j = Math.min(K - 1, f | 0), r = f - j, i3 = i * 3;
+      const px = U.px[j] + (U.px[j + 1] - U.px[j]) * r, py = U.py[j] + (U.py[j + 1] - U.py[j]) * r, pz = U.pz[j] + (U.pz[j + 1] - U.pz[j]) * r, oy = B[i3 + 1] * S;
+      A[i3] = px + U.nx[j] * oy; A[i3 + 1] = py + U.ny[j] * oy; A[i3 + 2] = pz + B[i3 + 2] * S * fz; }
+    pos.needsUpdate = true;
+    U.glows.forEach((g, i) => { const j = Math.round(i / 6 * K * .9); g.position.set(U.px[j], U.py[j] + yc, U.pz[j]); });
+    U.head.position.set(U.px[0], U.py[0] + yc, U.pz[0]);
   }
   moveDragonGLB(d, x, y, dir, t, amp) {
     const U = d.userData, S = U.S, K = U.K, pos = U.mesh.geometry.attributes.position, A = pos.array, B = U.base;
@@ -518,16 +534,16 @@ export class Match {
         st[0] = [x, y, Math.min(.75, (t - .1) * 4) * (t > .8 ? Math.max(0, 1 - (t - .8) * 6) : 1), t > .42 && t < .78 ? 1 : 0]; } }
     else if (p.act?.super) {
       const sd = Math.sign(o.x - p.x) || f; D.side = sd;
-      if (t > .12 && t < 2.15) for (let i = 0; i < 2; i++) { const k = Math.min(1, (t - .12) / .45), e = 1 - Math.pow(1 - k, 2), a = D.tt * 4 + i * Math.PI, tx = o.x - sd * .75 + Math.cos(a) * .4 * k;
-        const x = p.x + sd * .4 + (tx - p.x - sd * .4) * e, y = o.y + (i ? .95 : 2.05) + Math.sin(a) * .25 * k;
-        st[i] = [x, y, Math.min(.75, (t - .12) * 3.5) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) * 4) : 1), t > .5 && t < 1.85 ? 1 : 0]; } }
+      if (t > .1 && t < 2.15) for (let i = 0; i < 2; i++) { const k = Math.min(1, (t - .1) / .5), e = 1 - Math.pow(1 - k, 3);
+        const cx = p.x + (o.x - p.x) * e, cy = 1.05 + o.y * e, Rr = .3 + .65 * e, th = D.tt * 3.2 * sd + i * Math.PI;
+        st[i] = [cx, cy, Math.min(1, (t - .1) * 4) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) * 4) : 1), t > .55 && t < 1.85 ? 1 : 0, Rr, th, 1]; } }
     D.st = st; this.placeDragon(p, dt);
   }
   placeDragon(p, dt) {
     const D = p.drg; D.tt = (D.tt || 0) + (this.cfg.net?.role === 'guest' ? dt : 0);
     for (let i = 0; i < 2; i++) { const s = D.st[i], d = D.d[i];
-      if (s) { D.op[i] = s[2]; this.ar.moveDragon(d, s[0], s[1], D.side || p.face, D.tt * (i ? 1.1 : 1) + i); D.last = D.last || [];  D.last[i] = s;
-        if (s[3] && ((D.fx = (D.fx || 0) - dt) <= 0 || i)) { D.fx = .03; const h = d.userData.head.position; const fd = D.side || p.face; this.ar.fire(h.x + fd * .45, h.y - .05, fd); if (!i) { this.ar.hitLight.color.set('#ff7a1a'); this.ar.hitLight.position.set(h.x + fd, h.y, .8); this.ar.hitLight.intensity = Math.max(this.ar.hitLight.intensity, 4); } } }
+      if (s) { D.op[i] = s[2]; if (s[6]) this.ar.coilDragon(d, s[0], s[1], s[4], s[5], D.side || p.face, D.tt + i); else this.ar.moveDragon(d, s[0], s[1], D.side || p.face, D.tt * (i ? 1.1 : 1) + i); D.last = D.last || [];  D.last[i] = s;
+        if (s[3] && ((D.fx = (D.fx || 0) - dt) <= 0 || i)) { D.fx = .03; const h = d.userData.head.position; const fd = s[6] ? (Math.sign(s[0] - h.x) || 1) : (D.side || p.face); this.ar.fire(h.x + fd * .25, h.y - .05, fd); if (!i) { this.ar.hitLight.color.set('#ff7a1a'); this.ar.hitLight.position.set(h.x + fd, h.y, .8); this.ar.hitLight.intensity = Math.max(this.ar.hitLight.intensity, 4); } } }
       else D.op[i] = Math.max(0, D.op[i] - dt * 4);
       this.ar.fadeDragon(d, D.op[i]); }
   }
@@ -568,7 +584,8 @@ export class Match {
     if (this.cine) { const ci = this.cine, p = P[ci.who < 0 ? 0 : ci.who], ph = ci.who ? (ci.t - 1.5) / 1.5 : ci.t / 1.5, d = (port ? 3.2 : 2.3) - Math.min(1, ph) * .7;
       cam.position.set(p.x + p.face * d * .8, 1.5 + (1 - ph) * .35, d * .75 + .3); cam.lookAt(p.x, 1.35, 0); return; }
     const mid = (P[0].x + P[1].x) / 2, span = Math.abs(P[0].x - P[1].x);
-    const dist = (port ? 7.4 : 4.7) + span * (port ? 1.1 : .55);
+    const sup = P.some(p => p.act?.super); this.zoom = (this.zoom || 1) + ((sup ? .78 : 1) - (this.zoom || 1)) * Math.min(1, dt * 4);
+    const dist = ((port ? 7.4 : 4.7) + span * (port ? 1.1 : .55)) * this.zoom;
     cam.position.set(mid + (this.shake > 0 ? (Math.random() - .5) * this.shake * .3 : 0), 1.55 + (port ? .6 : 0), dist); cam.lookAt(mid, 1.05 + (port ? .1 : 0), 0);
     this.shake = Math.max(0, this.shake - dt);
   }
