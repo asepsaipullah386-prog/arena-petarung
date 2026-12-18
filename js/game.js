@@ -301,6 +301,8 @@ export class Match {
       const f = new Fighter(g); f.style = CHARS[k ? c.p2 : c.p1].style; this.ar.S.add(f.root); f.blob = this.ar.blob();
       return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 200, ul: 0, jm: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
     });
+    // pertandingan karakter sama: petarung kanan memakai warna alternatif (merah -> biru) supaya mudah dibedakan
+    if (c.p1 === c.p2) this.P[1].f.root.traverse(o => { if (o.isMesh && o.material) { const m = o.material = o.material.clone(); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 cc = diffuseColor.rgb; if (cc.r > .12 && cc.g < cc.r * .22 && cc.b < cc.r * .3) diffuseColor.rgb = vec3(cc.b * .8, cc.g + cc.r * .25, cc.r * 1.1); else if (max(cc.r, max(cc.g, cc.b)) < .16) diffuseColor.rgb = cc * vec3(.7, .85, 1.5); }'); }; m.customProgramCacheKey = () => 'alt'; m.needsUpdate = true; } });
     // bayangan untuk jurus super (Josh)
     await Promise.all(this.P.map(async p => { if (!CHARS[p.ci].shadow) return; const g = await loadFresh(p.ci); const f = new Fighter(g); f.style = CHARS[p.ci].style; const col = new THREE.Color(this.cfg.aura?.[p.k] || '#8a4dff');
       f.root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set('#140a26'); o.material.emissive = col.clone(); o.material.emissiveIntensity = .22; o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.castShadow = false; } });
