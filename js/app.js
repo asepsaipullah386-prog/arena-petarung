@@ -43,16 +43,16 @@ $('meEdit').onclick = askName;
 let mode = 'versus', diff = 'sedang', pick = me.char || 0, run = null;
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
   snd(660, .06, 'triangle', .07); const g = b.dataset.go;
-  if (!ready && ['arcade', 'versus', 'train', 'tourn', 'room'].includes(g)) { $('loadTx').textContent = 'Tunggu sebentar, petarung masih dimuat...'; return; }
+  if (!ready && ['arcade', 'versus', 'train', 'tourn', 'room', 'watch'].includes(g)) { $('loadTx').textContent = 'Tunggu sebentar, petarung masih dimuat...'; return; }
   if (g === 'rank') return openRank();
   if (g === 'shop') { paintShop(); return show('shop'); }
   if (g === 'set') { paintSet(); return show('set'); }
   mode = g; openSelect();
 });
 function openSelect() {
-  $('selTitle').textContent = { arcade: 'Arcade: pilih petarung', versus: 'Versus: pilih petarung', room: 'Lawan Teman: pilih petarung', train: 'Latihan: pilih petarung', tourn: 'Turnamen: pilih petarung' }[mode];
-  $('diffSeg').hidden = mode !== 'versus';
-  $('selNote').textContent = { arcade: 'Kalahkan 3 lawan berturut-turut. Lawan makin kuat di tiap tahap.', versus: 'Satu pertandingan, menang 2 ronde.', room: 'Setelah memilih, buat room atau gabung ke room teman.', train: 'Belajar semua tombol bersama boneka latihan.', tourn: '8 petarung. Menang 3 kali untuk jadi juara.' }[mode];
+  $('selTitle').textContent = { arcade: 'Arcade: pilih petarung', versus: 'Versus: pilih petarung', room: 'Lawan Teman: pilih petarung', train: 'Latihan: pilih petarung', tourn: 'Turnamen: pilih petarung', watch: 'Komputer vs Komputer: pilih petarung kiri' }[mode];
+  $('diffSeg').hidden = mode !== 'versus' && mode !== 'watch';
+  $('selNote').textContent = { arcade: 'Kalahkan 3 lawan berturut-turut. Lawan makin kuat di tiap tahap.', versus: 'Satu pertandingan, menang 2 ronde.', room: 'Setelah memilih, buat room atau gabung ke room teman.', train: 'Belajar semua tombol bersama boneka latihan.', tourn: '8 petarung. Menang 3 kali untuk jadi juara.', watch: 'Tonton dua komputer bertarung. Lawannya dipilih acak. Tidak mengubah koin & peringkat.' }[mode];
   paintChars(); show('select');
 }
 function paintChars() {
@@ -68,6 +68,7 @@ $('selGo').onclick = () => {
   snd(880, .08, 'triangle', .08);
   if (mode === 'versus') return fight({ p2: Math.floor(Math.random() * CHARS.length), ai: diff });
   if (mode === 'train') return fight({ p2: 1 - pick, dummy: 'diam' });
+  if (mode === 'watch') return fight({ p2: Math.floor(Math.random() * CHARS.length), ai: diff, watch: true, names: ['Komputer 1', 'Komputer 2'] });
   if (mode === 'arcade') { run = { kind: 'arcade', stage: 0, list: [{ ci: 1 - pick, d: 'mudah' }, { ci: pick, d: 'sedang' }, { ci: 1 - pick, d: 'sulit' }] }; return paintPath(); }
   if (mode === 'tourn') return newTourn();
   if (mode === 'room') { $('roomMenu').hidden = false; $('roomHost').hidden = $('roomJoin').hidden = true; show('room'); }
@@ -133,10 +134,11 @@ async function fight(o) {
   if (match) { match.dispose(); match = null; }
   const names = [me.name, o.oppName || (o.ai ? 'Komputer' : CHARS[o.p2].name)];
   const th = o.arena || pickArena(); arena.build(th);
-  const cfg = { arena: th, p1: o.p1 ?? pick, p2: o.p2, names: o.names || names, ai: o.ai || null, dummy: o.dummy || null, net: o.net || null, aura: o.aura || [auraCol(), '#ff9f43'], onEnd: res => endFight(res, o), onEvent: ev => tutEvent(ev) };
+  const cfg = { watch: !!o.watch, arena: th, p1: o.p1 ?? pick, p2: o.p2, names: o.names || names, ai: o.ai || null, dummy: o.dummy || null, net: o.net || null, aura: o.aura || [auraCol(), '#ff9f43'], onEnd: res => endFight(res, o), onEvent: ev => tutEvent(ev) };
   fightUI(true); ui.say('MEMUAT...'); stack = ['home'];
   music(true);
-  if (!o.dummy) startTicket();
+  if (!o.dummy && !o.watch) startTicket();
+  document.body.classList.toggle('watching', !!o.watch);
   const intro = !o.dummy;
   if (intro) { cfg.hold = true; showVS(cfg); }
   match = new Match(arena, ui, cfg); match.input = input;
@@ -147,6 +149,11 @@ async function fight(o) {
 }
 function endFight(res, o) {
   music(false); $('tut').hidden = true;
+  if (o.watch) { // tontonan: tanpa koin & peringkat
+    $('resT').textContent = (res.win ? 'Komputer 1' : 'Komputer 2') + ' MENANG'; $('resT').style.color = 'var(--y)';
+    $('resSub').textContent = `Ronde ${res.myRounds}–${res.oppRounds}`; $('resCoin').textContent = '0'; $('resPt').textContent = '-';
+    $('resNext').textContent = 'Tonton lagi'; $('resNext').onclick = () => { $('result').hidden = true; fight(Object.assign({}, o, { p2: Math.floor(Math.random() * CHARS.length), arena: null })); };
+    $('result').hidden = false; return; }
   const coin = (res.win ? (o.net ? 50 : 30) : 10) + (res.perfect ? 20 : 0);
   let extra = '', bonus = {};
   if (run?.kind === 'arcade' && mode === 'arcade') { if (res.win) { run.stage++; if (run.stage >= run.list.length) { extra = 'Kamu menamatkan Arcade!'; bonus.stageClear = true; me.coins += 100; } } }
@@ -162,7 +169,7 @@ function endFight(res, o) {
   $('resNext').onclick = () => { $('result').hidden = true; if (o.net) { closeFight(); openRoomAgain(); } else if (cont) { closeFight(); paintPath(); } else if (mode === 'arcade') { closeFight(); if (run.stage >= run.list.length) run.stage = 0; paintPath(); } else fight(o); };
   $('result').hidden = false; snd(res.win ? 880 : 220, .4, 'triangle', .12);
 }
-function closeFight() { if (match) { match.dispose(); match = null; } fightUI(false); music(false); $('tut').hidden = true; }
+function closeFight() { if (match) { match.dispose(); match = null; } document.body.classList.remove('watching'); fightUI(false); music(false); $('tut').hidden = true; }
 $('resMenu').onclick = () => { $('result').hidden = true; closeFight(); leaveRoom(); show('home'); };
 $('pauseB').onclick = () => { if (net) return; paused = true; $('pause').hidden = false; };
 $('resume').onclick = () => { paused = false; $('pause').hidden = true; };

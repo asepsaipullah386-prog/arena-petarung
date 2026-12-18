@@ -41,6 +41,7 @@ body.cine #hud,body.cine #ctl,body.cine #pauseB{visibility:hidden}
 .k.off{visibility:hidden;pointer-events:none}.k:not(.off)#kJ,.k:not(.off)#kSA{animation:kPop .35s cubic-bezier(.2,1.6,.4,1)}#kJ:not(.off){box-shadow:0 0 16px #ff8a1a}#kSA:not(.off){background:var(--c);color:#062a30;box-shadow:0 0 16px var(--c)}@keyframes kPop{from{transform:scale(.3)}}
 .k.blk{grid-column:1/3;width:100%;height:46px;border-radius:16px;background:#6b7a8f99}
 .gpuTip{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;width:min(92vw,520px);background:#3a1010ee;border:2px solid #ff8a8a;border-radius:12px;padding:8px 12px;font-size:12px;text-align:center}
+body.watching #ctl{display:none!important}
 #msg.mpop{animation:mPop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes mPop{from{transform:scale(1.5);opacity:0}}
 </style>
 </head>
@@ -73,6 +74,7 @@ body.cine #hud,body.cine #ctl,body.cine #pauseB{visibility:hidden}
     <button class="mode" data-go="versus" style="--a:#f08a24;--b:#8a3b00"><b>Versus</b><span>Lawan komputer: mudah, sedang, sulit</span></button>
     <button class="mode" data-go="room" style="--a:#2e7dd7;--b:#123a70"><b>Lawan Teman</b><span>Buat room, kirim kode ke teman</span></button>
     <button class="mode" data-go="train" style="--a:#2f9e6a;--b:#0f4a2e"><b>Latihan</b><span>Tutorial tombol & boneka latihan</span></button>
+    <button class="mode" data-go="watch" style="--a:#14a3a3;--b:#0a4a4a"><b>Komputer vs Komputer</b><span>Tonton dua komputer bertarung</span></button>
     <button class="mode" data-go="tourn" style="--a:#9b59d0;--b:#3f1a63"><b>Turnamen</b><span>8 petarung, sistem gugur</span></button>
     <button class="mode" data-go="rank" style="--a:#d4a017;--b:#6b4f00"><b>Peringkat</b><span>Mingguan & global online</span></button>
     <button class="mode" data-go="shop" style="--a:#d6336c;--b:#6b0f33"><b>Toko</b><span>Warna aura jurus SUPER</span></button>

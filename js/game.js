@@ -397,8 +397,9 @@ export class Match {
     this.cfg.onEvent?.({ type: 'hit', key: proj ? 'FB' : att.actKey, blocked, combo: att.combo, by: att.k });
     if (def.hp <= 0) this.ko(def, att);
   }
-  blkOf(p) { const inp = p.k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); return !!inp?.block; }
-  dirOf(p) { const inp = p.k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); return inp?.x || 0; }
+  blkOf(p) { return !!this.inpOf(p)?.block; }
+  inpOf(p) { return p.k === 0 && !this.cfg.watch ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); }
+  dirOf(p) { return this.inpOf(p)?.x || 0; }
   ko(def, win) {
     def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'roundEnd'; snd(110, .5, 'sawtooth', .2);
     win.wins++; this.ui.wins(this.P[0].wins, this.P[1].wins); this.emit({ ev: 'wins', a: this.P[0].wins, b: this.P[1].wins });
@@ -456,8 +457,8 @@ export class Match {
     if (this.state === 'fight') { this.timer -= dt; if (this.timer <= 0) { this.timer = 0; this.timeUp(); } }
     for (let k = 0; k < 2; k++) {
       const p = P[k], o = P[1 - k];
-      let inp = k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? null : this.remote);
-      if (k === 1 && !inp) { this.think(p, o, dt); inp = p.aiIn; }
+      let inp = k === 0 && !this.cfg.watch ? this.input : (this.cfg.ai || this.cfg.dummy ? null : this.remote);
+      if (!inp) { this.think(p, o, dt); inp = p.aiIn; }
       if (inp && inp.press && inp.press.length) { for (const b of inp.press) this.press(p, b); inp.press.length = 0; }
       const live = this.state === 'fight' && !p.ko;
       let mx = live ? inp.x : 0, my = live ? inp.y : 0;
