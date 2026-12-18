@@ -193,10 +193,20 @@ export class Fighter {
     // tambahkan goyangan sementara, lalu kembalikan setelah diterapkan
     this._t = (this._t || 0) + dt; const add = {}, B = this.bobK || 0, W = this.walkK || 0;
     if (B) { const s = Math.sin(this._t * 7.5), c = Math.sin(this._t * 7.5 + 1.2); add.LeftLeg = [s * 9 * B, 0, 0]; add.RightLeg = [s * 9 * B, 0, 0]; add.LeftUpLeg = [-s * 5 * B, 0, 0]; add.RightUpLeg = [-s * 5 * B, 0, 0]; add.Spine = [c * 3 * B, s * 3 * B, 0]; add.LeftArm = [c * 6 * B, 0, 0]; add.RightArm = [-c * 6 * B, 0, 0]; add.Head = [-c * 2 * B, 0, 0]; }
-    if (W) { const s = Math.sin(this.walkPh || 0), c = Math.cos(this.walkPh || 0); const a = add; a.LeftUpLeg = [(a.LeftUpLeg?.[0] || 0) + s * 22 * W, 0, 0]; a.RightUpLeg = [(a.RightUpLeg?.[0] || 0) - s * 22 * W, 0, 0]; a.LeftLeg = [(a.LeftLeg?.[0] || 0) + Math.max(0, c) * 35 * W, 0, 0]; a.RightLeg = [(a.RightLeg?.[0] || 0) + Math.max(0, -c) * 35 * W, 0, 0]; a.Spine = [(a.Spine?.[0] || 0), (a.Spine?.[1] || 0) + s * 6 * W, 0]; }
+    let yAdd = 0;
+    if (W) { const ph = this.walkPh || 0, sn = Math.sin(ph), cs = Math.cos(ph), a = add, put = (n, x, y = 0, z = 0) => { const o = a[n] || [0, 0, 0]; a[n] = [o[0] + x, o[1] + y, o[2] + z]; };
+      // langkah kaki: paha mengayun, lutut terangkat saat kaki maju, pinggul naik-turun, badan & tangan berlawanan
+      put('LeftUpLeg', -sn * 32 * W); put('RightUpLeg', sn * 32 * W);
+      put('LeftLeg', Math.max(0, cs) * 58 * W); put('RightLeg', Math.max(0, -cs) * 58 * W);
+      put('LeftFoot', Math.max(0, cs) * -18 * W); put('RightFoot', Math.max(0, -cs) * -18 * W);
+      put('Spine', 4 * W, sn * 10 * W, sn * 3 * W); put('Head', 0, -sn * 6 * W);
+      put('LeftArm', sn * 14 * W); put('RightArm', -sn * 14 * W); put('LeftForeArm', -Math.abs(sn) * 8 * W); put('RightForeArm', -Math.abs(sn) * 8 * W);
+      yAdd = -Math.abs(cs) * .05 * W + .02 * W; }
+    this.cur._y += yAdd;
     for (const n in add) { const c = this.cur[n]; for (let i = 0; i < 3; i++) c[i] += add[n][i]; }
     this.apply();
     for (const n in add) { const c = this.cur[n]; for (let i = 0; i < 3; i++) c[i] -= add[n][i]; }
+    this.cur._y -= yAdd;
   }
   apply() {
     const s = this.model, root = s.parent; s.updateMatrixWorld(true);

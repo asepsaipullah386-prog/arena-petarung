@@ -295,11 +295,12 @@ export class Match {
         if (p.y > 0) p.f.pose('jump', 14);
         else if (p.crouch) p.f.pose(p.blockHold ? 'crouchBlock' : 'crouch', 18);
         else if (p.blockHold && Math.abs(o.x - p.x) < 2.2 && o.act) p.f.pose('block', 22);
-        else if (mx) { p.walk += dt * spd * 3.2; p.f.pose('idle', 10); }
+        else if (mx) { p.walk += dt * spd * 3.6 * Math.sign(mx * p.face); p.f.pose('idle', 10); }
         else p.f.pose('idle', 8);
       }
       const st = CHARS[p.ci].style, calm = !p.act && p.stun <= 0 && p.down <= 0 && !p.ko && p.y <= 0 && !p.crouch && !p.blockHold;
-      p.f.layer(calm && !mx ? (st === 'box' ? 1.3 : .7) : 0, calm && mx ? 1 : 0, p.walk);
+      const walking = calm || (p.blockHold && !p.act && p.stun <= 0 && p.down <= 0 && !p.ko && p.y <= 0 && !p.crouch && !(o.act && Math.abs(o.x - p.x) < 2.2));
+      p.f.layer(calm && !mx ? (st === 'box' ? 1.3 : .7) : 0, walking && mx ? 1 : 0, p.walk);
       this.place(p, dt, now);
     }
     this.stepBalls(dt); this.stepCine(dt);
