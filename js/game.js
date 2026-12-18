@@ -122,14 +122,14 @@ export class Match {
     const c = this.cfg, [ga, gb] = await Promise.all([loadFresh(c.p1), loadFresh(c.p2)]);
     this.P = [ga, gb].map((g, k) => {
       const f = new Fighter(g); f.style = CHARS[k ? c.p2 : c.p1].style; this.ar.S.add(f.root);
-      return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 100, ul: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
+      return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 200, ul: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
     });
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     this.beginRound(); return this;
   }
   dispose() { for (const p of this.P) this.ar.S.remove(p.f.root); this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
   beginRound() {
-    for (const p of this.P) { p.x = p.k ? 1.6 : -1.6; p.y = 0; p.vy = 0; p.hp = 100; p.act = null; p.stun = 0; p.ko = false; p.down = 0; p.combo = 0; p.dash = 0; p.kb = 0; p.seq = null; p.f.body.rotation.x = 0; p.f.grounded = true; p.f.pose('idle', 30); }
+    for (const p of this.P) { p.x = p.k ? 1.6 : -1.6; p.y = 0; p.vy = 0; p.hp = 200; p.act = null; p.stun = 0; p.ko = false; p.down = 0; p.combo = 0; p.dash = 0; p.kb = 0; p.seq = null; p.f.body.rotation.x = 0; p.f.grounded = true; p.f.pose('idle', 30); }
     this.timer = this.cfg.dummy ? Infinity : this.cfg.timer; this.state = 'intro';
     if (this.cfg.dummy) { this.state = 'fight'; this.ui.say(''); return; }
     this.say(this.round === 3 ? 'RONDE TERAKHIR' : 'RONDE ' + this.round, 1.1, () => this.say('MULAI!', .7, () => this.state = 'fight'));
@@ -185,7 +185,7 @@ export class Match {
   ko(def, win) {
     def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'roundEnd'; snd(110, .5, 'sawtooth', .2);
     win.wins++; this.ui.wins(this.P[0].wins, this.P[1].wins); this.emit({ ev: 'wins', a: this.P[0].wins, b: this.P[1].wins });
-    const perfect = win.hp >= 100;
+    const perfect = win.hp >= 200;
     setTimeout(() => {
       win.f.pose(Math.random() < .5 ? 'win' : 'win2', 8);
       this.say(perfect ? 'SEMPURNA!' : 'K.O.!', 1.4, () => {

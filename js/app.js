@@ -107,7 +107,7 @@ const ui = {
   wins(a, b) { [a, b].forEach((n, k) => $('w' + k).querySelectorAll('i').forEach((i, j) => i.classList.toggle('on', j < n))); },
   say(t) { $('msg').textContent = t; },
   combo(k, n) { const e = $('cmb' + k); e.textContent = n + ' HIT!'; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 900); },
-  hud(P, t, r) { for (let k = 0; k < 2; k++) { $('h' + k).style.width = Math.max(0, P[k].hp) + '%'; $('u' + k).style.width = P[k].ul + '%'; $('sa' + k).classList.toggle('full', P[k].ul >= 100); } $('time').textContent = t === Infinity ? '∞' : Math.ceil(t); $('rnd').textContent = 'RONDE ' + r; const mine = P[net && net.role === 'guest' ? 1 : 0]; $('kSA').classList.toggle('ready', mine.ul >= 100); },
+  hud(P, t, r) { for (let k = 0; k < 2; k++) { const hp = Math.max(0, P[k].hp); $('h' + k).style.width = Math.min(100, hp) + '%'; $('g' + k).style.width = Math.max(0, hp - 100) + '%'; $('u' + k).style.width = P[k].ul + '%'; $('sa' + k).classList.toggle('full', P[k].ul >= 100); } $('time').textContent = t === Infinity ? '∞' : Math.ceil(t); $('rnd').textContent = 'RONDE ' + r; const mine = P[net && net.role === 'guest' ? 1 : 0]; $('kSA').classList.toggle('ready', mine.ul >= 100); },
 };
 let paused = false, ticket = null;
 function fightUI(on) { $('hud').hidden = $('ctl').hidden = $('pauseB').hidden = !on; for (const s of SCR) if (on) $(s).hidden = true; $('msg').textContent = ''; }

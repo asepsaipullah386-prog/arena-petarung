@@ -149,7 +149,7 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 .pl .nm{font-weight:800;font-size:17px;text-shadow:0 2px 4px #000;display:flex;gap:6px;align-items:center}.pl.r .nm{justify-content:flex-end}
 .pl .st{display:inline-flex;gap:3px}.pl .st i{width:11px;height:11px;border-radius:50%;border:2px solid #fff;display:inline-block}.pl .st i.on{background:var(--y)}
 .bar{height:16px;border-radius:9px;background:#3a0d0d;border:2px solid #fff;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:linear-gradient(#ffe066,#f5a400);transition:width .15s}
-.pl.r .bar i,.pl.r .sa i{margin-left:auto}
+.bar{position:relative}.bar b{position:absolute;top:0;left:0;height:100%;width:100%;background:linear-gradient(#ffffff,#cfd8e6);transition:width .15s}.pl.r .bar b{left:auto;right:0}.pl.r .bar i,.pl.r .sa i{margin-left:auto}
 .sa{position:relative;height:11px;margin-top:5px;width:70%;border-radius:5px;background:#1d2a44;border:1px solid #4df3ff88;overflow:hidden}.pl.r .sa{margin-left:auto}.sa::after{content:'SUPER';position:absolute;inset:0;font:800 8px/11px system-ui,sans-serif;letter-spacing:2px;color:#fff;text-align:center;text-shadow:0 0 3px #000}.sa i{display:block;height:100%;width:0;background:var(--c)}.sa.full i{animation:fl .4s infinite alternate}@keyframes fl{to{filter:brightness(1.8)}}
 #time{font-weight:800;font-size:30px;min-width:56px;text-align:center;text-shadow:0 2px 4px #000;line-height:1}#rnd{font-size:11px;text-align:center;opacity:.85}
 #msg{position:fixed;left:0;right:0;top:32%;z-index:3;text-align:center;font-weight:800;font-size:clamp(36px,10vw,84px);color:var(--y);text-shadow:0 4px 0 #8a5a00,0 6px 18px #000;pointer-events:none;line-height:1}
@@ -168,9 +168,9 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 @media (max-height:430px){#stick{width:120px;height:120px}#knob{width:52px;height:52px;margin:-26px 0 0 -26px}.pad{grid-template-columns:repeat(3,52px)}.k{width:52px;height:52px}#kSA{height:38px}}
 </style>
 <div id="hud" hidden>
-  <div class="pl"><div class="nm"><span id="n0">-</span><span class="st" id="w0"><i></i><i></i></span></div><div class="bar"><i id="h0"></i></div><div class="sa" id="sa0"><i id="u0"></i></div></div>
+  <div class="pl"><div class="nm"><span id="n0">-</span><span class="st" id="w0"><i></i><i></i></span></div><div class="bar"><i id="h0"></i><b id="g0"></b></div><div class="sa" id="sa0"><i id="u0"></i></div></div>
   <div><div id="time">60</div><div id="rnd">RONDE 1</div></div>
-  <div class="pl r"><div class="nm"><span class="st" id="w1"><i></i><i></i></span><span id="n1">-</span></div><div class="bar"><i id="h1"></i></div><div class="sa" id="sa1"><i id="u1"></i></div></div>
+  <div class="pl r"><div class="nm"><span class="st" id="w1"><i></i><i></i></span><span id="n1">-</span></div><div class="bar"><i id="h1"></i><b id="g1"></b></div><div class="sa" id="sa1"><i id="u1"></i></div></div>
 </div>
 <div id="msg"></div><div class="cmb" id="cmb0"></div><div class="cmb" id="cmb1"></div>
 <button id="pauseB" hidden aria-label="Jeda">II</button>
