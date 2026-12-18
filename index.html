@@ -133,6 +133,17 @@ body.watching #ctl{display:none!important}
 .load{text-align:center;margin-top:12px}
 .load i{display:block;height:6px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin:6px auto 0;max-width:280px}.load i u{display:block;height:100%;width:0;background:var(--c)}
 </style>
+<style>#fbBox,#tour{position:fixed;inset:0;z-index:520;display:grid;place-items:center;background:#0009}#fbBox[hidden],#tour[hidden]{display:none}
+#fbBox .bx{background:#14213d;border:3px solid #ffd23a;border-radius:14px;padding:16px;width:min(420px,92%)}#fbBox h3{font:900 22px "Baloo 2",system-ui;text-align:center;margin:0 0 8px}
+.fbT{display:flex;gap:6px;margin-bottom:8px}.fbT button{flex:1;padding:7px;border-radius:8px;border:2px solid #ffffff33;background:#ffffff10;color:#fff;font-weight:800}.fbT button.on{background:#2bc4e8;border-color:#2bc4e8;color:#0b1830}
+#fbTx{width:100%;height:110px;box-sizing:border-box;border-radius:8px;border:2px solid #ffffff44;background:#0b0818;color:#fff;padding:8px;font:14px system-ui;resize:none}
+.fbB{display:flex;gap:8px;margin-top:8px}.fbB .btn{flex:1}#fbEr{font-size:13px;margin-top:6px;text-align:center;color:#ffd23a;min-height:16px}
+#tour{background:transparent;pointer-events:auto}#tourHi{position:fixed;border:3px solid #ffd23a;border-radius:10px;box-shadow:0 0 0 9999px #000a,0 0 18px #ffd23a;transition:all .25s;pointer-events:none}
+#tourBx{position:fixed;width:min(300px,80vw);background:#14213d;border:3px solid #ffd23a;border-radius:12px;padding:12px 14px;color:#fff;box-shadow:0 6px 0 #0008}#tourBx h4{font:900 18px "Baloo 2",system-ui;margin:0 0 4px;color:#ffd23a}#tourBx p{font-size:13px;margin:0 0 10px;opacity:.95}#tourBx .n{position:absolute;right:10px;top:8px;font-size:12px;opacity:.7}
+#tourBx .r{display:flex;gap:8px;justify-content:flex-end}#tourBx button{border:0;border-radius:8px;padding:7px 14px;font-weight:900}#tourSkip{background:#8892a6;color:#fff}#tourNext{background:linear-gradient(#4fd86a,#1f8a3a);color:#fff}</style>
+<div id="fbBox" hidden><div class="bx"><h3>KRITIK &amp; SARAN</h3><div class="fbT"><button data-t="saran" class="on">Saran</button><button data-t="kritik">Kritik</button><button data-t="bug">Lapor Bug</button></div>
+<textarea id="fbTx" maxlength="600" placeholder="Tulis kritik atau saran untuk game ini... Ketemu bug? Pilih Lapor Bug."></textarea><div class="fbB"><button class="btn" id="fbSend" style="background:linear-gradient(#4fd86a,#1f8a3a);color:#fff">KIRIM</button><button class="btn" id="fbNo" style="background:#8892a6;color:#fff">BATAL</button></div><div id="fbEr"></div></div></div>
+<div id="tour" hidden><div id="tourHi"></div><div id="tourBx"><span class="n" id="tourN"></span><h4 id="tourT"></h4><p id="tourM"></p><div class="r"><button id="tourSkip">Lewati</button><button id="tourNext">LANJUT</button></div></div></div>
 <div id="pop" hidden><div class="bx"><h3 id="popT"></h3><p id="popM"></p><button class="btn" id="popAct" style="width:100%;margin-bottom:8px;background:linear-gradient(#4fd86a,#1f8a3a);color:#fff" hidden></button><button class="btn" id="popOk" style="width:100%">OK</button></div></div>
 <div class="scr" id="home" hidden><div class="wrap"><div class="hm">
   <div class="side"><div class="prof"><span class="sh" id="meShield">🛡️</span><div><b id="meName">-</b><span class="rkx" id="meRank">BRONZE III</span><span class="pt">🪙 <span id="meCoin">0</span> POIN · <span id="meRec">0 M · 0 K</span></span></div><button id="meEdit" title="Ganti nama">✏️</button></div>

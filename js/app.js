@@ -29,7 +29,7 @@ preload(p => { $('loadBar').style.width = Math.round(p * 100) + '%'; window.intr
 // ---------- layar ----------
 const SCR = ['nameS', 'home', 'select', 'path', 'room', 'rank', 'shop', 'charShop', 'set'];
 let stack = [];
-function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if (push && stack.at(-1) !== id) stack.push(id); if (id === 'home') stack = ['home']; }
+function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if (id === 'home' && !me.tourDone) setTimeout(startTour, 600); if (push && stack.at(-1) !== id) stack.push(id); if (id === 'home') stack = ['home']; }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { snd(500, .05, 'triangle', .06); stack.pop(); if (stack.at(-1) === 'room' || stack.at(-1) === undefined) stack = ['home']; leaveRoom(); show(stack.at(-1) || 'home', false); });
 const RANKS = [['BRONZE', '#d08a4c', 0], ['SILVER', '#cfd8e2', 300], ['GOLD', '#ffd23a', 600], ['PLATINUM', '#6ff0d8', 900], ['DIAMOND', '#7ec4ff', 1200], ['MASTER', '#c58cff', 1500], ['IMMORTAL', '#ff5a4a', 1800], ['LEGEND', '#ffcf3a', 2100]];
 const rpOf = () => (me.rp ??= Math.max(0, (me.wins || 0) * 25 - (me.losses || 0) * 10));
@@ -53,7 +53,7 @@ function tierRow() { const rp = rpOf(), [, , ct, sub] = rankOf(rp); return '<div
 function paintMe() { $('meName').textContent = me.name || '-'; $('meCoin').textContent = me.coins; $('meRec').textContent = me.wins + ' M · ' + me.losses + ' K'; $('shopCoin').textContent = me.coins; const [rn, rc, rt, rs] = rankOf(rpOf()); $('meRank').textContent = rn; $('meRank').style.color = rc; $('meShield').innerHTML = badge(rt, 40, rt === 7 ? -1 : rs); }
 function pop(t, m, act, fn) { $('popT').textContent = t; $('popM').textContent = m; $('popAct').hidden = !act; $('popAct').textContent = act || ''; $('popAct').onclick = () => { $('pop').hidden = true; fn?.(); }; $('popOk').textContent = act ? 'Batal' : 'OK'; $('pop').hidden = false; } $('popOk').onclick = () => $('pop').hidden = true;
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { snd(720, .05, 'triangle', .06); const x = b.dataset.x;
-  if (x === 'feedback') location.href = 'mailto:asepsaipullah386@gmail.com?subject=' + encodeURIComponent('Feedback Arena Bertanding') + '&body=' + encodeURIComponent('Nama: ' + (me.name || '') + '\n\nMasukan:\n');
+  if (x === 'feedback') return openFb();
   else if (x === 'admin') pop('Chat Admin', 'Kirim pesan ke admin lewat email: asepsaipullah386@gmail.com');
   else if (x === 'tokochar') { paintCharShop(); show('charShop'); }
   else if (x === 'iklan') pop('Iklan +10 Poin', 'Tonton iklan untuk dapat 10 poin. Fitur ini aktif di versi Play Store.'); });
@@ -299,6 +299,52 @@ async function session() { let s = localStorage.getItem(SKEY); if (s) return s; 
 async function startTicket() { ticket = null; try { const s = await session(); if (!s) return; const r = await fetch('/api/start', { method: 'POST', headers: { Authorization: 'Bearer ' + s } }); if (r.status === 401) localStorage.removeItem(SKEY); if (r.ok) ticket = (await r.json()).ticket; } catch (e) { } }
 async function submit(body) { try { const s = await session(); if (!s) return null; const r = await fetch('/api/result', { method: 'POST', headers: { Authorization: 'Bearer ' + s, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, tk: ticket, name: me.name }) }); ticket = null; return r.ok ? r.json() : null; } catch (e) { return null; } }
 let rkData = null, rkTab = 'week';
+// ---------- Kritik & Saran ----------
+let fbType = 'saran', fbLast = 0;
+function openFb() { $('fbTx').value = ''; $('fbEr').textContent = ''; $('fbBox').hidden = false; setTimeout(() => $('fbTx').focus(), 80); }
+$('fbBox').querySelectorAll('.fbT button').forEach(b => b.onclick = () => { fbType = b.dataset.t; $('fbBox').querySelectorAll('.fbT button').forEach(x => x.classList.toggle('on', x === b)); });
+$('fbNo').onclick = () => $('fbBox').hidden = true;
+$('fbSend').onclick = async () => {
+  const text = $('fbTx').value.trim(); if (text.length < 3) { $('fbEr').textContent = 'Tulis minimal 3 huruf.'; return; }
+  if (Date.now() - fbLast < 60e3) { $('fbEr').textContent = 'Tunggu sebentar sebelum kirim lagi.'; return; }
+  $('fbEr').textContent = 'Mengirim...'; $('fbSend').disabled = true;
+  try { const s = await session(); const r = await fetch('/api/feedback', { method: 'POST', headers: { Authorization: 'Bearer ' + s, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: fbType, text, name: me.name }) }); const j = await r.json().catch(() => ({}));
+    if (r.ok) { fbLast = Date.now(); $('fbBox').hidden = true; pop('Terima kasih!', 'Kritik & saran kamu sudah terkirim ke pembuat game.'); } else $('fbEr').textContent = j.error || 'Gagal mengirim. Coba lagi.';
+  } catch (e) { $('fbEr').textContent = 'Gagal mengirim. Periksa internet.'; }
+  $('fbSend').disabled = false;
+};
+// ---------- Panduan menu untuk pemain baru ----------
+const TOUR = [
+  [null, 'SELAMAT DATANG!', 'Ini Arena Bertanding. Yuk kenalan dulu sama menunya, dari tombol-tombol di layar ini sampai cara bertarung.'],
+  ['.prof', 'PROFIL & RANK', 'Nama, rank, poin dan catatan menang-kalah kamu. Tekan pensil untuk ganti nama (2 kali gratis).'],
+  ['[data-go=room]', 'ONLINE', 'Lawan pemain lain secara langsung. Menang online dapat poin paling besar.'],
+  ['[data-go=arcade]', 'ARCADE', 'Kalahkan 3 lawan CPU berturut-turut untuk dapat bonus koin.'],
+  ['[data-go=versus]', 'VERSUS CPU', 'Satu pertandingan melawan komputer. Pilih petarung, arena dan tingkat kesulitan.'],
+  ['[data-go=tourn]', 'TURNAMEN', 'Ikuti turnamen sistem gugur sampai jadi juara.'],
+  ['[data-go=watch]', 'CPU VS CPU', 'Tonton dua petarung komputer bertanding. Cocok untuk melihat jurus dan super tiap karakter.'],
+  ['[data-go=train]', 'LATIHAN', 'Latihan bebas tanpa kalah. Coba semua tombol, jurus dan super.'],
+  ['[data-go=rank]', 'PERINGKAT', 'Lihat rank kamu dari Bronze sampai Legend dan daftar pemain terbaik mingguan & global.'],
+  ['[data-go=set]', 'ATUR', 'Atur suara, musik dan kualitas grafis.'],
+  ['[data-x=feedback]', 'FEEDBACK', 'Kirim kritik, saran atau lapor bug langsung ke pembuat game.'],
+  ['[data-x=admin]', 'CHAT ADMIN', 'Hubungi admin kalau ada masalah.'],
+  ['[data-x=iklan]', 'IKLAN +10 POIN', 'Tonton iklan untuk dapat tambahan poin.'],
+  ['[data-x=tokochar]', 'TOKO KARAKTER', 'Beli petarung baru pakai koin. Xinn dan Yush sudah gratis.'],
+  ['[data-go=shop]', 'TOKO SKIN', 'Beli warna aura untuk jurus SUPER. Selamat bertarung!']];
+let tourI = 0;
+function startTour() { if (me.tourDone || $('home').hidden) return; tourI = 0; $('tour').hidden = false; paintTour(); }
+function endTour() { $('tour').hidden = true; me.tourDone = 1; save(); }
+function paintTour() {
+  const [sel, t, m] = TOUR[tourI], el = sel && document.querySelector('#home ' + sel), hi = $('tourHi'), bx = $('tourBx');
+  $('tourN').textContent = (tourI + 1) + ' / ' + TOUR.length; $('tourT').textContent = t; $('tourM').textContent = m; $('tourNext').textContent = tourI === TOUR.length - 1 ? 'SELESAI' : 'LANJUT';
+  const W = innerWidth, H = innerHeight, bw = Math.min(300, W * .8);
+  if (el) { const r = el.getBoundingClientRect(); Object.assign(hi.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px', opacity: 1 });
+    const bh = bx.offsetHeight || 130; let x = r.left + r.width / 2 > W / 2 ? r.left - bw - 14 : r.right + 14; if (x < 6 || x + bw > W - 6) x = Math.max(6, Math.min(W - bw - 6, r.left + r.width / 2 - bw / 2));
+    let y = r.top + r.height / 2 - bh / 2; if (x === Math.max(6, Math.min(W - bw - 6, r.left + r.width / 2 - bw / 2))) y = r.bottom + bh + 20 < H ? r.bottom + 12 : r.top - bh - 12; y = Math.max(6, Math.min(H - bh - 6, y)); Object.assign(bx.style, { left: x + 'px', top: y + 'px' }); }
+  else { Object.assign(hi.style, { left: W / 2 + 'px', top: H / 2 + 'px', width: '0px', height: '0px' }); Object.assign(bx.style, { left: (W - bw) / 2 + 'px', top: Math.max(6, H / 2 - 70) + 'px' }); }
+}
+$('tourNext').onclick = () => { if (++tourI >= TOUR.length) endTour(); else paintTour(); };
+$('tourSkip').onclick = endTour;
+addEventListener('resize', () => { if (!$('tour').hidden) paintTour(); });
 async function openRank() { show('rank'); $('rkList').innerHTML = '<p class="note">Memuat...</p>'; try { rkData = await (await fetch('/api/leaderboard')).json(); } catch (e) { rkData = null; } paintRank(); }
 function paintRank() {
   $('rkTiers').innerHTML = tierRow();
