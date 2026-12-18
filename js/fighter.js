@@ -32,6 +32,7 @@ const CS = {
 // klip serangan: [klip, detik saat kena, ancang-ancang, sisa setelah kena]
 const ATK = {
   box: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Hook_Punch', 1.15, .45, .5], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick_1', 1.1, .5, .55], DP: ['Cross_Punch', 1.1, .4, .5] },
+  silat: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Hook_Punch', 1.15, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Roundhouse_Kick_1', 1.1, .45, .5], HK: ['Side_Kick', .8, .5, .55] },
   kf: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick', .95, .5, .6], WK: { c: 'Hurricane_Kick', full: 1, noHip: 1 } },
 };
 
@@ -129,6 +130,11 @@ function fixArmWeights(scene) {
     const adj = Array.from({ length: P.count }, () => []);
     if (g.index) { const I = g.index.array; for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], d = I[t + 2]; adj[a].push(b, d); adj[b].push(a, d); adj[d].push(a, b); } }
     const origW = chains.map(c => { const a = new Float32Array(P.count); for (let i = 0; i < P.count; i++) a[i] = armW(c, i); return a; });
+    // potongan mesh terpisah (rumbai sabuk, ujung baju) yang sebagian besar bukan lengan tidak boleh ikut tangan
+    const comp = new Int32Array(P.count).fill(-1), compArm = chains.map(() => []); let nc = 0;
+    for (let i = 0; i < P.count; i++) { if (comp[i] >= 0) continue; const st = [i]; comp[i] = nc; const cnt = chains.map(() => 0); let tot = 0;
+      while (st.length) { const v = st.pop(); tot++; chains.forEach((c, ci) => { if (origW[ci][v] > .5) cnt[ci]++; }); for (const u of adj[v]) if (comp[u] < 0) { comp[u] = nc; st.push(u); } }
+      chains.forEach((c, ci) => compArm[ci][nc] = cnt[ci] / tot); nc++; }
     const ringAvg = (ci, i) => { const seen = new Set([i]); let fr = [i], sum = 0, n = 0; for (let r = 0; r < 3; r++) { const nx = []; for (const v of fr) for (const u of adj[v]) if (!seen.has(u)) { seen.add(u); nx.push(u); sum += origW[ci][u]; n++; } fr = nx; } return n ? sum / n : 1; };
     const legs = ['Left', 'Right'].map(sd => [wp(sd + 'UpLeg'), wp(sd + 'Leg'), wp(sd + 'Foot')]).filter(a => a[0] && a[1]);
     const legD = v => { let d = 1e9; for (const L of legs) { d = Math.min(d, segD(v, L[0], L[1])); if (L[2]) d = Math.min(d, segD(v, L[1], L[2])); } return d; };
@@ -139,7 +145,7 @@ function fixArmWeights(scene) {
         const w = armW(c, i); if (w <= 0) continue;
         const n = near(c, v), inner = (v.x - n.cp.x) * c.sgn < 0;
         const dark = n.s >= 1 && texLum && texLum(i) === 0; // gelap & tidak hangat (celana/baju), bukan kulit/sarung tangan
-        const island = n.s >= 1 && (dark || ringAvg(ci, i) < .45); // celana/baju yang dekat tangan, bukan tangan
+        const island = n.s >= 1 && (dark || ringAvg(ci, i) < .45 || compArm[ci][comp[i]] < .35); // celana/baju yang dekat tangan, bukan tangan
         if (!island && w >= .5 && n.d < c.r[n.s] * (inner ? 1.15 : 1.4)) {   // titik milik lengan
           // di lengan bawah/tangan: jadikan 100% lengan supaya tidak ada titik setengah-setengah yang melar
           if (w < .999 && (n.s >= 1 || v.distanceTo(c.pts[0]) > c.pts[0].distanceTo(c.pts[1]) * .55)) {

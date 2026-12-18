@@ -53,7 +53,7 @@ function openSelect() {
   $('selTitle').textContent = { arcade: 'Arcade: pilih petarung', versus: 'Versus: pilih petarung', room: 'Lawan Teman: pilih petarung', train: 'Latihan: pilih petarung', tourn: 'Turnamen: pilih petarung', watch: 'Komputer vs Komputer: pilih petarung kiri' }[mode];
   $('diffSeg').hidden = mode !== 'versus' && mode !== 'watch';
   $('selNote').textContent = { arcade: 'Kalahkan 3 lawan berturut-turut. Lawan makin kuat di tiap tahap.', versus: 'Satu pertandingan, menang 2 ronde.', room: 'Setelah memilih, buat room atau gabung ke room teman.', train: 'Belajar semua tombol bersama boneka latihan.', tourn: '8 petarung. Menang 3 kali untuk jadi juara.', watch: 'Pilih petarung untuk Komputer 1, lalu Komputer 2. Tidak mengubah koin & peringkat.' }[mode];
-  if (mode === 'watch') { wStep = 0; wPick = [pick, 1 - pick]; $('selTitle').textContent = 'Komputer 1 (kiri): pilih petarung'; $('selGo').textContent = 'Lanjut'; } else $('selGo').textContent = 'Mulai';
+  if (mode === 'watch') { wStep = 0; wPick = [pick, (pick + 1) % CHARS.length]; $('selTitle').textContent = 'Komputer 1 (kiri): pilih petarung'; $('selGo').textContent = 'Lanjut'; } else $('selGo').textContent = 'Mulai';
   paintChars(); show('select');
 }
 function paintChars() {
@@ -69,11 +69,11 @@ $('diffSeg').querySelectorAll('button').forEach(b => b.onclick = () => { diff = 
 $('selGo').onclick = () => {
   snd(880, .08, 'triangle', .08);
   if (mode === 'versus') return fight({ p2: Math.floor(Math.random() * CHARS.length), ai: diff });
-  if (mode === 'train') return fight({ p2: 1 - pick, dummy: 'diam' });
+  if (mode === 'train') return fight({ p2: (pick + 1) % CHARS.length, dummy: 'diam' });
   if (mode === 'watch') {
     if (wStep === 0) { wStep = 1; $('selTitle').textContent = 'Komputer 2 (kanan): pilih petarung'; $('selGo').textContent = 'Mulai'; paintChars(); return; }
     return fight({ p1: wPick[0], p2: wPick[1], ai: diff, watch: true, names: ['Komputer 1', 'Komputer 2'] }); }
-  if (mode === 'arcade') { run = { kind: 'arcade', stage: 0, list: [{ ci: 1 - pick, d: 'mudah' }, { ci: pick, d: 'sedang' }, { ci: 1 - pick, d: 'sulit' }] }; return paintPath(); }
+  if (mode === 'arcade') { run = { kind: 'arcade', stage: 0, list: (() => { const o = CHARS.map((_, i) => i).filter(i => i !== pick).sort(() => Math.random() - .5); return [{ ci: o[0], d: 'mudah' }, { ci: o[1 % o.length], d: 'sedang' }, { ci: pick, d: 'sulit' }]; })() }; return paintPath(); }
   if (mode === 'tourn') return newTourn();
   if (mode === 'room') { $('roomMenu').hidden = false; $('roomHost').hidden = $('roomJoin').hidden = true; show('room'); }
 };
@@ -221,7 +221,7 @@ const TUT = [
   { t: 'Tahan joystick <b>ke depan</b> lalu tekan <b>TENDANG</b>: tendangan berat.', key: 'HK' },
   { t: 'Tahan joystick <b>ke bawah-depan</b> lalu tekan <b>TENDANG</b> untuk sapuan yang menjatuhkan lawan.', key: 'cHK' },
   { t: 'Geser joystick <b>ke atas</b> untuk lompat, lalu tekan <b>TENDANG</b> di udara.', key: 'jK' },
-  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR', 'WK'], fillJ: true },
+  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR', 'WK', 'SW'], fillJ: true },
   { t: 'Combo: tekan <b>PUKUL</b> beberapa kali dengan cepat. Dapatkan <b>2 HIT</b>!', combo: 2 },
   { t: 'Bar biru sudah penuh. Tekan <b>SUPER</b> untuk jurus pamungkas!', key: 'SA', fill: true },
   { t: 'Untuk <b>menangkis</b>, tahan tombol <b>TANGKIS</b> (atau joystick menjauhi lawan). <b>JURUS</b> dan <b>SUPER</b> lawan selalu kena, hanya bisa ditahan dengan tombol <b>TANGKIS</b>. Tahan ke bawah-belakang untuk menangkis serangan bawah. Latihan selesai, silakan coba bebas!', end: true },
