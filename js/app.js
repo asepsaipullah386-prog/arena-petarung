@@ -89,7 +89,7 @@ function openSelect() {
   $('selNote').textContent = { arcade: 'Kalahkan 3 lawan berturut-turut. Lawan makin kuat di tiap tahap.', versus: 'Satu pertandingan, menang 2 ronde.', room: 'Setelah memilih, buat room atau gabung ke room teman.', train: 'Belajar semua tombol bersama boneka latihan.', tourn: '8 petarung. Menang 3 kali untuk jadi juara.', watch: 'Pilih petarung untuk Komputer 1, lalu Komputer 2. Tidak mengubah koin & peringkat.' }[mode];
   if (!owns(pick)) pick = ownedIdx()[0];
   if (mode === 'watch') { const oi = ownedIdx(); wStep = 0; wPick = [pick, oi.find(i => i !== pick) ?? pick]; $('selTitle').textContent = 'Komputer 1 (kiri): pilih petarung'; $('selGo').textContent = 'Lanjut'; } else $('selGo').textContent = 'Mulai';
-  paintChars(); show('select');
+  paintChars(); selTab('c'); show('select');
 }
 const STATS = { josh: [7, 9, 7, 6], xinn: [8, 7, 9, 7], yush: [8, 8, 9, 7], shadee: [6, 8, 8, 6], kyra: [6, 8, 8, 7], basalt: [8, 6, 7, 9], krant: [9, 6, 6, 8] };
 const stHtml = c => (STATS[c.id] || [7, 7, 7, 7]).map((v, k) => `<span>${['POWER', 'SPEED', 'TEKNIK', 'DEFENSE'][k]}</span><u>${Array.from({ length: 10 }, (_, n) => `<s class="${n < v ? 'f' : ''}"></s>`).join('')}</u>`).join('');
@@ -104,10 +104,22 @@ function paintChars() {
   $('p2Name').textContent = showP2 ? c2.name : '???'; $('p2Sub').textContent = showP2 ? 'SUPER: ' + c2.ulti : '\u00a0'; $('p2St').innerHTML = showP2 ? stHtml(c2) : stHtml({ id: '-' }).replace(/ class="f"/g, ' class=""');
   show3d.attach([[$('p1cv'), p1, .35], ...(showP2 ? [[$('p2cv'), wPick[1], -.35]] : [])], p1);
 }
-$('arenaSeg').innerHTML = '<button data-a="acak">Acak</button>' + ARENAS.map(a => `<button data-a="${a.id}">${esc(a.name)}</button>`).join('');
-const paintArena = () => $('arenaSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.a === (me.arena || 'acak')));
-$('arenaSeg').querySelectorAll('button').forEach(b => b.onclick = () => { me.arena = b.dataset.a; save(); paintArena(); arena.build(me.arena === 'acak' ? 'gang' : me.arena); snd(720, .05, 'triangle', .06); }); paintArena();
-const pickArena = () => !me.arena || me.arena === 'acak' ? ARENAS[Math.floor(Math.random() * ARENAS.length)].id : me.arena;
+// ---------- arena: gambar, kunci, beli dengan poin ----------
+const AR_PRICE = { atap: 200, pasar: 200, dojo: 200, gunung: 400, karang: 400, hutan: 400, padang: 400, gua: 400 };
+if (!Array.isArray(me.arenas)) me.arenas = ['gang', 'pantai'];
+const ownsAr = id => me.arenas.includes(id);
+if (me.arena && me.arena !== 'acak' && !ownsAr(me.arena)) me.arena = 'acak';
+function buyArena(id, after) { const a = ARENAS.find(x => x.id === id), pr = AR_PRICE[id] || 300;
+  if (me.coins < pr) return pop('Poin kurang', `Arena ${a.name} harganya 🪙 ${pr} poin. Poin kamu 🪙 ${me.coins}. Menangkan pertandingan untuk dapat poin.`);
+  pop('Beli arena ' + a.name + '?', `Harga 🪙 ${pr} poin. Poin kamu 🪙 ${me.coins}.`, 'Beli', () => { me.coins -= pr; me.arenas.push(id); save(); paintMe(); snd(1200, .15, 'triangle', .1); after?.(); pop('Arena terbuka!', 'Sekarang ' + a.name + ' bisa dipakai bertanding.'); }); }
+function paintArena() { const cur = me.arena || 'acak';
+  $('arenas').innerHTML = ARENAS.map(a => `<button class="ar${a.id === cur ? ' sel' : ''}${ownsAr(a.id) ? '' : ' lock'}" data-a="${a.id}" style="background-image:url(ar/${a.id}.webp)"><b>${ownsAr(a.id) ? esc(a.name) : esc(a.name) + '<br>🪙 ' + AR_PRICE[a.id]}</b></button>`).join('') + `<button class="ar rnd${cur === 'acak' ? ' sel' : ''}" data-a="acak">?<b>Acak</b></button>`;
+  $('arNow').textContent = '· ' + (cur === 'acak' ? 'Acak' : ARENAS.find(a => a.id === cur)?.name || '');
+  $('arenas').querySelectorAll('.ar').forEach(b => b.onclick = () => { const id = b.dataset.a, pickIt = () => { me.arena = id; save(); paintArena(); if (id !== 'acak') arena.build(id); snd(720, .05, 'triangle', .06); }; if (id !== 'acak' && !ownsAr(id)) return buyArena(id, pickIt); pickIt(); }); }
+function selTab(t) { $('selTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $('chars').hidden = t !== 'c'; $('arenas').hidden = t !== 'a'; $('selBan').textContent = t === 'c' ? 'PILIH PETARUNGMU' : 'PILIH ARENA'; if (t === 'a') paintArena(); }
+$('selTabs').querySelectorAll('button').forEach(b => b.onclick = () => { selTab(b.dataset.tab); snd(600, .05, 'triangle', .05); });
+paintArena();
+const pickArena = () => { if (me.arena && me.arena !== 'acak' && ownsAr(me.arena)) return me.arena; const L = ARENAS.filter(a => ownsAr(a.id)); return L[Math.floor(Math.random() * L.length)].id; };
 $('diffSeg').querySelectorAll('button').forEach(b => b.onclick = () => { diff = b.dataset.d; $('diffSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 $('selGo').onclick = () => {
   snd(880, .08, 'triangle', .08);

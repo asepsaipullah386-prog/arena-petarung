@@ -206,6 +206,12 @@ body.watching #ctl{display:none!important}
 .ch.sel2{border-color:#3a8aff;box-shadow:0 0 0 2px #3a8aff}.ch.sel2:after{content:"2P";position:absolute;top:2px;right:3px;z-index:2;background:#2a6ad8;color:#fff;font:900 10px/1 system-ui;padding:2px 4px;border-radius:3px}
 .ch.rnd{display:grid;place-items:center;font:900 34px/1 "Baloo 2",system-ui;color:#6ab0ff}
 .opts{display:flex;flex-direction:column;gap:4px}
+.tabs{display:flex;gap:4px}.tabs button{flex:1;min-height:32px;border-radius:6px;border:2px solid #3a5a9a;background:#0b1a3c;color:#9fb8e8;font:900 clamp(10px,1.7vw,13px)/1 "Baloo 2",system-ui;letter-spacing:.04em}.tabs button.on{background:linear-gradient(#ffd23a,#e8a512);color:#3a2200;border-color:#ffd23a}.tabs span{font-weight:700;opacity:.8}
+.arenas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.arenas[hidden]{display:none}.chars[hidden]{display:none}
+.ar{position:relative;aspect-ratio:16/10;padding:0;border-radius:4px;border:2px solid #3a5a9a;background:#0b1a3c center/cover;overflow:hidden}.ar.sel{border-color:#ff3b3b;box-shadow:0 0 0 2px #ff3b3b,0 0 12px #ff3b3b}
+.ar b{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,#000d 45%);color:#fff;font:900 clamp(8px,1.4vw,12px)/1.05 "Baloo 2",system-ui;text-transform:uppercase;padding:8px 2px 2px;text-align:center}
+.ar.lock{filter:none}.ar.lock:before{content:"";position:absolute;inset:0;background:#000a}.ar.lock:after{content:"🔒";position:absolute;top:18%;left:0;right:0;text-align:center;font-size:20px}.ar.lock b{color:#ffd23a}
+.ar.rnd{display:grid;place-items:center;font:900 28px "Baloo 2";color:#4df3ff;background:linear-gradient(180deg,#1d3a7a,#0b1a3c)}
 .opts .row{display:flex;flex-wrap:nowrap!important;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0!important}.opts .row::-webkit-scrollbar{display:none}
 .opts .row button{flex:0 0 auto;min-height:30px;padding:0 10px;border-radius:6px;border:2px solid #ffffff2a;background:#ffffff12;font-weight:800;font-size:12px;white-space:nowrap}
 .opts .row button.on{background:#ffd23a;color:#3a2200;border-color:#ffd23a}
@@ -220,11 +226,11 @@ body.watching #ctl{display:none!important}
   <div class="fsTop"><button class="back" data-back>←</button><h2 id="selTitle">Pilih petarung</h2></div>
   <div class="fsMain">
     <div class="pp p1"><span class="tag">P1</span><canvas id="p1cv" width="300" height="360"></canvas><b id="p1Name">-</b><i id="p1Sub"></i><div class="st" id="p1St"></div></div>
-    <div class="mid"><div class="chars" id="chars"></div>
-      <div class="opts"><small>ARENA</small><div class="row" id="arenaSeg"></div><div class="row" id="diffSeg"><button data-d="mudah">Mudah</button><button data-d="sedang" class="on">Sedang</button><button data-d="sulit">Sulit</button></div></div></div>
+    <div class="mid"><div class="tabs" id="selTabs"><button data-tab="c" class="on">🥋 PILIH KARAKTER</button><button data-tab="a">🏟️ PILIH ARENA <span id="arNow"></span></button></div><div class="chars" id="chars"></div><div class="arenas" id="arenas" hidden></div>
+      <div class="opts"><div class="row" id="arenaSeg" hidden></div><div class="row" id="diffSeg"><button data-d="mudah">Mudah</button><button data-d="sedang" class="on">Sedang</button><button data-d="sulit">Sulit</button></div></div></div>
     <div class="pp p2"><span class="tag" id="p2Tag">CPU</span><canvas id="p2cv" width="300" height="360" hidden></canvas><div class="q" id="p2Q">???</div><b id="p2Name">???</b><i id="p2Sub">&nbsp;</i><div class="st" id="p2St"></div></div>
   </div>
-  <div class="fsBot"><span class="ban">PILIH PETARUNGMU</span><button id="selGo">Mulai</button></div>
+  <div class="fsBot"><span class="ban" id="selBan">PILIH PETARUNGMU</span><button id="selGo">Mulai</button></div>
   <p class="note" id="selNote" style="margin:0;text-align:center"></p>
 </div></div>
 
