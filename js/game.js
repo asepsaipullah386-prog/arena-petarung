@@ -9,7 +9,7 @@ export const CHARS = [
   { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di udara.', ulti: 'Garuda Sakti', style: 'silat', garuda: true, jurus: 'TG' },
   { id: 'shadee', name: 'Shadee', file: 'shadee.glb', img: 'p/shadee.webp', spd: 3.7, pow: .95, hp: .95, desc: 'Pemanah goblin. Gesit, menyerang dari jauh.', ulti: 'Menara Panah', style: 'box', atk: 'archer', tower: true, jurus: 'RP' },
   { id: 'kyra', name: 'Kyra', file: 'kyra.glb', img: 'p/kyra.webp', spd: 3.8, pow: .97, hp: .95, desc: 'Ratu tendangan. Paling cepat.', ulti: 'Sakura Beku', style: 'kf', atk: 'kyra', freeze: true, jurus: 'SK' },
-  { id: 'basalt', name: 'Basalt', file: 'basalt.glb', img: 'p/basalt.webp', spd: 2.7, pow: 1.22, hp: 1.15, desc: 'Raksasa batu. Lambat tapi sangat keras.', ulti: 'Batu Raksasa', style: 'box', atk: 'brute', bigrock: true, jurus: 'RT', noFix: true },
+  { id: 'basalt', name: 'Basalt', file: 'basalt.glb', img: 'p/basalt.webp', spd: 2.7, pow: 1.22, hp: 1.15, desc: 'Raksasa batu. Lambat tapi sangat keras.', ulti: 'Batu Pengepung', style: 'box', atk: 'brute', bigrock: true, orbit: true, jurus: 'BR', noFix: true },
   { id: 'krant', name: 'Krant', file: 'krant.glb', img: 'p/krant.webp', spd: 2.9, pow: 1.15, hp: 1.1, desc: 'Robot baja. Menangkap, membanting, melempar.', ulti: 'Badai Bazoka', style: 'box', atk: 'brute', bazooka: true, bz: {n: 17411, c: [-0.276, 0.537, 0.076], ax: [-0.098, -0.868, 0.486]}, jurus: 'KB', noFix: true, clone: true },
 ];
 
@@ -52,6 +52,7 @@ const A = {
   RT: { dur: 1.0, hit: .85, dmg: 15, reach: 1.4, h: 'high', p: [[0, 'crouch', 22], [.28, 'windR', 26], [.36, 'cross', 30], [.48, 'windL', 26], [.56, 'cross', 30], [.68, 'windR', 26], [.76, 'cross', 30], [.92, 'idle', 10]], m: 0, sp: true, down: true, throwRocks: true },
   SK: { dur: .95, hit: .8, dmg: 15, reach: 1.3, h: 'high', p: [[0, 'crouch', 24], [.25, 'palm', 30], [.42, 'windL', 26], [.52, 'palm', 30], [.85, 'idle', 10]], m: 0, sp: true, down: true, sakura: true },
   PA: { dur: .7, hit: .42, dmg: 12, reach: 1.2, h: 'high', p: [[0, 'windR', 24], [.18, 'palm', 30], [.55, 'idle', 10]], m: 0, sp: true, msl: 'arrow' },
+  BR: { dur: 2.1, hit: 1.75, dmg: 15, reach: 1.3, h: 'high', p: [[0, 'ultiCharge', 10], [.55, 'ultiHit', 24], [1.9, 'idle', 10]], m: 0, sp: true, down: true, bigrock: true },
   KB: { dur: 1.25, hit: 1.0, dmg: 15, reach: 1.3, h: 'high', p: [[0, 'windR', 24], [.2, 'palm', 30], [.6, 'palm', 10], [1.1, 'idle', 10]], m: 0, sp: true, down: true, clone: true },
   RB: { dur: 1.05, hit: .9, dmg: 15, reach: 1.3, h: 'high', p: [[0, 'windR', 24], [.18, 'palm', 30], [.45, 'windL', 26], [.55, 'palm', 30], [.92, 'idle', 10]], m: 0, sp: true, down: true, bots: true },
   TN: { dur: 1.0, hit: .82, dmg: 15, reach: 1.3, h: 'high', p: [[0, 'windR', 26], [.18, 'cross', 36], [.6, 'cross', 10], [.85, 'idle', 10]], m: 0, sp: true, down: true, launch: true, tornado: true },
@@ -505,7 +506,7 @@ export class Match {
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     if (!this.cfg.hold) this.beginRound(); return this;
   }
-  dispose() { this.clearBalls(); (this.fx || []).forEach(f => this.ar.S.remove(f.o)); this.fx = []; for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.f.blob) this.ar.S.remove(p.f.blob); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.kl) { this.ar.S.remove(p.kl.f.root); if (p.kl.gun) this.ar.S.remove(p.kl.gun); } if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); if (p.bzk) p.bzk.g.forEach(g => this.ar.S.remove(g)); if (p.tw) this.ar.S.remove(p.tw.g); if (p.brk) this.ar.S.remove(p.brk.g); if (p.frz) this.ar.S.remove(p.frz.g); if (p.rope) { this.ar.S.remove(p.rope.line); this.ar.S.remove(p.rope.rings); } if (p.gar) { this.ar.S.remove(p.gar.g); (p.gar.f || []).forEach(f => this.ar.S.remove(f.sp)); } } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
+  dispose() { this.clearBalls(); (this.fx || []).forEach(f => this.ar.S.remove(f.o)); this.fx = []; for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.f.blob) this.ar.S.remove(p.f.blob); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.orb) p.orb.g.forEach(g => this.ar.S.remove(g)); if (p.kl) { this.ar.S.remove(p.kl.f.root); if (p.kl.gun) this.ar.S.remove(p.kl.gun); } if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); if (p.bzk) p.bzk.g.forEach(g => this.ar.S.remove(g)); if (p.tw) this.ar.S.remove(p.tw.g); if (p.brk) this.ar.S.remove(p.brk.g); if (p.frz) this.ar.S.remove(p.frz.g); if (p.rope) { this.ar.S.remove(p.rope.line); this.ar.S.remove(p.rope.rings); } if (p.gar) { this.ar.S.remove(p.gar.g); (p.gar.f || []).forEach(f => this.ar.S.remove(f.sp)); } } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
   // sinematik pembuka: kamera dekat ke tiap petarung, lalu ronde dimulai
   cinema() {
     this.state = 'intro'; this.cine = { t: 0, who: -1 };
@@ -543,7 +544,7 @@ export class Match {
     }
     let key = btn;
     if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; }
-    else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR' || btn === 'WK' || btn === 'SW' || btn === 'PA' || btn === 'CN' || btn === 'GP' || btn === 'GF' || btn === 'TG' || btn === 'TH' || btn === 'RB' || btn === 'TN' || btn === 'KB' || btn === 'RP' || btn === 'RT' || btn === 'SK') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
+    else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR' || btn === 'WK' || btn === 'SW' || btn === 'PA' || btn === 'CN' || btn === 'GP' || btn === 'GF' || btn === 'TG' || btn === 'TH' || btn === 'RB' || btn === 'TN' || btn === 'KB' || btn === 'BR' || btn === 'RP' || btn === 'RT' || btn === 'SK') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
     else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
@@ -707,6 +708,7 @@ export class Match {
       if (CHARS[p.ci].tower) this.stepTower(p, o, dt);
       if (CHARS[p.ci].freeze) this.stepFreeze(p, o, dt);
       if (CHARS[p.ci].bigrock) this.stepBigRock(p, o, dt);
+      if (CHARS[p.ci].orbit) this.stepOrbit(p, o, dt);
       // lompat (joystick ke atas)
       if (live && my > .5 && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { p.vy = 5.6; p.y = .001; p.vx = mx * 2.4; snd(500, .08, 'triangle', .06); }
       const onGround = p.y <= 0;
@@ -768,7 +770,7 @@ export class Match {
   }
   // ---------- Basalt: batu raksasa dari bawah tanah ----------
   stepBigRock(p, o, dt) {
-    const B = p.brk || (p.brk = { g: this.ar.bigRock(), st: 0 }); const t = p.t, on = p.act?.super;
+    const B = p.brk || (p.brk = { g: this.ar.bigRock(), st: 0 }); const t = p.t, on = p.act?.bigrock;
     if (!on) { if (B.st) B.st = B.st[2] > .02 ? [B.st[0], B.st[1] - dt * 3, Math.max(0, B.st[2] - dt * 3)] : 0; this.placeBigRock(p, dt); return; }
     if (t < .08) { B.n = 0; B.x = null; B.held = 0; }
     if (t > .05 && t < .6) { const sd = Math.sign(o.x - p.x) || p.face; p.x = Math.max(-5, Math.min(5, p.x - sd * 4.2 * dt)); p.face = sd; }
@@ -780,7 +782,15 @@ export class Match {
     if (B.x != null && t > .8 && t < 1.7 && (B.hc = (B.hc || 0) - dt) <= 0) { B.hc = .14; B.n++; const hx = B.x + (Math.random() - .5) * .8, hy = 1.0 + Math.random() * .9; this.ar.spark(hx, hy, '#9cff7a', B.n % 3 === 0); this.emit({ ev: 'spark', x: hx, y: hy, c: '#9cff7a' }); this.ui.combo(p.k, B.n); snd(140 + (B.n % 4) * 40, .06, 'square', .08); this.shake = Math.max(this.shake || 0, .12); }
     this.placeBigRock(p, dt);
   }
-  holdOnRock(p, o, dt) { const B = p.brk; if (!B || !p.act?.super || B.x == null || p.t >= p.act.hit) return; if (this.blkOf(o) && !(o.act && !o.act.sp) && !B.held) return; B.held = 1;
+  // Basalt super: dua batu besar mengelilingi lawan sambil melempar banyak batu kecil
+  stepOrbit(p, o, dt) {
+    const R = p.orb || (p.orb = { g: [0, 1].map(() => { const g = this.ar.bigRock(); g.visible = false; return g; }), op: 0 }); const t = p.t, on = p.act?.super;
+    if (on) { if (t < .08) { R.n = 0; R.cd = 0; } R.op = t < .25 ? 0 : t < .45 ? (t - .25) / .2 : t > 1.9 ? Math.max(0, 1 - (t - 1.9) * 6) : 1; R.th = (R.th || 0) + dt * 4.2; R.cx = o.x; R.cy = o.y + 1.1;
+      if (t > .45 && t < 1.8 && (R.cd -= dt) <= 0) { R.cd = .055; const i = R.n++ % 2, g = R.g[i]; this.fxAdd({ kind: 'rock', k: p.k, m: 'line', x0: g.position.x, y0: g.position.y, ox: (Math.random() - .5) * .3, oy: .6 + Math.random() * .8, T: .16, cnt: 1, s: .35 + Math.random() * .25 }); if (R.n % 3 === 0) snd(120 + (R.n % 4) * 30, .06, 'square', .06); } }
+    else R.op = Math.max(0, R.op - dt * 4);
+    R.g.forEach((g, i) => { g.visible = R.op > .02; if (!g.visible) return; const a = R.th + i * Math.PI; g.position.set((R.cx ?? o.x) + Math.cos(a) * 1.35, Math.max(.3, (R.cy ?? 1.1) + Math.sin(a) * .95), .15 + Math.sin(a) * .3); g.rotation.x += dt * 3; g.rotation.y += dt * 2; g.scale.setScalar(.34 * (.5 + .5 * R.op)); });
+  }
+  holdOnRock(p, o, dt) { const B = p.brk; if (!B || !p.act?.bigrock || B.x == null || p.t >= p.act.hit) return; if (this.blkOf(o) && !(o.act && !o.act.sp) && !B.held) return; B.held = 1;
     const top = Math.max(0, B.st[1] + 1.3); o.stun = Math.max(o.stun, .3); o.kb = 0; o.vy = 0; o.act = null; o.x += (B.x - o.x) * Math.min(1, dt * 12); o.y = top; o.f.grounded = false; o.f.pose('hitMid', 20); }
   placeBigRock(p, dt = 0) { const B = p.brk; if (!B) return; const s = B.st; B.g.visible = !!s && s[2] > .02; if (!B.g.visible) return; B.g.position.set(s[0], s[1], -.45); B.g.rotation.y += dt * .4; B.g.scale.setScalar(.58 * (.7 + .3 * s[2])); }
   // ---------- Kyra: bekukan lawan lalu hujan sakura ----------
