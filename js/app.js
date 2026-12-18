@@ -111,7 +111,7 @@ function tournAfter(win) {
 const ui = {
   names(a, b) { $('n0').textContent = a; $('n1').textContent = b; },
   wins(a, b) { [a, b].forEach((n, k) => $('w' + k).querySelectorAll('i').forEach((i, j) => i.classList.toggle('on', j < n))); },
-  say(t) { const e = $('msg'); e.textContent = t; e.classList.remove('pop'); if (t) { void e.offsetWidth; e.classList.add('pop'); } },
+  say(t) { const e = $('msg'); e.textContent = t; e.classList.remove('mpop'); if (t) { void e.offsetWidth; e.classList.add('mpop'); } },
   cap(k, n, c) { const e = $('cap'); if (k < 0) { e.className = ''; document.body.classList.remove('cine'); return; } document.body.classList.add('cine'); e.innerHTML = '<b>' + esc(n) + '</b><span>' + esc(c) + '</span>'; e.className = 'on ' + (k ? 'r' : 'l'); },
   banner(k, t) { const e = $('ctr' + k); e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
   combo(k, n) { const e = $('cmb' + k); e.innerHTML = '<b>' + n + '</b> HITS'; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 900); },
