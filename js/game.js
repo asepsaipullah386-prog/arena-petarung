@@ -935,7 +935,7 @@ export class Showcase {
     const S = this.S = new THREE.Scene(); S.add(new THREE.HemisphereLight('#fff', '#556', 1.5)); const d = new THREE.DirectionalLight('#fff', 2.6); d.position.set(2, 3, 4); S.add(d); const d2 = new THREE.DirectionalLight('#9cf', 1.2); d2.position.set(-3, 2, -2); S.add(d2);
     this.cam = new THREE.PerspectiveCamera(28, 300 / 360, .1, 50); this.cam.position.set(0, 1.05, 5.2); this.cam.lookAt(0, 1.0, 0);
     await loadAnims('anims.json');
-    await Promise.all(CHARS.map(async (c, i) => { try { const g = await loadFresh(i); if (c.bz) g.scene.traverse(o => { if (o.isSkinnedMesh) o.geometry.setDrawRange(0, c.bz.n * 3); }); const f = new Fighter(g, { fix: !c.noFix }); f.style = c.style; f.root.rotation.y = .3; f.root.visible = false; S.add(f.root); f.pose('idle'); this.F[i] = f; } catch (e) { } }));
+    await Promise.all(CHARS.map(async (c, i) => { try { const g = await loadFresh(i); if (c.bz) g.scene.traverse(o => { if (o.isSkinnedMesh) o.geometry.setDrawRange(0, c.bz.n * 3); }); const f = new Fighter(g, { fix: !c.noFix }); f.style = c.style; f.root.rotation.y = .3; f.root.visible = false; if (c.id === 'basalt' || c.id === 'krant') f.root.scale.multiplyScalar(.8); S.add(f.root); f.pose('idle'); this.F[i] = f; } catch (e) { } }));
   }
   attach(pairs, sel) { this.cv = pairs; if (sel !== this.sel) { this.sel = sel; this.F.forEach((g, i) => { if (g && i !== sel) g.pose('idle'); }); const f = this.F[sel]; if (f && f.hasClip('win')) f.setClip('win', 1); } if (!this.on) { this.on = true; this.last = performance.now(); setTimeout(() => this.loop(), 60); } this.init().then(() => { const f = this.F[this.sel]; if (f && !f._shown && f.hasClip('win')) { f._shown = 1; f.setClip('win', 1); } }); }
   loop() {
