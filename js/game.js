@@ -5,7 +5,7 @@ import { Fighter } from './fighter.js';
 
 export const CHARS = [
   { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
-  { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 3.1, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf' },
+  { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 3.1, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf', dragon: true, jurus: 'DR' },
 ];
 
 export const ARENAS = [{ id: 'gang', name: 'Gang Warung' }, { id: 'pantai', name: 'Pantai Senja' }, { id: 'atap', name: 'Atap Kota' }, { id: 'pasar', name: 'Pasar Pagi' }, { id: 'dojo', name: 'Dojo Kayu' }];
@@ -30,6 +30,7 @@ const A = {
   FB: { dur: .62, hit: .2, dmg: 8, reach: 99, h: 'high', p: [[0, 'windR', 22], [.16, 'palm', 30], [.46, 'idle', 10]], m: 6, proj: true },
   UP: { dur: .78, hit: .14, dmg: 12, reach: 1.1, h: 'high', p: [[0, 'crouch', 34], [.06, 'upper', 32], [.6, 'idle', 8]], m: 8, rise: true, down: true },
   DP: { dur: .72, hit: .3, dmg: 14, reach: 1.25, h: 'high', p: [[0, 'windR', 26], [.2, 'cross', 34], [.5, 'idle', 10]], m: 0, dash: true, down: true, launch: true },
+  DR: { dur: .98, hit: .62, dmg: 13, reach: 99, h: 'high', p: [[0, 'windL', 24], [.12, 'palm', 30], [.82, 'idle', 10]], m: 0 },
   SA: { dur: 1.3, hit: .82, dmg: 28, reach: 1.9, h: 'high', p: [[0, 'ultiCharge', 10], [.74, 'ultiHit', 24]], m: 0, super: true, down: true },
 };
 // gerakan per gaya: tiap tombol punya beberapa variasi yang dipakai bergantian (ancang-ancang -> pukul -> kembali)
@@ -52,6 +53,7 @@ const MOVES = {
     MK: [[[0, 'kickPrep', 20], [.12, 'sidekick', 24], [.36, 'idle', 12]]],
     HK: [[[0, 'kickPrep', 16], [.2, 'hkick', 22], [.5, 'idle', 10]], [[0, 'windL', 16], [.18, 'sidekick', 22], [.5, 'idle', 10]]],
     jK: [[[0, 'flykick', 22]]],
+    SA: [[[0, 'ultiCharge', 12], [.14, 'palm', 24], [1.05, 'idle', 8]]],
   },
 };
 export const DIFF = {
@@ -160,6 +162,53 @@ export class Arena {
       lamp(-3, 3, -2.8, '#ffb070', 10); lamp(3, 3, -2.8, '#ffb070', 10);
     }
   }
+  // naga cahaya: badan bersisik yang meliuk, surai, sirip punggung, kepala bermoncong dengan rahang terbuka
+  dragon(col = '#ffb020', n = 34) {
+    const g = new THREE.Group(), segs = [], c = new THREE.Color(col);
+    const skin = new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(.85), emissive: c, emissiveIntensity: .38, roughness: .35, metalness: .45 });
+    const dark = new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(.35), emissive: c, emissiveIntensity: .15, roughness: .5, metalness: .3 });
+    const belly = new THREE.MeshStandardMaterial({ color: '#fff0c0', emissive: '#ffd27a', emissiveIntensity: .35, roughness: .5 });
+    const glowM = new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col, opacity: .28 });
+    for (let i = 0; i < n; i++) { const r = .19 * (1 - Math.pow(i / n, 1.4) * .8); const sg = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), i % 2 ? skin : dark); b.scale.set(1.5, 1, 1); sg.add(b);
+      const bl = new THREE.Mesh(new THREE.SphereGeometry(r * .8, 10, 8), belly); bl.scale.set(1.4, .7, .9); bl.position.y = -r * .4; sg.add(bl);
+      if (i % 2 === 0 && i < n - 3) { const fin = new THREE.Mesh(new THREE.ConeGeometry(r * .35, r * 1.4, 4), dark); fin.position.set(-r * .2, r * 1.05, 0); fin.rotation.z = .7; sg.add(fin); }
+      if (i === 5 || i === 15) for (const z of [-1, 1]) { const leg = new THREE.Mesh(new THREE.ConeGeometry(r * .3, r * 2.2, 5), skin); leg.position.set(0, -r * 1.2, z * r * .7); leg.rotation.set(z * .5, 0, -2.4); sg.add(leg); }
+      if (i % 3 === 0) { const gl = new THREE.Sprite(glowM); gl.scale.setScalar(r * 5); sg.add(gl); }
+      g.add(sg); segs.push(sg); }
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(.12, .5, 4), belly); tail.rotation.z = Math.PI / 2; segs[n - 1].add(tail); tail.position.x = -.25;
+    const head = new THREE.Group();
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(.24, 18, 14), skin); skull.scale.set(1.3, .9, .95); head.add(skull);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(.2, .06, .34), dark); brow.position.set(.12, .17, 0); brow.rotation.z = -.3; head.add(brow);
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(.1, .15, .48, 12), skin); snout.rotation.z = -Math.PI / 2; snout.position.set(.38, .0, 0); head.add(snout);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 10), dark); nose.position.set(.6, .02, 0); nose.scale.set(.8, .9, 1.4); head.add(nose);
+    const jaw = new THREE.Group(); const jm = new THREE.Mesh(new THREE.BoxGeometry(.46, .06, .2), belly); jm.position.x = .23; jaw.add(jm);
+    for (let k = 0; k < 4; k++) for (const z of [-.08, .08]) { const tooth = new THREE.Mesh(new THREE.ConeGeometry(.018, .07, 4), new THREE.MeshBasicMaterial({ color: '#ffffff' })); tooth.position.set(.12 + k * .1, .05, z); jaw.add(tooth); }
+    jaw.position.set(.14, -.13, 0); head.add(jaw); head.userData.jaw = jaw;
+    const tongue = new THREE.Mesh(new THREE.BoxGeometry(.3, .02, .06), new THREE.MeshBasicMaterial({ color: '#ff3355' })); tongue.position.set(.35, -.11, 0); head.add(tongue);
+    for (const z of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(.045, .5, 8), belly); horn.position.set(-.2, .26, z * .11); horn.rotation.set(z * -.25, 0, 1.15); head.add(horn);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff2a0' })); eye.position.set(.13, .1, z * .16); head.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), new THREE.MeshBasicMaterial({ color: '#c00000' })); pupil.position.set(.165, .1, z * .19); head.add(pupil);
+      const wh = new THREE.Mesh(new THREE.CylinderGeometry(.012, .003, .75, 4), belly); wh.position.set(.55, -.08, z * .16); wh.rotation.set(z * .9, 0, 2.2); head.add(wh);
+      for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.ConeGeometry(.05, .3, 4), dark); m.position.set(-.26 - k * .03, .05 - k * .07, z * .14); m.rotation.set(z * -.6, 0, 1.9 + k * .15); head.add(m); }
+    }
+    const hg = new THREE.Sprite(glowM); hg.scale.setScalar(1.1); head.add(hg);
+    g.add(head); g.userData = { segs, head, t: 0 };
+    // naga roh: tembus pandang & bersinar
+    const mats = new Set(); g.traverse(o => { if (o.material) mats.add(o.material); });
+    for (const m of mats) { m.transparent = true; m.depthWrite = false; if (m.emissive) m.emissiveIntensity *= 2.4; m.userData.base = m.opacity ?? 1; }
+    g.userData.mats = [...mats]; g.visible = false; this.S.add(g); return g;
+  }
+  fadeDragon(d, op) { d.visible = op > .02; for (const m of d.userData.mats) m.opacity = m.userData.base * op; }
+  // semburan api dari mulut naga ke arah dir
+  fire(x, y, dir) { for (let i = 0; i < 2; i++) { const k = Math.random(); this.spark(x + dir * (.25 + k * 1.1), y - k * .25 + (Math.random() - .5) * .25 * (1 + k), ['#ff4a00', '#ff9a00', '#ffd23a', '#fff3b0'][Math.floor(Math.random() * 4)]); } }
+  // gerakkan naga: kepala di (x,y) menghadap dir, badan mengikuti gelombang
+  moveDragon(d, x, y, dir, t, amp = .28) {
+    const { segs, head } = d.userData; const sp = .145;
+    head.position.set(x, y + Math.sin(t * 9) * amp * .5, 0); head.rotation.y = dir > 0 ? 0 : Math.PI; head.rotation.z = Math.cos(t * 9) * .2; head.userData.jaw.rotation.z = -.25 - Math.abs(Math.sin(t * 6)) * .3;
+    let px = x - dir * .12, py = head.position.y, pz = 0; segs.forEach((sg, i) => { const k = i + 1; const nx = x - dir * (.12 + k * sp), ny = y + Math.sin(t * 9 - k * .38) * amp * (1 + k * .025), nz = Math.cos(t * 7 - k * .32) * amp * .7; sg.position.set(nx, ny, nz); sg.rotation.set(0, Math.atan2(-(pz - nz), dir * (px - nx)) * dir + (dir > 0 ? 0 : Math.PI), Math.atan2(py - ny, Math.abs(px - nx))); px = nx; py = ny; pz = nz; });
+  }
   // turunkan kualitas otomatis bila laptop/HP berat: 1) resolusi, 2) bayangan
   autoDown() { this.lvl = (this.lvl || 0) + 1; if (this.lvl === 1) this.R.setPixelRatio(1); else if (this.lvl === 2) { this.R.shadowMap.enabled = false; this.moon.castShadow = false; this.S.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } else if (this.lvl === 3) this.R.setPixelRatio(.8); this._w = 0; return this.lvl <= 3; }
   gfx(level) { const lo = level === 'rendah'; this.R.setPixelRatio(lo ? 1 : Math.min(devicePixelRatio, 1.5)); this.R.shadowMap.enabled = !lo; this.moon.castShadow = !lo; this.crowd.visible = true; this._w = 0; }
@@ -200,10 +249,11 @@ export class Match {
     await Promise.all(this.P.map(async p => { if (!CHARS[p.ci].shadow) return; const g = await loadFresh(p.ci); const f = new Fighter(g); f.style = CHARS[p.ci].style; const col = new THREE.Color(this.cfg.aura?.[p.k] || '#8a4dff');
       f.root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set('#140a26'); o.material.emissive = col.clone(); o.material.emissiveIntensity = .22; o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.castShadow = false; } });
       f.root.visible = false; this.ar.S.add(f.root); p.shadow = { f, op: 0 }; }));
+    for (const p of this.P) if (CHARS[p.ci].dragon) p.drg = { d: [this.ar.dragon('#ffb020'), this.ar.dragon('#ff3b2a')], op: [0, 0], st: [null, null] };
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     if (!this.cfg.hold) this.beginRound(); return this;
   }
-  dispose() { this.clearBalls(); for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.shadow) this.ar.S.remove(p.shadow.f.root); } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
+  dispose() { this.clearBalls(); for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
   // sinematik pembuka: kamera dekat ke tiap petarung, lalu ronde dimulai
   cinema() {
     this.state = 'intro'; this.cine = { t: 0, who: -1 };
@@ -241,7 +291,7 @@ export class Match {
     }
     let key = btn;
     if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; }
-    else if (btn === 'FB' || btn === 'UP' || btn === 'DP') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
+    else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
     else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
@@ -367,11 +417,12 @@ export class Match {
         if (a.rise && p.t < .5 && (p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .035; const fx = p.x + p.face * .35, fy = p.y + 1.9; this.ar.spark(fx, fy, '#ff8a1a'); this.emit({ ev: 'spark', x: fx, y: fy, c: '#ff8a1a' }); }
         if (!p.hitDone && p.t >= a.hit) { p.hitDone = true;
           if (a.proj) this.shoot(p);
-          else { p.x += p.face * (a.super ? .5 : .1); if (a.dmg > 9 && !a.super) { const gx = p.x + p.face * a.reach * .75, gy = a.crouch ? .5 : 1.35; this.ar.spark(gx, gy, '#ffb347'); this.emit({ ev: 'spark', x: gx, y: gy, c: '#ffb347' }); } this.hurt(p, o, a.super && p.shadow ? Object.assign({}, a, { reach: 99 }) : a); } }
+          else { p.x += p.face * (a.super ? .5 : .1); if (a.dmg > 9 && !a.super) { const gx = p.x + p.face * a.reach * .75, gy = a.crouch ? .5 : 1.35; this.ar.spark(gx, gy, '#ffb347'); this.emit({ ev: 'spark', x: gx, y: gy, c: '#ffb347' }); } this.hurt(p, o, a.super && (p.shadow || p.drg) ? Object.assign({}, a, { reach: 99 }) : a); } }
         if (p.t >= a.dur) { p.act = null; if (p.buf && now - p.buf.t < 350) { const b = p.buf.b; p.buf = null; this.press(p, b); } else p.buf = null; }
       }
       if (this.state === 'fight' && !this.cfg.dummy) p.jm = Math.min(100, (p.jm || 0) + dt * 5);
       if (p.shadow) this.stepShadow(p, o, dt);
+      if (p.drg) this.stepDragon(p, o, dt);
       // lompat (joystick ke atas)
       if (live && my > .5 && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { p.vy = 5.6; p.y = .001; p.vx = mx * 2.4; snd(500, .08, 'triangle', .06); }
       const onGround = p.y <= 0;
@@ -396,7 +447,7 @@ export class Match {
     this.camera(dt);
     this.ui.hud(P, this.timer, this.round);
     if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
-    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0)]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2)] : 0) }); }
+    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0)]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), dg: P.map(p => p.drg ? p.drg.st.map(s => s ? s.map(v => +(+v).toFixed(2)) : 0) : 0), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2)] : 0) }); }
   }
   // ---------- bayangan Josh: keluar dari badan, menerjang, memukul bertubi-tubi ----------
   stepShadow(p, o, dt) {
@@ -411,13 +462,35 @@ export class Match {
     }
     this.placeShadow(p, dt);
   }
+  // ---------- naga roh Xinn ----------
+  stepDragon(p, o, dt) {
+    const D = p.drg, t = p.t, key = p.act ? p.actKey : null; D.tt = (D.tt || 0) + dt;
+    const st = [null, null], f = p.face, ex = o.x - f * .75;
+    if (key === 'DR') {
+      if (t > .1 && t < .98) { const k = Math.min(1, (t - .1) / .4), e = 1 - Math.pow(1 - k, 2);
+        const x = t < .78 ? p.x + f * .5 + (ex - p.x - f * .5) * e : ex + f * (t - .78) * 3, y = t < .78 ? 1.2 + e * .35 : 1.55 + (t - .78) * 4;
+        st[0] = [x, y, Math.min(.75, (t - .1) * 4) * (t > .8 ? Math.max(0, 1 - (t - .8) * 6) : 1), t > .42 && t < .78 ? 1 : 0]; } }
+    else if (p.act?.super) {
+      if (t > .12 && t < 1.25) for (let i = 0; i < 2; i++) { const k = Math.min(1, (t - .12) / .45), e = 1 - Math.pow(1 - k, 2), a = D.tt * 5 + i * Math.PI;
+        const x = p.x + f * .4 + (ex + Math.cos(a) * .35 * k - p.x - f * .4) * e, y = (i ? .95 : 2.05) + Math.sin(a) * .2 * k;
+        st[i] = [x, y, Math.min(.75, (t - .12) * 3.5) * (t > 1.02 ? Math.max(0, 1 - (t - 1.02) * 5) : 1), t > .52 && t < 1 ? 1 : 0]; } }
+    D.st = st; this.placeDragon(p, dt);
+  }
+  placeDragon(p, dt) {
+    const D = p.drg; D.tt = (D.tt || 0) + (this.cfg.net?.role === 'guest' ? dt : 0);
+    for (let i = 0; i < 2; i++) { const s = D.st[i], d = D.d[i];
+      if (s) { D.op[i] = s[2]; this.ar.moveDragon(d, s[0], s[1], p.face, D.tt * (i ? 1.1 : 1) + i); D.last = D.last || [];  D.last[i] = s;
+        if (s[3] && ((D.fx = (D.fx || 0) - dt) <= 0 || i)) { D.fx = .03; const h = d.userData.head.position; this.ar.fire(h.x + p.face * .45, h.y - .05, p.face); if (!i) { this.ar.hitLight.color.set('#ff7a1a'); this.ar.hitLight.position.set(h.x + p.face, h.y, .8); this.ar.hitLight.intensity = Math.max(this.ar.hitLight.intensity, 4); } } }
+      else D.op[i] = Math.max(0, D.op[i] - dt * 4);
+      this.ar.fadeDragon(d, D.op[i]); }
+  }
   placeShadow(p, dt) {
     const sh = p.shadow, f = sh.f; f.root.visible = sh.op > .02; if (!f.root.visible) return;
     f.root.position.set(sh.x ?? p.x, 0, -.05); f.root.rotation.y = p.face > 0 ? Math.PI / 2 - .45 : -Math.PI / 2 + .45;
     f.root.traverse(m => { if (m.isMesh) m.material.opacity = sh.op; }); f.update(dt);
   }
   // kompilasi shader di awal supaya tidak patah-patah saat jurus/super pertama kali keluar
-  warm() { const sh = this.P.filter(p => p.shadow); sh.forEach(p => p.shadow.f.root.visible = true); const b = this.ar.ball('#ffffff'); this.ar.spark(0, -5, '#fff', true); try { this.ar.R.compile(this.ar.S, this.ar.cam); } catch (e) { } this.ar.S.remove(b); this.ar.hitLight.intensity = 0; sh.forEach(p => p.shadow.f.root.visible = false); }
+  warm() { const sh = this.P.filter(p => p.shadow); sh.forEach(p => p.shadow.f.root.visible = true); this.P.forEach(p => p.drg?.d.forEach(d => d.visible = true)); const b = this.ar.ball('#ffffff'); this.ar.spark(0, -5, '#fff', true); try { this.ar.R.compile(this.ar.S, this.ar.cam); } catch (e) { } this.ar.S.remove(b); this.ar.hitLight.intensity = 0; sh.forEach(p => p.shadow.f.root.visible = false); this.P.forEach(p => p.drg?.d.forEach(d => d.visible = false)); }
   // ---------- bola energi ----------
   shoot(p) {
     const col = this.cfg.aura?.[p.k] || (p.k ? '#ff9f43' : '#4df3ff');
@@ -466,6 +539,7 @@ export class Match {
     const s = this.snap; const P = this.P;
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; p.jm = q[8] || 0; this.place(p, dt, now); }
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.sh?.[k]; if (!p.shadow) continue; if (q) { p.shadow.x = q[0]; p.shadow.op = q[2]; if (p.shadow.f.targetName !== q[1]) p.shadow.f.pose(q[1], 30); } else p.shadow.op = 0; this.placeShadow(p, dt); }
+    if (s) for (let k = 0; k < 2; k++) { const p = P[k]; if (!p.drg) continue; const q = s.dg?.[k]; p.drg.st = q ? q.map(v => v || null) : [null, null]; this.placeDragon(p, dt); }
     if (s) { this.gb = this.gb || []; const B = s.b || []; while (this.gb.length > B.length) this.ar.S.remove(this.gb.pop()); while (this.gb.length < B.length) this.gb.push(this.ar.ball(B[this.gb.length][2] ? '#ff9f43' : '#4df3ff')); B.forEach((q, i) => { this.gb[i].position.set(q[0], q[1], 0); this.gb[i].rotation.z += dt * 9; }); }
     if (now - (this._snd || 0) > 50) { this._snd = now; const b = this.input.press.splice(0); this.cfg.net.send({ ev: 'in', x: this.input.x, y: this.input.y, k: this.input.block ? 1 : 0, b: b.length ? b : undefined }); }
     this.stepCine(dt); this.camera(dt); this.ui.hud(P, s ? s.t : 60, s ? s.r : 1);
