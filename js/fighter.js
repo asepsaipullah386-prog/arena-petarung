@@ -88,6 +88,10 @@ function fixArmWeights(scene) {
     // (menghadap badan) yang lebih jauh dari tebal itu dianggap baju/badan.
     const vs = [];
     for (let i = 0; i < P.count; i++) vs.push(new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld));
+    // warna tekstur per titik: di daerah tangan/lengan bawah, titik gelap (celana/baju) bukan bagian tangan
+    let texLum = null; try { const img = mesh.material?.map?.image; if (img) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, 256, 256); const px = cx.getImageData(0, 0, 256, 256).data, UV = g.attributes.uv;
+      texLum = i => { const u = UV.getX(i), v = UV.getY(i), x = Math.min(255, Math.max(0, Math.floor((u - Math.floor(u)) * 256))), y = Math.min(255, Math.max(0, Math.floor((mesh.material.map.flipY ? 1 - (v - Math.floor(v)) : v - Math.floor(v)) * 256))), o = (y * 256 + x) * 4; const r = px[o] / 255, gg = px[o + 1] / 255, b = px[o + 2] / 255; return (r * .3 + gg * .59 + b * .11) < .14 && !(r > b * 1.25 && r > .05) ? 0 : 1; }; } } catch (e) { texLum = null; }
+    const upLegL = idx('LeftUpLeg'), upLegR = idx('RightUpLeg');
     const near = (c, p) => { let best = { d: 1e9, s: 0, cp: null }; for (let s = 0; s < 3; s++) { const a = c.pts[s], b = c.pts[s + 1], ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / Math.max(ab.lengthSq(), 1e-9))), cp = a.clone().addScaledVector(ab, t), d = p.distanceTo(cp); if (d < best.d) best = { d, s, cp }; } return best; };
     const armW = (c, i) => { let w = 0; for (let k = 0; k < 4; k++) if (c.set.has(SI.getComponent(i, k))) w += SW.getComponent(i, k); return w; };
     chains.forEach((c, ci) => {
@@ -96,13 +100,22 @@ function fixArmWeights(scene) {
       for (let i = 0; i < P.count; i++) { if (armW(c, i) < .5) continue; const n = near(c, vs[i]); if ((vs[i].x - n.cp.x) * c.sgn > 0) ds[n.s].push(n.d); }
       for (let s = 0; s < 3; s++) { const a = ds[s].sort((x, y) => x - y); c.r[s] = a.length ? a[Math.floor(a.length * .9)] : unit * .05; }
     });
+    // tetangga tiap titik (2 cincin) untuk membedakan tangan asli dari celana/baju yang kebetulan dekat tangan
+    const adj = Array.from({ length: P.count }, () => []);
+    if (g.index) { const I = g.index.array; for (let t = 0; t < I.length; t += 3) { const a = I[t], b = I[t + 1], d = I[t + 2]; adj[a].push(b, d); adj[b].push(a, d); adj[d].push(a, b); } }
+    const origW = chains.map(c => { const a = new Float32Array(P.count); for (let i = 0; i < P.count; i++) a[i] = armW(c, i); return a; });
+    const ringAvg = (ci, i) => { const seen = new Set([i]); let fr = [i], sum = 0, n = 0; for (let r = 0; r < 3; r++) { const nx = []; for (const v of fr) for (const u of adj[v]) if (!seen.has(u)) { seen.add(u); nx.push(u); sum += origW[ci][u]; n++; } fr = nx; } return n ? sum / n : 1; };
+    const legs = ['Left', 'Right'].map(sd => [wp(sd + 'UpLeg'), wp(sd + 'Leg'), wp(sd + 'Foot')]).filter(a => a[0] && a[1]);
+    const legD = v => { let d = 1e9; for (const L of legs) { d = Math.min(d, segD(v, L[0], L[1])); if (L[2]) d = Math.min(d, segD(v, L[1], L[2])); } return d; };
     let moved = 0;
     for (let i = 0; i < P.count; i++) {
       const v = vs[i];
-      for (const c of chains) {
+      for (const [ci, c] of chains.entries()) {
         const w = armW(c, i); if (w <= 0) continue;
         const n = near(c, v), inner = (v.x - n.cp.x) * c.sgn < 0;
-        if (w >= .5 && n.d < c.r[n.s] * (inner ? 1.15 : 1.4)) {   // titik milik lengan
+        const dark = n.s >= 1 && texLum && texLum(i) === 0; // gelap & tidak hangat (celana/baju), bukan kulit/sarung tangan
+        const island = n.s >= 1 && (dark || ringAvg(ci, i) < .45); // celana/baju yang dekat tangan, bukan tangan
+        if (!island && w >= .5 && n.d < c.r[n.s] * (inner ? 1.15 : 1.4)) {   // titik milik lengan
           // di lengan bawah/tangan: jadikan 100% lengan supaya tidak ada titik setengah-setengah yang melar
           if (w < .999 && (n.s >= 1 || v.distanceTo(c.pts[0]) > c.pts[0].distanceTo(c.pts[1]) * .55)) {
             let best = -1, bw = -1; for (let k = 0; k < 4; k++) { const bi = SI.getComponent(i, k), ww = SW.getComponent(i, k); if (c.set.has(bi) && ww > bw) { bw = ww; best = k; } }
@@ -113,13 +126,24 @@ function fixArmWeights(scene) {
         }
         // lengan baju (di luar bahu, sepanjang lengan atas) tetap ikut lengan supaya tidak sobek saat lengan diangkat
         if (n.s === 0 && (v.x - c.pts[0].x) * c.sgn > unit * .01 && v.y > ySp) continue;
-        const to = v.y < yHip + unit * .06 ? hips : v.y < ySp ? spine : spine2;
+        const to = island && v.y < yHip ? ((v.x > 0) === (wp('LeftUpLeg').x > 0) ? upLegL : upLegR) : v.y < yHip + unit * .06 ? hips : v.y < ySp ? spine : spine2;
         let slot = -1;
         for (let k = 0; k < 4; k++) { const bi = SI.getComponent(i, k); if (c.set.has(bi)) SW.setComponent(i, k, 0); if (bi === to) slot = k; }
         if (slot < 0) for (let k = 0; k < 4; k++) if (SW.getComponent(i, k) === 0) { slot = k; SI.setComponent(i, k, to); break; }
         if (slot >= 0) SW.setComponent(i, slot, SW.getComponent(i, slot) + w);
         moved++;
       }
+    }
+    // Titik lengan bawah/manset yang ikut terikat ke ujung jari (kesalahan rig otomatis) membuat serpihan saat tangan mengepal:
+    // bobot jari di titik yang dominan lengan dipindah ke tulang tangan.
+    for (const sd of ['Left', 'Right']) {
+      const hand = idx(sd + 'Hand'), fa = idx(sd + 'ForeArm'), ua = idx(sd + 'Arm'); if (hand < 0) continue;
+      const isFinger = bi => { const n = bones[bi]?.name.replace(/^mixamorig:?/, '') || ''; return n.startsWith(sd + 'Hand') && n !== sd + 'Hand'; };
+      for (let i = 0; i < P.count; i++) { let armSum = 0, fing = 0; for (let k = 0; k < 4; k++) { const bi = SI.getComponent(i, k), w = SW.getComponent(i, k); if (bi === fa || bi === ua) armSum += w; else if (isFinger(bi)) fing += w; }
+        if (fing <= 0 || armSum < .3) continue;
+        let hs = -1; for (let k = 0; k < 4; k++) if (SI.getComponent(i, k) === hand) hs = k;
+        for (let k = 0; k < 4; k++) if (isFinger(SI.getComponent(i, k))) { SW.setComponent(i, k, 0); if (hs < 0) { hs = k; SI.setComponent(i, k, hand); } }
+        SW.setComponent(i, hs, SW.getComponent(i, hs) + fing); }
     }
     // Segitiga "jembatan" antara lengan dan badan (model AI kadang menyatukan keduanya)
     // akan melar saat lengan bergerak; segitiga yang satu titiknya milik lengan dan titik
@@ -171,7 +195,7 @@ export class Fighter {
     this.cur = {}; this.target = POSES.idle; this.speed = 14;
     for (const n of BONES) this.cur[n] = [0, 0, 0];
     this.cur._y = 0; this.cur._z = 0;
-    this.fist(1);
+    this.fist(0); // model Tripo sudah mengepal; menekuk jari lagi membuat tangan rusak
     this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Quaternion();
   }
   // tangan mengepal (0 = terbuka, 1 = mengepal)

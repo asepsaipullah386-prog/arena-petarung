@@ -284,11 +284,48 @@ export class Arena {
 // ---------- suara ----------
 let AC; export const audio = { sfx: true, music: true };
 export function snd(f, d = .08, type = 'square', v = .15) { if (!audio.sfx) return; try { AC = AC || new AudioContext(); const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, AC.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(40, f * .4), AC.currentTime + d); g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) { } }
-let musT = null;
-export function music(on) {
-  if (musT) { clearInterval(musT); musT = null; } if (!on || !audio.music) return;
-  const bass = [55, 55, 65.4, 49], mel = [220, 261.6, 293.7, 329.6, 293.7, 261.6, 246.9, 196]; let i = 0;
-  musT = setInterval(() => { if (!audio.music) return; try { AC = AC || new AudioContext(); const t = AC.currentTime; const n = (f, d, type, v) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); }; n(bass[(i >> 2) % 4], .22, 'triangle', .09); if (i % 2 === 0) n(mel[(i >> 1) % 8] * (i % 16 > 7 ? 1.5 : 1), .16, 'square', .025); if (i % 4 === 2) n(2000, .03, 'square', .02); i++; } catch (e) { } }, 190);
+// ---------- musik pertandingan (dibuat langsung di HP lewat WebAudio, bebas hak cipta) ----------
+let musT = null, musBus = null, musStep = 0, musNext = 0, musTheme = null, noiseBuf = null;
+const THEMES = {
+  gang: { bpm: 134, root: 40, sc: [0, 3, 5, 7, 10], prog: [0, 5, 3, 4], lead: 'square', mel: [0, 2, 3, 2, 4, -1, 3, 2, 0, -1, 2, 3, 4, 3, 2, -1] },
+  pantai: { bpm: 116, root: 45, sc: [0, 2, 4, 7, 9], prog: [0, 3, 4, 3], lead: 'triangle', mel: [2, -1, 3, 4, -1, 3, 2, -1, 0, 2, -1, 3, 4, -1, 2, 1] },
+  atap: { bpm: 122, root: 38, sc: [0, 3, 5, 7, 8, 10], prog: [0, 4, 5, 3], lead: 'sawtooth', mel: [0, -1, 4, -1, 3, -1, 5, 4, 3, -1, 2, -1, 3, 2, 0, -1] },
+  pasar: { bpm: 140, root: 43, sc: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], lead: 'square', mel: [4, 4, 5, 4, 2, -1, 0, 2, 4, -1, 5, 6, 5, 4, 2, -1] },
+  dojo: { bpm: 108, root: 42, sc: [0, 2, 5, 7, 9], prog: [0, 3, 2, 4], lead: 'pluck', mel: [4, -1, 3, 2, -1, 0, 2, -1, 3, -1, 4, 3, 2, -1, 0, -1] },
+};
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function mvoice(t, f, d, type, v, cut) { const o = AC.createOscillator(), g = AC.createGain(); let out = g;
+  if (type === 'pluck') { o.type = 'triangle'; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d * 1.6); }
+  else { o.type = type; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + d); }
+  if (cut) { const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl).connect(g); } else o.connect(g);
+  o.frequency.setValueAtTime(f, t); out.connect(musBus); o.start(t); o.stop(t + d * 1.7 + .05); }
+function mdrum(t, kind) {
+  if (kind === 'k') { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + .12); g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g).connect(musBus); o.start(t); o.stop(t + .25); return; }
+  const n = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); n.buffer = noiseBuf;
+  if (kind === 's') { f.type = 'bandpass'; f.frequency.value = 1800; g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); }
+  else { f.type = 'highpass'; f.frequency.value = 7000; g.gain.setValueAtTime(kind === 'H' ? .22 : .12, t); g.gain.exponentialRampToValueAtTime(.001, t + (kind === 'H' ? .12 : .04)); }
+  n.connect(f).connect(g).connect(musBus); n.start(t); n.stop(t + .2); }
+function mtick() {
+  if (!AC || !musTheme) return; const T = THEMES[musTheme], sp = 60 / T.bpm / 4;
+  while (musNext < AC.currentTime + .25) {
+    const t = musNext, st = musStep % 16, bar = Math.floor(musStep / 16) % 4, deg = T.prog[bar], sc = T.sc, nt = d => T.root + sc[((d % sc.length) + sc.length) % sc.length] + 12 * Math.floor(d / sc.length);
+    if (st === 0 || st === 8 || (st === 10 && bar % 2) || (st === 14 && bar === 3)) mdrum(t, 'k');
+    if (st === 4 || st === 12 || (bar === 3 && st >= 13)) mdrum(t, 's');
+    mdrum(t, st % 4 === 2 ? 'H' : 'h');
+    if ([0, 3, 6, 8, 11, 14].includes(st)) mvoice(t, mtof(nt(deg) - 12), sp * 2, 'sawtooth', .16, 420);
+    if (st % 8 === 0) for (const k of [0, 2, 4]) mvoice(t, mtof(nt(deg + k) + 12), sp * 7, 'triangle', .035, 1800);
+    const m = T.mel[st]; if (m >= 0 && musStep % 64 >= 16) mvoice(t, mtof(nt(m + deg + (bar === 3 ? 1 : 0)) + 24), sp * 1.6, T.lead, T.lead === 'pluck' ? .12 : .06, T.lead === 'sawtooth' ? 2600 : 0);
+    musStep++; musNext += sp;
+  }
+}
+export function music(on, theme) {
+  if (musT) { clearInterval(musT); musT = null; } if (musBus) { const b = musBus; try { b.gain.setTargetAtTime(0, AC.currentTime, .15); } catch (e) { } setTimeout(() => b.disconnect(), 800); musBus = null; }
+  if (!on || !audio.music) return;
+  try { AC = AC || new AudioContext(); if (AC.state !== 'running') AC.resume();
+    if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * .3, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const comp = AC.createDynamicsCompressor(); musBus = AC.createGain(); musBus.gain.value = .32; musBus.connect(comp).connect(AC.destination);
+    musTheme = THEMES[theme] ? theme : Object.keys(THEMES)[Math.floor(Math.random() * 5)]; musStep = 0; musNext = AC.currentTime + .1; mtick(); musT = setInterval(mtick, 60);
+  } catch (e) { }
 }
 
 // ---------- pertandingan ----------
@@ -319,9 +356,9 @@ export class Match {
     for (const p of this.P) { p.f.pose('idle', 30); }
   }
   stepCine(dt) {
-    const c = this.cine; if (!c) return; c.t += dt; const who = c.t < 1.5 ? 0 : 1;
+    const c = this.cine; if (!c) return; c.t += dt; const who = c.t < .9 ? 0 : 1;
     if (who !== c.who) { c.who = who; const p = this.P[who]; if (this.cfg.net?.role !== 'guest') p.f.pose(CHARS[p.ci].style === 'kf' ? 'win' : 'taunt', 7); this.ui.cap?.(who, p.name, CHARS[p.ci].name); snd(who ? 520 : 400, .18, 'sawtooth', .05); }
-    if (c.t > 3) { this.cine = null; this.ui.cap?.(-1); if (this.cfg.net?.role !== 'guest') this.beginRound(); }
+    if (c.t > 1.8) { this.cine = null; this.ui.cap?.(-1); if (this.cfg.net?.role !== 'guest') this.beginRound(); }
   }
   beginRound() {
     this.clearBalls();
@@ -590,7 +627,7 @@ export class Match {
   }
   camera(dt) {
     const P = this.P, cam = this.ar.cam, c = cam.aspect, port = c < 1;
-    if (this.cine) { const ci = this.cine, p = P[ci.who < 0 ? 0 : ci.who], ph = ci.who ? (ci.t - 1.5) / 1.5 : ci.t / 1.5, d = (port ? 3.2 : 2.3) - Math.min(1, ph) * .7;
+    if (this.cine) { const ci = this.cine, p = P[ci.who < 0 ? 0 : ci.who], ph = ci.who ? (ci.t - .9) / .9 : ci.t / .9, d = (port ? 3.2 : 2.3) - Math.min(1, ph) * .7;
       cam.position.set(p.x + p.face * d * .8, 1.5 + (1 - ph) * .35, d * .75 + .3); cam.lookAt(p.x, 1.35, 0); return; }
     const mid = (P[0].x + P[1].x) / 2, span = Math.abs(P[0].x - P[1].x);
     const sup = P.some(p => p.act?.super); this.zoom = (this.zoom || 1) + ((sup ? .78 : 1) - (this.zoom || 1)) * Math.min(1, dt * 4);

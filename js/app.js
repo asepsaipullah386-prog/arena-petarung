@@ -145,15 +145,15 @@ async function fight(o) {
   const names = [me.name, o.oppName || (o.ai ? 'Komputer' : CHARS[o.p2].name)];
   if (me.set.orient && curOrient() !== me.set.orient) setOrient(me.set.orient);
   const th = o.arena || pickArena(); arena.build(th);
+  music(true, th);
   const cfg = { watch: !!o.watch, arena: th, p1: o.p1 ?? pick, p2: o.p2, names: o.names || names, ai: o.ai || null, dummy: o.dummy || null, net: o.net || null, aura: o.aura || [auraCol(), '#ff9f43'], onEnd: res => endFight(res, o), onEvent: ev => tutEvent(ev) };
   fightUI(true); ui.say('MEMUAT...'); stack = ['home'];
-  music(true);
   if (!o.dummy && !o.watch) startTicket();
   document.body.classList.toggle('watching', !!o.watch);
   const intro = !o.dummy;
   if (intro) { cfg.hold = true; showVS(cfg); }
   match = new Match(arena, ui, cfg); match.input = input;
-  await Promise.all([match.start(), intro ? new Promise(r => setTimeout(r, 3000)) : 0]);
+  await Promise.all([match.start(), intro ? new Promise(r => setTimeout(r, 1800)) : 0]);
   match?.warm();
   if (intro && match) { ui.say(''); $('vs').classList.add('out'); setTimeout(() => { $('vs').hidden = true; $('vs').classList.remove('out'); }, 450); match.cinema(); }
   if (o.dummy) startTut();
