@@ -586,6 +586,7 @@ export class Match {
     if (lying) { p.f.grounded = false; p.f.body.rotation.x += (-Math.PI / 2 * .92 - p.f.body.rotation.x) * Math.min(1, dt * 7); p.f.body.position.y += (.12 - p.f.body.position.y) * Math.min(1, dt * 7); }
     else { p.f.body.rotation.x *= Math.max(0, 1 - dt * 10); p.f.body.position.y *= Math.max(0, 1 - dt * 10); if (p.y <= 0) p.f.grounded = true; else p.f.grounded = false; }
     p.f.update(dt);
+    if (lying || p.down > 0) p.f.liftAboveFloor();
   }
   camera(dt) {
     const P = this.P, cam = this.ar.cam, c = cam.aspect, port = c < 1;

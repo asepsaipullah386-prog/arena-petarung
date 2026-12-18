@@ -116,8 +116,11 @@ function tournAfter(win) {
 
 // ---------- pertarungan ----------
 // suara penyiar (ElevenLabs) untuk ronde, mulai, K.O., menang
-const VO = {}; for (const n of ['round1', 'round2', 'final', 'fight', 'ko', 'perfect', 'youwin', 'draw']) { const a = new Audio('vo/' + n + '.mp3'); a.preload = 'auto'; VO[n] = a; }
-function voice(t) { if (!t || !audio.sfx) return; const n = t === 'RONDE 1' ? 'round1' : t === 'RONDE 2' ? 'round2' : t === 'RONDE TERAKHIR' || /^RONDE \d/.test(t) ? 'final' : t === 'MULAI!' ? 'fight' : t === 'K.O.!' ? 'ko' : t === 'SEMPURNA!' ? 'perfect' : t === 'SERI' ? 'draw' : / MENANG!?$/.test(t) && !(match && match.cfg.watch) && t.startsWith(me.name + ' ') ? 'youwin' : null; const a = n && VO[n]; if (!a) return; try { a.currentTime = 0; a.volume = .9; a.play().catch(() => { }); } catch (e) { } }
+const VO = {}, VAC = new (window.AudioContext || window.webkitAudioContext)();
+for (const n of ['round1', 'round2', 'final', 'fight', 'ko', 'perfect', 'youwin', 'draw']) fetch('vo/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => VAC.decodeAudioData(b)).then(buf => VO[n] = buf).catch(() => { });
+const vResume = () => { if (VAC.state !== 'running') VAC.resume().catch(() => { }); }; addEventListener('pointerdown', vResume); addEventListener('keydown', vResume);
+function voice(t) { if (!t || !audio.sfx) return; const n = t === 'RONDE 1' ? 'round1' : t === 'RONDE 2' ? 'round2' : t === 'RONDE TERAKHIR' || /^RONDE \d/.test(t) ? 'final' : t === 'MULAI!' ? 'fight' : t === 'K.O.!' ? 'ko' : t === 'SEMPURNA!' ? 'perfect' : t === 'SERI' ? 'draw' : / MENANG!?$/.test(t) && !(match && match.cfg.watch) && t.startsWith(me.name + ' ') ? 'youwin' : null; const buf = n && VO[n]; if (!buf) return;
+  try { vResume(); const src = VAC.createBufferSource(), g = VAC.createGain(); g.gain.value = .95; src.buffer = buf; src.connect(g).connect(VAC.destination); src.start(); } catch (e) { } }
 const ui = {
   names(a, b) { $('n0').textContent = a; $('n1').textContent = b; },
   wins(a, b) { [a, b].forEach((n, k) => $('w' + k).querySelectorAll('i').forEach((i, j) => i.classList.toggle('on', j < n))); },

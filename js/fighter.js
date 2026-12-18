@@ -153,7 +153,7 @@ export class Fighter {
     this.scale = height / (hb * 1.04);
     s.scale.setScalar(this.scale); s.position.y = -bot * this.scale + 0.02;
     this.body.add(s);
-    s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (o.material) { o.material.roughness = Math.max(o.material.roughness ?? .7, .55); o.material.metalness = 0; } } });
+    s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (o.material) { o.material.roughness = Math.max(o.material.roughness ?? .7, .55); o.material.metalness = 0; o.material.side = THREE.DoubleSide; } } });
     this.model = s;
     this.b = {};
     s.traverse(o => { if (o.isBone) this.b[o.name.replace(/^mixamorig:?/, '')] = o; });
@@ -207,6 +207,12 @@ export class Fighter {
     this.apply();
     for (const n in add) { const c = this.cur[n]; for (let i = 0; i < 3; i++) c[i] -= add[n][i]; }
     this.cur._y -= yAdd;
+  }
+  // saat terbaring: angkat badan supaya tidak ada bagian (kaki, tangan, kepala) yang menembus lantai
+  liftAboveFloor() {
+    this.root.updateMatrixWorld(true); const v = this._lv || (this._lv = new THREE.Vector3()); let low = 1e9;
+    for (const n of ['Hips', 'Spine2', 'Head', 'HeadTop_End', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase']) { const b = this.b[n]; if (!b) continue; b.getWorldPosition(v); low = Math.min(low, v.y); }
+    const need = .07 - low; if (need > 0) this.body.position.y += need;
   }
   apply() {
     const s = this.model, root = s.parent; s.updateMatrixWorld(true);
