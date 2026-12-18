@@ -2,242 +2,197 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Arena Bertanding</title>
-<meta name="claude:search" content="Arena Bertanding, game fighting 3D satu lawan satu dengan dua petarung, Josh dan Xinn, di arena gang kampung pada malam hari. Pemain memilih petarung lalu memukul, menendang, menangkis, melompat dan memakai jurus pamungkas melawan komputer. Tampilan kartun 3D dengan lampu jalan, bar darah, dan tombol sentuh untuk HP.">
+<meta name="description" content="Arena Bertanding: game bertarung 3D satu lawan satu. Arcade, Versus, Lawan Teman, Latihan, Turnamen, Peringkat online.">
+<meta property="og:title" content="Arena Bertanding"><meta property="og:description" content="Game bertarung 3D gratis di browser. Ayo adu jurus!"><meta property="og:image" content="p/josh.webp">
+<meta name="theme-color" content="#0c1220">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
-:root{--g:#ffd21f;--ink:#fff;--bg:#0c1220}
+:root{--y:#ffd21f;--r:#e63946;--c:#4df3ff;--bg:#0c1220;--card:#16213a}
 [hidden]{display:none!important}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;touch-action:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:#fff;font:16px/1.4 "Baloo 2",system-ui,sans-serif;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
-#hud,#pad,#msg{z-index:2}#menu{z-index:5}
+.scr{position:fixed;inset:0;z-index:5;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 20%,#22355acc,#0c1220f2 70%)}
+.wrap{max-width:760px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.top h2{font-size:28px;line-height:1.1;flex:1}
+.back{min-width:44px;height:44px;border-radius:12px;border:2px solid #ffffff44;background:#ffffff12;font-size:20px}
+.btn{min-height:48px;padding:10px 18px;border-radius:14px;border:0;background:var(--y);color:#1a1a1a;font-weight:800;font-size:18px}
+.btn.ghost{background:#ffffff14;color:#fff;border:2px solid #ffffff33}
+.note{opacity:.8;font-size:14px}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 </head>
 <body>
-<style>
-#hud{position:fixed;left:0;right:0;top:0;padding:10px 12px;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start;pointer-events:none}
-.pl .nm{font-weight:800;font-size:18px;text-shadow:0 2px 4px #000}.pl.r{text-align:right}
-.bar{height:16px;border-radius:9px;background:#3a0d0d;border:2px solid #fff;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:linear-gradient(#ffe066,#f5a400);transition:width .15s}
-.pl.r .bar i{margin-left:auto}
-.ul{height:7px;margin-top:4px;border-radius:5px;background:#1d2a44;overflow:hidden}.ul i{display:block;height:100%;width:0;background:#4df3ff}
-.pl.r .ul i{margin-left:auto}
-#time{font-weight:800;font-size:30px;min-width:56px;text-align:center;text-shadow:0 2px 4px #000}
-#msg{position:fixed;left:0;right:0;top:34%;text-align:center;font-weight:800;font-size:clamp(40px,11vw,90px);color:var(--g);text-shadow:0 4px 0 #8a5a00,0 6px 18px #000;pointer-events:none;opacity:0;transition:opacity .2s}
-</style>
-<div id="hud" hidden>
-  <div class="pl"><div class="nm" id="n0">Josh</div><div class="bar"><i id="h0"></i></div><div class="ul"><i id="u0"></i></div></div>
-  <div id="time">60</div>
-  <div class="pl r"><div class="nm" id="n1">Xinn</div><div class="bar"><i id="h1"></i></div><div class="ul"><i id="u1"></i></div></div>
-</div>
-<div id="msg"></div>
-
-<style>
-#pad{position:fixed;left:0;right:0;bottom:0;padding:0 14px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-.dpad{display:flex;gap:10px;pointer-events:auto}
-.btns{display:grid;grid-template-columns:repeat(3,64px);gap:9px;pointer-events:auto}
-.b{width:64px;height:64px;border-radius:50%;border:3px solid #ffffffcc;background:#0009;color:#fff;font:800 13px "Baloo 2",system-ui;display:grid;place-items:center;text-align:center;line-height:1.05}
-.b:active,.b.on{background:var(--g);color:#1a1a1a}
-.b.big{width:72px;height:72px;font-size:22px}
-#bU{background:#073a44;border-color:#4df3ff}#bU.ready{background:#4df3ff;color:#062a30;box-shadow:0 0 18px #4df3ff}
-@media (max-height:420px){.b{width:56px;height:56px}.btns{grid-template-columns:repeat(3,56px)}.b.big{width:62px;height:62px}}
-</style>
-<div id="pad" hidden>
-  <div class="dpad"><button class="b big" id="bL" aria-label="Mundur">◀</button><button class="b big" id="bR" aria-label="Maju">▶</button></div>
-  <div class="btns">
-    <button class="b" id="bJ">Lompat</button><button class="b" id="bB">Tangkis</button><button class="b" id="bU">ULTI</button>
-    <button class="b" id="bP1">Jab</button><button class="b" id="bP2">Pukul</button><button class="b" id="bK">Tendang</button>
-  </div>
-</div>
-
-<style>
-#menu{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#22355a,#0c1220 70%);padding:18px;overflow:auto}
-#menu .in{width:100%;max-width:640px;text-align:center}
-#menu h1{font-size:clamp(30px,8vw,48px);line-height:1.05;color:var(--g);text-shadow:0 3px 0 #8a5a00}
-#menu p{opacity:.85;margin:6px 0 16px}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{border:3px solid #ffffff33;border-radius:18px;padding:14px;background:#ffffff0d;color:#fff;font:inherit;text-align:left;cursor:pointer;min-height:44px}
-.card b{display:block;font-size:24px}.card span{opacity:.8;font-size:14px}
-.card:hover,.card:focus-visible{border-color:var(--g)}
-#load{margin-top:16px;font-size:14px;opacity:.85}
-.keys{margin-top:14px;font-size:13px;opacity:.7}
-#again{display:none;margin:16px auto 0;padding:12px 26px;border-radius:14px;border:0;background:var(--g);font:800 20px "Baloo 2",system-ui;color:#1a1a1a;min-height:48px}
-</style>
-<div id="menu"><div class="in">
-  <h1>Arena Bertanding</h1>
-  <p>Pilih petarungmu. Lawanmu dikendalikan komputer.</p>
-  <div class="pick">
-    <button class="card" data-i="0"><b>Josh</b><span>Petarung jalanan. Cepat dan lincah.</span></button>
-    <button class="card" data-i="1"><b>Xinn</b><span>Pendekar kungfu. Pukulan lebih berat.</span></button>
-  </div>
-  <div id="load">Memuat karakter... <span id="lp">0</span>%</div>
-  <div class="keys">Keyboard: A/D jalan · W lompat · S tangkis · J jab · K pukul · L tendang · U ulti</div>
-  <button id="again">Main lagi</button>
-</div></div>
-
 <canvas id="c"></canvas>
 
+<!-- ===== nama wajib ===== -->
+<style>#nameS{display:grid;place-items:center}#nameS .bx{background:#fff;color:#12213a;border-radius:22px;padding:22px;width:100%;max-width:380px;text-align:center}#nameS h3{font-size:26px}#nameS input{width:100%;font:600 18px "Baloo 2",system-ui;padding:12px;border-radius:14px;border:2px solid var(--c);text-align:center;margin:12px 0 4px;user-select:text}#nameS .er{color:#c62828;min-height:1.4em;font-size:14px}</style>
+<div class="scr" id="nameS" hidden><div class="bx"><h3>Nama petarung</h3><p class="note" style="color:#33445f">Wajib diisi. Nama ini tampil di peringkat.</p><input id="nameIn" maxlength="16" placeholder="Nama wajib diisi" autocomplete="off"><div class="er" id="nameEr"></div><button class="btn" id="nameOk" style="width:100%">Simpan</button></div></div>
+
+<!-- ===== menu utama ===== -->
+<style>
+#home .logo{text-align:center;margin:6px 0 4px}
+#home .logo b{display:block;font-size:clamp(40px,11vw,72px);line-height:.95;color:var(--y);text-shadow:0 4px 0 #8a5a00,0 8px 24px #000}
+#home .logo span{letter-spacing:.02em;font-weight:800;color:var(--c)}
+.me{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0 16px;font-weight:700}
+.me .pill{background:#ffffff14;border:1px solid #ffffff2a;border-radius:99px;padding:4px 12px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:640px){.modes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mode{min-height:92px;border-radius:18px;border:0;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(160deg,var(--a),var(--b));box-shadow:0 6px 0 #0006}
+.mode b{font-size:21px;line-height:1.05}.mode span{font-size:13px;opacity:.9;line-height:1.2}
+.load{text-align:center;margin-top:14px}
+.load i{display:block;height:6px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin:6px auto 0;max-width:280px}.load i u{display:block;height:100%;width:0;background:var(--c)}
+</style>
+<div class="scr" id="home" hidden><div class="wrap">
+  <div class="logo"><b>ARENA<br>BERTANDING</b><span>Adu jurus di gang kampung</span></div>
+  <div class="me"><span class="pill" id="meName">-</span><span class="pill">🪙 <b id="meCoin">0</b></span><span class="pill" id="meRec">0 M · 0 K</span><button class="pill" id="meEdit" style="background:#ffffff14;border:1px solid #ffffff2a">Ganti nama</button></div>
+  <div class="modes">
+    <button class="mode" data-go="arcade" style="--a:#e63946;--b:#7a1020"><b>Arcade</b><span>Kalahkan 3 lawan berturut-turut</span></button>
+    <button class="mode" data-go="versus" style="--a:#f08a24;--b:#8a3b00"><b>Versus</b><span>Lawan komputer: mudah, sedang, sulit</span></button>
+    <button class="mode" data-go="room" style="--a:#2e7dd7;--b:#123a70"><b>Lawan Teman</b><span>Buat room, kirim kode ke teman</span></button>
+    <button class="mode" data-go="train" style="--a:#2f9e6a;--b:#0f4a2e"><b>Latihan</b><span>Tutorial tombol & boneka latihan</span></button>
+    <button class="mode" data-go="tourn" style="--a:#9b59d0;--b:#3f1a63"><b>Turnamen</b><span>8 petarung, sistem gugur</span></button>
+    <button class="mode" data-go="rank" style="--a:#d4a017;--b:#6b4f00"><b>Peringkat</b><span>Mingguan & global online</span></button>
+    <button class="mode" data-go="shop" style="--a:#d6336c;--b:#6b0f33"><b>Toko</b><span>Warna aura jurus SUPER</span></button>
+    <button class="mode" data-go="set" style="--a:#5b6b85;--b:#2a3347"><b>Pengaturan</b><span>Musik, suara, grafis</span></button>
+  </div>
+  <div class="load" id="loadBox"><span class="note" id="loadTx">Memuat petarung...</span><i><u id="loadBar"></u></i></div>
+</div></div>
+
+<!-- ===== pilih karakter ===== -->
+<style>
+.chars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ch{border-radius:18px;border:3px solid #ffffff22;background:linear-gradient(180deg,#22355a,#121b30);padding:8px;text-align:center;position:relative}
+.ch img{width:100%;height:min(38vh,320px);object-fit:contain;display:block}
+.ch b{font-size:22px;display:block}.ch span{font-size:13px;opacity:.85;display:block;line-height:1.2}
+.ch.sel{border-color:var(--y);box-shadow:0 0 0 3px #ffd21f55}
+.seg{display:flex;gap:8px;margin:14px 0}.seg button{flex:1;min-height:46px;border-radius:12px;border:2px solid #ffffff33;background:#ffffff10;font-weight:800}
+.seg button.on{background:var(--y);color:#1a1a1a;border-color:var(--y)}
+</style>
+<div class="scr" id="select" hidden><div class="wrap">
+  <div class="top"><button class="back" data-back>←</button><h2 id="selTitle">Pilih petarung</h2></div>
+  <div class="chars" id="chars"></div>
+  <div class="seg" id="diffSeg"><button data-d="mudah">Mudah</button><button data-d="sedang" class="on">Sedang</button><button data-d="sulit">Sulit</button></div>
+  <button class="btn" id="selGo" style="width:100%">Mulai</button>
+  <p class="note" id="selNote" style="margin-top:10px"></p>
+</div></div>
+
+<!-- ===== arcade & turnamen (jalur) ===== -->
+<style>
+.ladder{display:flex;flex-direction:column;gap:10px;margin:8px 0 16px}
+.step{display:flex;align-items:center;gap:12px;background:#ffffff10;border:2px solid #ffffff22;border-radius:16px;padding:8px}
+.step img{width:56px;height:70px;object-fit:contain}.step b{font-size:19px}.step.now{border-color:var(--y);background:#ffd21f1c}.step.done{opacity:.5}
+.br{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin:8px 0 16px;font-size:13px}
+.br .col{display:flex;flex-direction:column;gap:8px;justify-content:space-around;height:100%}
+.br .m{background:#ffffff10;border-radius:10px;padding:6px 8px;border:1px solid #ffffff22}.br .m div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br .w{color:var(--y);font-weight:800}.br .me{color:var(--c);font-weight:800}.br .out{opacity:.45;text-decoration:line-through}
+</style>
+<div class="scr" id="path" hidden><div class="wrap">
+  <div class="top"><button class="back" data-back>←</button><h2 id="pathTitle">Arcade</h2></div>
+  <div id="pathBody"></div>
+  <button class="btn" id="pathGo" style="width:100%">Bertarung</button>
+</div></div>
+
+<!-- ===== lawan teman ===== -->
+<style>.code{font-size:44px;font-weight:800;letter-spacing:.18em;text-align:center;color:var(--y);background:#ffffff10;border-radius:16px;padding:8px;margin:10px 0}#joinIn{width:100%;font:800 28px "Baloo 2";text-align:center;letter-spacing:.2em;text-transform:uppercase;padding:10px;border-radius:14px;border:2px solid var(--c);background:#0c1220;color:#fff;user-select:text}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}</style>
+<div class="scr" id="room" hidden><div class="wrap">
+  <div class="top"><button class="back" data-back>←</button><h2>Lawan Teman</h2></div>
+  <div id="roomMenu">
+    <p class="note" style="margin-bottom:12px">Pilih petarungmu dulu, lalu buat room dan kirim kodenya ke teman. Teman memilih "Gabung" dan memasukkan kode.</p>
+    <div class="row"><button class="btn" id="mkRoom">Buat room</button><button class="btn ghost" id="jnRoom">Gabung</button></div>
+  </div>
+  <div id="roomHost" hidden><p class="note">Kode room kamu:</p><div class="code" id="roomCode">-----</div>
+    <div class="row"><button class="btn ghost" id="copyCode">Salin kode</button><a class="btn ghost" id="waShare" style="text-align:center;text-decoration:none;display:grid;place-items:center" target="_blank" rel="noopener">Kirim WA</a></div>
+    <p class="note" id="hostSt" style="margin-top:12px">Menunggu teman bergabung...</p></div>
+  <div id="roomJoin" hidden><input id="joinIn" maxlength="5" placeholder="KODE"><button class="btn" id="joinGo" style="width:100%;margin-top:10px">Gabung</button><p class="note" id="joinSt" style="margin-top:12px"></p></div>
+</div></div>
+
+<!-- ===== peringkat ===== -->
+<style>.rk{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#ffffff0c;margin-bottom:6px}.rk .n{width:30px;font-weight:800;font-size:20px;text-align:center}.rk .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk .pt{font-weight:800;color:var(--y)}.rk.me{outline:2px solid var(--c)}
+table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}table.pts td{padding:6px 4px;border-bottom:1px solid #ffffff1a}table.pts td:last-child{text-align:right;font-weight:800;color:var(--y)}</style>
+<div class="scr" id="rank" hidden><div class="wrap">
+  <div class="top"><button class="back" data-back>←</button><h2>Peringkat</h2></div>
+  <div class="seg" id="rkSeg"><button data-t="week" class="on">Mingguan</button><button data-t="all">Global</button></div>
+  <div id="rkList"><p class="note">Memuat...</p></div>
+  <details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">Cara dapat poin</summary>
+  <table class="pts"><tr><td>Menang (Mudah / Sedang / Sulit)</td><td>100 / 150 / 200</td></tr><tr><td>Menang lawan teman online</td><td>200</td></tr><tr><td>Kalah (tetap dapat)</td><td>20+</td></tr><tr><td>Menang sempurna 2–0 tanpa kena</td><td>+50 × pengali</td></tr><tr><td>Tamat Arcade</td><td>+200</td></tr><tr><td>Juara Turnamen</td><td>+300</td></tr></table>
+  <p class="note" style="margin-top:8px">Poin dihitung server. Pertandingan harus berjalan minimal 25 detik, maksimal 80 pertandingan berpoin per hari. Peringkat mingguan direset setiap Senin.</p></details>
+</div></div>
+
+<!-- ===== toko ===== -->
+<style>.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.it{border-radius:16px;background:#ffffff10;border:2px solid #ffffff22;padding:12px;text-align:center}.it .dot{width:64px;height:64px;border-radius:50%;margin:4px auto 8px;box-shadow:0 0 24px var(--k),inset 0 0 18px #fff8;background:var(--k)}.it b{display:block}.it button{margin-top:8px;width:100%;min-height:44px;border-radius:12px;border:0;font-weight:800;background:var(--y);color:#1a1a1a}.it button:disabled{background:#ffffff22;color:#fff}.it.on{border-color:var(--c)}</style>
+<div class="scr" id="shop" hidden><div class="wrap">
+  <div class="top"><button class="back" data-back>←</button><h2>Toko</h2><span class="pill" style="font-weight:800">🪙 <span id="shopCoin">0</span></span></div>
+  <p class="note" style="margin-bottom:10px">Warna aura saat memakai jurus SUPER. Dapat koin dari setiap pertandingan.</p>
+  <div class="items" id="items"></div>
+</div></div>
+
+<!-- ===== pengaturan ===== -->
+<style>.set{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:14px;background:#ffffff10;margin-bottom:8px;gap:10px}.set .seg{margin:0;flex:0 0 auto}.set .seg button{min-width:70px}</style>
+<div class="scr" id="set" hidden><div class="wrap">
+  <div class="top"><button class="back" data-back>←</button><h2>Pengaturan</h2></div>
+  <div class="set"><b>Musik</b><div class="seg" data-k="music"><button data-v="1">Nyala</button><button data-v="0">Mati</button></div></div>
+  <div class="set"><b>Efek suara</b><div class="seg" data-k="sfx"><button data-v="1">Nyala</button><button data-v="0">Mati</button></div></div>
+  <div class="set"><b>Grafis</b><div class="seg" data-k="gfx"><button data-v="rendah">Ringan</button><button data-v="tinggi">Bagus</button></div></div>
+  <p class="note">Pilih "Ringan" kalau HP terasa panas atau patah-patah.</p>
+  <h3 style="margin:16px 0 6px">Tombol keyboard</h3>
+  <p class="note">Gerak: W A S D / panah · Pukul: U (ringan) I (sedang) O (berat) · Tendang: J K L · SUPER: Spasi · Jeda: Esc</p>
+</div></div>
+
+<!-- ===== HUD & kontrol pertarungan ===== -->
+<style>
+#hud{position:fixed;left:0;right:0;top:0;z-index:2;padding:max(8px,env(safe-area-inset-top)) 12px 0;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start;pointer-events:none}
+.pl .nm{font-weight:800;font-size:17px;text-shadow:0 2px 4px #000;display:flex;gap:6px;align-items:center}.pl.r .nm{justify-content:flex-end}
+.pl .st{display:inline-flex;gap:3px}.pl .st i{width:11px;height:11px;border-radius:50%;border:2px solid #fff;display:inline-block}.pl .st i.on{background:var(--y)}
+.bar{height:16px;border-radius:9px;background:#3a0d0d;border:2px solid #fff;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:linear-gradient(#ffe066,#f5a400);transition:width .15s}
+.pl.r .bar i,.pl.r .sa i{margin-left:auto}
+.sa{height:8px;margin-top:4px;border-radius:5px;background:#1d2a44;overflow:hidden}.sa i{display:block;height:100%;width:0;background:var(--c)}.sa.full i{animation:fl .4s infinite alternate}@keyframes fl{to{filter:brightness(1.8)}}
+#time{font-weight:800;font-size:30px;min-width:56px;text-align:center;text-shadow:0 2px 4px #000;line-height:1}#rnd{font-size:11px;text-align:center;opacity:.85}
+#msg{position:fixed;left:0;right:0;top:32%;z-index:3;text-align:center;font-weight:800;font-size:clamp(36px,10vw,84px);color:var(--y);text-shadow:0 4px 0 #8a5a00,0 6px 18px #000;pointer-events:none;line-height:1}
+.cmb{position:fixed;top:22%;z-index:3;font-weight:800;font-size:28px;color:#fff;text-shadow:0 3px 0 var(--r),0 4px 12px #000;pointer-events:none;opacity:0;transition:opacity .3s}#cmb0{left:14px}#cmb1{right:14px}
+#pauseB{position:fixed;top:max(56px,calc(env(safe-area-inset-top) + 48px));left:50%;transform:translateX(-50%);z-index:3;width:44px;height:36px;border-radius:10px;border:2px solid #ffffff66;background:#0008;font-weight:800}
+#ctl{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:0 14px max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#stick{width:150px;height:150px;border-radius:50%;background:#ffffff14;border:3px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0008}
+#stick .ar{position:absolute;font-size:14px;opacity:.6;font-weight:800}
+.pad{display:grid;grid-template-columns:repeat(3,60px);gap:8px;pointer-events:auto;justify-items:center}
+.k{width:60px;height:60px;border-radius:50%;border:3px solid #ffffffcc;font-weight:800;font-size:12px;line-height:1;display:grid;place-items:center;text-align:center;touch-action:none}
+.k.p{background:#e6394699}.k.kk{background:#2e7dd799}.k:active,.k.on{filter:brightness(1.6);transform:scale(.94)}
+.k small{display:block;font-size:10px;opacity:.85}
+#kSA{grid-column:1/4;width:100%;height:44px;border-radius:14px;background:#073a44;border-color:var(--c);font-size:16px}#kSA.ready{background:var(--c);color:#062a30;box-shadow:0 0 16px var(--c)}
+@media (max-width:420px){#stick{width:128px;height:128px}#knob{width:56px;height:56px;margin:-28px 0 0 -28px}.pad{grid-template-columns:repeat(3,56px);gap:7px}.k{width:56px;height:56px}}
+@media (max-height:430px){#stick{width:120px;height:120px}#knob{width:52px;height:52px;margin:-26px 0 0 -26px}.pad{grid-template-columns:repeat(3,52px)}.k{width:52px;height:52px}#kSA{height:38px}}
+</style>
+<div id="hud" hidden>
+  <div class="pl"><div class="nm"><span id="n0">-</span><span class="st" id="w0"><i></i><i></i></span></div><div class="bar"><i id="h0"></i></div><div class="sa" id="sa0"><i id="u0"></i></div></div>
+  <div><div id="time">60</div><div id="rnd">RONDE 1</div></div>
+  <div class="pl r"><div class="nm"><span class="st" id="w1"><i></i><i></i></span><span id="n1">-</span></div><div class="bar"><i id="h1"></i></div><div class="sa" id="sa1"><i id="u1"></i></div></div>
+</div>
+<div id="msg"></div><div class="cmb" id="cmb0"></div><div class="cmb" id="cmb1"></div>
+<button id="pauseB" hidden aria-label="Jeda">II</button>
+<div id="ctl" hidden>
+  <div id="stick"><div id="knob"></div><span class="ar" style="top:6px;left:50%;transform:translateX(-50%)">LOMPAT</span><span class="ar" style="bottom:6px;left:50%;transform:translateX(-50%)">JONGKOK</span></div>
+  <div class="pad">
+    <button class="k p" data-b="LP">LP<small>Pukul ringan</small></button><button class="k p" data-b="MP">MP<small>Pukul sedang</small></button><button class="k p" data-b="HP">HP<small>Pukul berat</small></button>
+    <button class="k kk" data-b="LK">LK<small>Tendang ringan</small></button><button class="k kk" data-b="MK">MK<small>Tendang sedang</small></button><button class="k kk" data-b="HK">HK<small>Tendang berat</small></button>
+    <button class="k" id="kSA" data-b="SA">SUPER</button>
+  </div>
+</div>
+
+<!-- ===== latihan: panduan ===== -->
+<style>#tut{position:fixed;left:50%;top:max(96px,calc(env(safe-area-inset-top) + 88px));transform:translateX(-50%);z-index:3;width:min(92vw,460px);background:#0c1220e6;border:2px solid var(--c);border-radius:16px;padding:10px 14px;text-align:center}#tut b{color:var(--c)}#tut .row{margin-top:8px}#tut button{min-height:40px;border-radius:10px;border:2px solid #ffffff44;background:#ffffff14;font-weight:800;padding:0 10px}</style>
+<div id="tut" hidden><div id="tutTx"></div><div class="row"><button id="tutDummy">Boneka: diam</button><button id="tutSkip">Lewati</button><button id="tutExit">Keluar</button></div></div>
+
+<!-- ===== jeda & hasil ===== -->
+<style>.pop{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#000a;padding:16px}.pop .bx{background:var(--card);border:2px solid #ffffff33;border-radius:22px;padding:20px;width:100%;max-width:380px;text-align:center}.pop h3{font-size:34px;line-height:1.05;margin-bottom:6px}.pop .btn{width:100%;margin-top:8px}.gain{display:flex;justify-content:center;gap:16px;margin:8px 0;font-weight:800;font-size:18px}</style>
+<div class="pop" id="pause" hidden><div class="bx"><h3>Jeda</h3><button class="btn" id="resume">Lanjut</button><button class="btn ghost" id="quit">Keluar ke menu</button></div></div>
+<div class="pop" id="result" hidden><div class="bx"><h3 id="resT">MENANG!</h3><p class="note" id="resSub"></p><div class="gain"><span>🪙 +<b id="resCoin">0</b></span><span>⭐ <b id="resPt">...</b></span></div><button class="btn" id="resNext">Lanjut</button><button class="btn ghost" id="resMenu">Menu utama</button></div></div>
+
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {Fighter} from './fighter.js';
-{
-const $=id=>document.getElementById(id);
-const CH=[{name:'Josh',file:'josh.glb',spd:3.2,pow:1},{name:'Xinn',file:'xinn.glb',spd:2.7,pow:1.2}];
-
-// ---------- renderer & arena ----------
-const cv=$('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-const S=new THREE.Scene();S.background=new THREE.Color('#0e1830');S.fog=new THREE.Fog('#0e1830',12,30);
-const cam=new THREE.PerspectiveCamera(38,1,.1,80);
-S.add(new THREE.HemisphereLight('#a9c4ff','#2a1e14',1.15));
-const moon=new THREE.DirectionalLight('#cfe0ff',1.6);moon.position.set(4,8,6);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);Object.assign(moon.shadow.camera,{left:-6,right:6,top:6,bottom:-2});S.add(moon);
-const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o));
-function tex(draw,w=512,h=512,rep=[1,1]){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep);return t;}
-// jalan aspal
-const asphalt=tex((g,w,h)=>{g.fillStyle='#34363d';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){g.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},255,${Math.random()*.05})`;g.fillRect(Math.random()*w,Math.random()*h,2,2);}g.fillStyle='#e8e2c8';for(let x=0;x<w;x+=128)g.fillRect(x,h/2-6,70,12);},512,512,[4,2]);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,12),M('#ffffff',{map:asphalt}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
-// trotoar & tembok rumah
-const curb=new THREE.Mesh(new THREE.BoxGeometry(30,.18,1.4),M('#7c7a74'));curb.position.set(0,.09,-3.4);curb.receiveShadow=true;S.add(curb);
-const wallT=tex((g,w,h)=>{g.fillStyle='#c9b48e';g.fillRect(0,0,w,h);g.fillStyle='#b39c74';for(let y=0;y<h;y+=32)for(let x=(y/32%2)*32;x<w;x+=64)g.fillRect(x,y,62,30);},256,256,[10,2]);
-const wall=new THREE.Mesh(new THREE.BoxGeometry(30,3.2,.3),M('#fff',{map:wallT}));wall.position.set(0,1.6,-4.2);wall.receiveShadow=true;S.add(wall);
-// warung, pintu & jendela bercahaya
-const glow=M('#ffcf7a',{emissive:'#ffb347',emissiveIntensity:1.4});
-for(const [x,w] of [[-7,1.6],[-2.6,1.1],[2.4,1.6],[7.2,1.1]]){const win=new THREE.Mesh(new THREE.BoxGeometry(w,1,.05),glow);win.position.set(x,1.7,-4.03);S.add(win);
-  const fr=new THREE.Mesh(new THREE.BoxGeometry(w+.16,1.16,.06),M('#4a3a28'));fr.position.set(x,1.7,-4.05);S.add(fr);}
-const sign=new THREE.Mesh(new THREE.BoxGeometry(3,.5,.08),M('#d62828',{emissive:'#7a0000',emissiveIntensity:.8}));sign.position.set(-4.8,2.75,-4);S.add(sign);
-const roof=new THREE.Mesh(new THREE.BoxGeometry(30,.2,1.6),M('#6b3b2a'));roof.position.set(0,3.25,-3.6);roof.rotation.x=.25;S.add(roof);
-// motor parkir (bentuk sederhana)
-function motor(x){const g=new THREE.Group();const blk=M('#1b1b1b',{roughness:.5});for(const z of[-.55,.55]){const w=new THREE.Mesh(new THREE.TorusGeometry(.26,.08,10,22),blk);w.position.set(z,.3,0);g.add(w);}
-  const body=new THREE.Mesh(new THREE.BoxGeometry(1.1,.35,.32),M('#1f5fbf',{roughness:.4,metalness:.3}));body.position.y=.62;g.add(body);const seat=new THREE.Mesh(new THREE.BoxGeometry(.6,.1,.3),blk);seat.position.set(-.15,.83,0);g.add(seat);
-  g.position.set(x,0,-2.9);g.rotation.y=.2;g.traverse(o=>{if(o.isMesh)o.castShadow=true});S.add(g);}
-motor(-5.5);motor(5.8);
-// lampu jalan
-for(const x of[-6,6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,4.2,10),M('#555c66',{metalness:.5,roughness:.4}));p.position.set(x,2.1,-3.2);p.castShadow=true;S.add(p);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.2,16,10),M('#fff6d6',{emissive:'#ffe9a8',emissiveIntensity:2.5}));head.position.set(x,4.2,-2.9);S.add(head);
-  const L=new THREE.PointLight('#ffd590',18,10,1.6);L.position.set(x,4,-2.7);S.add(L);}
-// penonton siluet
-const crowd=new THREE.Group();for(let i=0;i<26;i++){const h=1.4+Math.random()*.4,c=new THREE.Mesh(new THREE.CapsuleGeometry(.2,h-.5,4,8),M(['#2b2f45','#3b2b45','#45302b','#2b4538'][i%4]));c.position.set(-12+i*.95+Math.random()*.3,h/2+.18,-3.4+Math.random()*.3);c.userData.ph=Math.random()*6;crowd.add(c);}S.add(crowd);
-// efek pukulan
-const sparkTex=tex((g,w,h)=>{const r=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);r.addColorStop(0,'#fff');r.addColorStop(.3,'#ffe066');r.addColorStop(1,'rgba(255,150,0,0)');g.fillStyle=r;g.fillRect(0,0,w,h);},128,128);
-const sparks=[];function spark(x,y,big){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:big?'#9ff8ff':'#ffffff'}));m.position.set(x,y,.4);m.scale.setScalar(.2);S.add(m);sparks.push({m,t:0,big});}
-const ultiLight=new THREE.PointLight('#4df3ff',0,6,2);S.add(ultiLight);
-
-// ---------- audio ----------
-let AC;function snd(f,d=.08,type='square',v=.15){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(40,f*.4),AC.currentTime+d);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
-
-// ---------- muat karakter ----------
-const loader=new GLTFLoader();const prog=[0,0];
-function loadChar(i){return new Promise((res,rej)=>loader.load(CH[i].file,g=>res(g),e=>{if(e.total){prog[i]=e.loaded/e.total;const lp=$('lp');if(lp)lp.textContent=Math.round((prog[0]+prog[1])*50);}},rej));}
-let gl=null;
-Promise.all([loadChar(0),loadChar(1)]).then(r=>{gl=r;$('load').textContent='Siap! Pilih petarung.';}).catch(e=>{$('load').textContent='Gagal memuat karakter. Muat ulang halaman.';});
-
-// ---------- game ----------
-const ACT={
-  jab:{dur:.32,hit:.13,dmg:5,reach:1.05,poses:[[0,'jab',22]],ulti:6},
-  punch:{dur:.5,hit:.24,dmg:9,reach:1.1,poses:[[0,'idle',18],[.08,'punch',20]],ulti:9},
-  kick:{dur:.62,hit:.3,dmg:12,reach:1.35,poses:[[0,'kickPrep',16],[.2,'kick',22]],ulti:11},
-  ulti:{dur:1.25,hit:.8,dmg:26,reach:1.8,poses:[[0,'ultiCharge',10],[.72,'ultiHit',24]],ulti:0},
-};
-let P=[],state='menu',timer=60,shake=0;
-
-function start(pi){
-  const oi=1-pi;
-  // muat ulang model supaya setiap pertandingan mulai bersih
-  Promise.all([loadChar(pi),loadChar(oi)]).then(([a,b])=>{
-    for(const p of P)S.remove(p.f.root);
-    P=[pi,oi].map((ci,k)=>{const f=new Fighter(k===0?a:b);S.add(f.root);return {ci,f,x:k===0?-1.6:1.6,y:0,vy:0,face:k===0?1:-1,hp:100,ul:0,act:null,t:0,stun:0,block:false,ko:false,walk:0,ai:{next:1}};});
-    $('n0').textContent=CH[pi].name;$('n1').textContent=CH[oi].name;
-    timer=60;state='intro';$('menu').hidden=true;$('hud').hidden=false;$('pad').hidden=false;
-    say('RONDE 1',1.1,()=>say('MULAI!',.7,()=>state='fight'));
-  });
-}
-let sayT=null;function say(t,d,cb){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(sayT);sayT=setTimeout(()=>{m.style.opacity=0;cb&&cb();},d*1000);}
-document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{if(!gl){$('load').textContent='Tunggu sebentar, karakter masih dimuat...';return;}snd(660,.1,'triangle');start(+b.dataset.i);});
-$('again').onclick=()=>{$('again').style.display='none';document.querySelector('#menu p').textContent='Pilih petarungmu. Lawanmu dikendalikan komputer.';};
-
-function doAct(p,name){if(p.ko||p.act||p.stun>0||state!=='fight')return;if(name==='ulti'){if(p.ul<100)return;p.ul=0;}p.act=ACT[name];p.actName=name;p.t=0;p.hitDone=false;p.block=false;if(name==='ulti'){snd(200,.6,'sawtooth',.12);}}
-function hurt(att,def,a){
-  const dx=def.x-att.x,dist=Math.abs(dx);if(dist>a.reach||def.ko)return;
-  if(Math.sign(dx)!==att.face)return;
-  let dmg=a.dmg*CH[att.ci].pow;const blocked=def.block&&!def.act&&att.actName!=='ulti';
-  if(blocked){dmg*=.15;def.x+=att.face*.15;snd(320,.06,'triangle',.12);spark(def.x-att.face*.35,1.25,false);}
-  else{def.stun=att.actName==='ulti'?.9:.35;def.act=null;def.x+=att.face*(att.actName==='ulti'?1.1:.3);def.f.pose('hit',24);shake=att.actName==='ulti'?.5:.18;snd(att.actName==='kick'?150:220,.12,'square',.2);spark(def.x-att.face*.3,att.actName==='kick'?1.0:1.3,att.actName==='ulti');def.ul=Math.min(100,def.ul+6);}
-  def.hp=Math.max(0,def.hp-dmg);att.ul=Math.min(100,att.ul+a.ulti);
-  if(def.hp<=0)ko(def,att);
-}
-function ko(def,win){def.ko=true;def.act=null;def.f.pose('ko',8);def.vy=3;def.y=.01;def.x+=win.face*.6;state='end';snd(110,.5,'sawtooth',.2);
-  setTimeout(()=>{win.f.pose('win',8);say(CH[win.ci].name+' MENANG!',2.4,()=>{$('menu').hidden=false;$('hud').hidden=true;$('pad').hidden=true;document.querySelector('#menu p').textContent=(win===P[0]?'Kamu menang! ':'Kamu kalah. ')+'Pilih petarung untuk main lagi.';});},700);}
-
-// ---------- input ----------
-const K={};
-addEventListener('keydown',e=>{K[e.code]=true;const p=P[0];if(!p)return;if(e.code==='KeyJ')doAct(p,'jab');if(e.code==='KeyK')doAct(p,'punch');if(e.code==='KeyL')doAct(p,'kick');if(e.code==='KeyU')doAct(p,'ulti');if(e.code==='KeyW'||e.code==='ArrowUp')jump(p);});
-addEventListener('keyup',e=>K[e.code]=false);
-const hold={L:false,R:false,B:false};
-function bindHold(id,k){const b=$(id);const on=e=>{e.preventDefault();hold[k]=true;b.classList.add('on');},off=e=>{hold[k]=false;b.classList.remove('on');};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);}
-bindHold('bL','L');bindHold('bR','R');bindHold('bB','B');
-for(const [id,a] of [['bP1','jab'],['bP2','punch'],['bK','kick'],['bU','ulti']])$(id).addEventListener('pointerdown',e=>{e.preventDefault();P[0]&&doAct(P[0],a);});
-$('bJ').addEventListener('pointerdown',e=>{e.preventDefault();P[0]&&jump(P[0]);});
-function jump(p){if(p.y>0||p.ko||p.act||p.stun>0||state!=='fight')return;p.vy=5.2;p.y=.001;snd(500,.08,'triangle',.08);}
-
-// ---------- komputer ----------
-function ai(p,o,dt){p.ai.next-=dt;const dist=Math.abs(o.x-p.x);let mv=0;
-  p.block=o.act&&!p.act&&dist<1.6&&Math.random()<.02+.35*dt*10?true:(p.block&&o.act?true:false);
-  if(!p.act&&!p.block){if(dist>1.05)mv=Math.sign(o.x-p.x);else if(dist<.7)mv=-Math.sign(o.x-p.x)*.6;}
-  if(p.ai.next<=0&&dist<1.4){p.ai.next=.55+Math.random()*.8;const r=Math.random();doAct(p,p.ul>=100&&r<.5?'ulti':r<.35?'jab':r<.7?'punch':'kick');}
-  return mv;}
-
-// ---------- loop ----------
-let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
-  const w=innerWidth,h=innerHeight;if(cv.width!==Math.floor(w*R.getPixelRatio())||cv.height!==Math.floor(h*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
-  crowd.children.forEach(c=>c.position.y=c.geometry.parameters.height/2+.38+Math.max(0,Math.sin(now/180+c.userData.ph))*(state==='fight'?.12:.03));
-  if(P.length===2){
-    if(state==='fight'){timer-=dt;if(timer<=0){timer=0;const [a,b]=P;ko(a.hp<b.hp?a:b,a.hp<b.hp?b:a);}}
-    for(let k=0;k<2;k++){const p=P[k],o=P[1-k];
-      let mv=0;
-      if(state==='fight'&&!p.ko){
-        if(k===0){mv=(K.KeyD||K.ArrowRight||hold.R?1:0)-(K.KeyA||K.ArrowLeft||hold.L?1:0);p.block=!!(K.KeyS||K.ArrowDown||hold.B)&&!p.act;}
-        else mv=ai(p,o,dt);
-      }
-      if(!p.ko)p.face=Math.sign(o.x-p.x)||p.face;
-      if(p.stun>0){p.stun-=dt;mv=0;}
-      if(p.act){mv=0;p.t+=dt;const a=p.act;let pose=a.poses[0];for(const q of a.poses)if(p.t>=q[0])pose=q;p.f.pose(pose[1],pose[2]);
-        if(p.actName==='ulti'){ultiLight.position.set(p.x+p.face*.4,1.3,.6);ultiLight.intensity=8*Math.sin(Math.min(1,p.t/a.dur)*Math.PI);}
-        if(!p.hitDone&&p.t>=a.hit){p.hitDone=true;p.x+=p.face*(p.actName==='ulti'?.5:.12);hurt(p,o,a);}
-        if(p.t>=a.dur){p.act=null;}}
-      const spd=CH[p.ci].spd*(mv*p.face<0?.7:1);p.x+=mv*spd*dt;
-      // tidak saling tembus & tetap di arena
-      const gap=.55;if(Math.abs(o.x-p.x)<gap&&!o.ko&&!p.ko){const c=(p.x+o.x)/2,s=Math.sign(p.x-o.x)||(k?1:-1);p.x=c+s*gap/2;}
-      p.x=Math.max(-6.5,Math.min(6.5,p.x));
-      if(p.y>0||p.vy>0){p.vy-=14*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;}}
-      if(!p.act&&p.stun<=0&&!p.ko&&state!=='end'||(state==='end'&&!p.ko&&!p.won)){
-        if(state==='end'){}else if(p.y>0)p.f.pose('jump',14);else if(p.block)p.f.pose('block',20);else if(mv){p.walk+=dt*spd*2.6;p.f.pose(Math.sin(p.walk)>0?'walkA':'walkB',10);}else p.f.pose('idle',8);}
-      // posisi & arah hadap (sedikit menghadap kamera)
-      p.f.root.position.set(p.x,p.y,0);p.f.root.rotation.y=p.face>0?Math.PI/2-.45:-Math.PI/2+.45;
-      if(p.ko){p.f.body.rotation.x+=(-Math.PI/2*.92-p.f.body.rotation.x)*Math.min(1,dt*6);p.f.body.position.y+=(.12-p.f.body.position.y)*Math.min(1,dt*6);}
-      else{p.f.body.rotation.x=0;p.f.body.position.y=0;}
-      // napas saat diam
-      p.f.update(dt);
-      if(!p.act&&!p.ko&&!mv)p.f.b.Hips.position.y+=Math.sin(now/260+k)*.012/p.f.scale;
-    }
-    $('h0').style.width=P[0].hp+'%';$('h1').style.width=P[1].hp+'%';$('u0').style.width=P[0].ul+'%';$('u1').style.width=P[1].ul+'%';
-    $('bU').classList.toggle('ready',P[0].ul>=100);$('time').textContent=Math.ceil(timer);
-    if(!P.some(p=>p.act&&p.actName==='ulti'))ultiLight.intensity*=.9;
-    // kamera mengikuti kedua petarung
-    const mid=(P[0].x+P[1].x)/2,span=Math.abs(P[0].x-P[1].x),port=h>w;
-    const dist=(port?7.2:4.6)+span*(port?1.1:.55);
-    cam.position.set(mid+(shake>0?(Math.random()-.5)*shake*.3:0),1.55+(port?.6:0),dist);cam.lookAt(mid,1.05+(port?.1:0),0);
-  }else{cam.position.set(0,1.6,6);cam.lookAt(0,1,0);}
-  shake=Math.max(0,shake-dt);
-  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt;s.m.scale.setScalar((s.big?1.6:.7)*Math.min(1,s.t*8));s.m.material.opacity=1-s.t/(s.big?.5:.28);if(s.t>(s.big?.5:.28)){S.remove(s.m);sparks.splice(i,1);}}
-  R.render(S,cam);
-}
-requestAnimationFrame(loop);
-}
-</script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

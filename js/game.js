@@ -1,0 +1,278 @@
+// Mesin pertarungan Arena Bertanding: arena, ronde, serangan gaya Street Fighter, AI, latihan, online.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Fighter } from './fighter.js';
+
+export const CHARS = [
+  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.2, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Badai' },
+  { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 2.7, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar' },
+];
+
+// ---------- serangan (LP MP HP LK MK HK + versi jongkok & lompat) ----------
+// h: tinggi serangan (high = bisa ditangkis berdiri/jongkok, mid = berdiri, low = harus jongkok, over = harus berdiri)
+const A = {
+  LP: { dur: .26, hit: .09, dmg: 4, reach: 1.0, h: 'high', p: [[0, 'jab', 26]], m: 5 },
+  MP: { dur: .4, hit: .17, dmg: 7, reach: 1.08, h: 'high', p: [[0, 'idle', 20], [.06, 'cross', 22]], m: 7 },
+  HP: { dur: .62, hit: .28, dmg: 11, reach: .98, h: 'high', p: [[0, 'crouch', 16], [.16, 'upper', 22]], m: 10, lift: true },
+  LK: { dur: .3, hit: .12, dmg: 4, reach: 1.15, h: 'mid', p: [[0, 'lkick', 24]], m: 5 },
+  MK: { dur: .48, hit: .22, dmg: 8, reach: 1.3, h: 'mid', p: [[0, 'kickPrep', 18], [.12, 'mkick', 22]], m: 8 },
+  HK: { dur: .72, hit: .34, dmg: 12, reach: 1.42, h: 'high', p: [[0, 'kickPrep', 14], [.2, 'hkick', 20]], m: 11 },
+  cLP: { dur: .26, hit: .1, dmg: 3, reach: .95, h: 'mid', p: [[0, 'cpunch', 26]], m: 4, crouch: true },
+  cMP: { dur: .4, hit: .18, dmg: 6, reach: 1.02, h: 'mid', p: [[0, 'crouch', 20], [.06, 'cpunch', 22]], m: 6, crouch: true },
+  cHP: { dur: .6, hit: .27, dmg: 10, reach: .95, h: 'high', p: [[0, 'crouch', 16], [.14, 'upper', 22]], m: 9, lift: true },
+  cLK: { dur: .3, hit: .12, dmg: 3, reach: 1.1, h: 'low', p: [[0, 'clkick', 24]], m: 4, crouch: true },
+  cMK: { dur: .45, hit: .2, dmg: 6, reach: 1.25, h: 'low', p: [[0, 'crouch', 18], [.08, 'clkick', 22]], m: 6, crouch: true },
+  cHK: { dur: .75, hit: .3, dmg: 9, reach: 1.45, h: 'low', p: [[0, 'crouch', 16], [.14, 'sweep', 20]], m: 9, crouch: true, down: true },
+  jP: { dur: .5, hit: .14, dmg: 7, reach: 1.05, h: 'over', p: [[0, 'jpunch', 24]], m: 6, air: true },
+  jK: { dur: .5, hit: .16, dmg: 9, reach: 1.2, h: 'over', p: [[0, 'jkick', 22]], m: 7, air: true },
+  SA: { dur: 1.3, hit: .82, dmg: 28, reach: 1.9, h: 'high', p: [[0, 'ultiCharge', 10], [.74, 'ultiHit', 24]], m: 0, super: true, down: true },
+};
+export const DIFF = {
+  mudah: { think: [.9, 1.6], block: .15, react: .45, aggr: .45, mult: 1 },
+  sedang: { think: [.5, 1.0], block: .45, react: .28, aggr: .65, mult: 1.5 },
+  sulit: { think: [.25, .6], block: .75, react: .14, aggr: .85, mult: 2 },
+};
+
+// ---------- loader ----------
+const loader = new GLTFLoader(); const cache = {};
+export function preload(onProg) {
+  const prog = CHARS.map(() => 0);
+  return Promise.all(CHARS.map((c, i) => new Promise((res, rej) => loader.load(c.file, g => { cache[c.file] = true; res(); }, e => { if (e.total) { prog[i] = e.loaded / e.total; onProg && onProg(prog.reduce((a, b) => a + b, 0) / prog.length); } }, rej))));
+}
+const loadFresh = ci => loader.loadAsync(CHARS[ci].file);
+
+// ---------- arena ----------
+export class Arena {
+  constructor(canvas) {
+    const R = this.R = new THREE.WebGLRenderer({ canvas, antialias: true });
+    R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+    const S = this.S = new THREE.Scene(); S.background = new THREE.Color('#0e1830'); S.fog = new THREE.Fog('#0e1830', 12, 30);
+    this.cam = new THREE.PerspectiveCamera(38, 1, .1, 80); this.cam.position.set(0, 1.6, 6.5); this.cam.lookAt(0, 1, 0);
+    S.add(new THREE.HemisphereLight('#a9c4ff', '#2a1e14', 1.15));
+    const moon = this.moon = new THREE.DirectionalLight('#cfe0ff', 1.6); moon.position.set(4, 8, 6); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); Object.assign(moon.shadow.camera, { left: -6, right: 6, top: 6, bottom: -2 }); S.add(moon);
+    const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85 }, o));
+    const tex = (draw, w = 512, h = 512, rep = [1, 1]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); return t; };
+    this.tex = tex;
+    const asphalt = tex((g, w, h) => { g.fillStyle = '#34363d'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.fillStyle = '#e8e2c8'; for (let x = 0; x < w; x += 128) g.fillRect(x, h / 2 - 6, 70, 12); }, 512, 512, [4, 2]);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), M('#fff', { map: asphalt })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(30, .18, 1.4), M('#7c7a74')); curb.position.set(0, .09, -3.4); curb.receiveShadow = true; S.add(curb);
+    const wallT = tex((g, w, h) => { g.fillStyle = '#c9b48e'; g.fillRect(0, 0, w, h); g.fillStyle = '#b39c74'; for (let y = 0; y < h; y += 32) for (let x = (y / 32 % 2) * 32; x < w; x += 64) g.fillRect(x, y, 62, 30); }, 256, 256, [10, 2]);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(30, 3.2, .3), M('#fff', { map: wallT })); wall.position.set(0, 1.6, -4.2); wall.receiveShadow = true; S.add(wall);
+    const glow = M('#ffcf7a', { emissive: '#ffb347', emissiveIntensity: 1.4 });
+    for (const [x, w] of [[-7, 1.6], [-2.6, 1.1], [2.4, 1.6], [7.2, 1.1]]) { const win = new THREE.Mesh(new THREE.BoxGeometry(w, 1, .05), glow); win.position.set(x, 1.7, -4.03); S.add(win); const fr = new THREE.Mesh(new THREE.BoxGeometry(w + .16, 1.16, .06), M('#4a3a28')); fr.position.set(x, 1.7, -4.05); S.add(fr); }
+    const signT = tex((g, w, h) => { g.fillStyle = '#c21d1d'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffe9a8'; g.font = 'bold 70px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('WARUNG ARENA', w / 2, h / 2 + 4); }, 600, 110);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(3, .55, .08), [M('#c21d1d'), M('#c21d1d'), M('#c21d1d'), M('#c21d1d'), M('#fff', { map: signT, emissive: '#ffffff', emissiveMap: signT, emissiveIntensity: .6 }), M('#c21d1d')]); sign.position.set(-4.8, 2.75, -4); S.add(sign);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(30, .2, 1.6), M('#6b3b2a')); roof.position.set(0, 3.25, -3.6); roof.rotation.x = .25; S.add(roof);
+    const motor = x => { const g = new THREE.Group(); const blk = M('#1b1b1b', { roughness: .5 }); for (const z of [-.55, .55]) { const w = new THREE.Mesh(new THREE.TorusGeometry(.26, .08, 10, 22), blk); w.position.set(z, .3, 0); g.add(w); } const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, .35, .32), M('#1f5fbf', { roughness: .4, metalness: .3 })); body.position.y = .62; g.add(body); const seat = new THREE.Mesh(new THREE.BoxGeometry(.6, .1, .3), blk); seat.position.set(-.15, .83, 0); g.add(seat); g.position.set(x, 0, -2.9); g.rotation.y = .2; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); S.add(g); };
+    motor(-5.5); motor(5.8);
+    for (const x of [-6, 6]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 4.2, 10), M('#555c66', { metalness: .5, roughness: .4 })); p.position.set(x, 2.1, -3.2); p.castShadow = true; S.add(p); const head = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 10), M('#fff6d6', { emissive: '#ffe9a8', emissiveIntensity: 2.5 })); head.position.set(x, 4.2, -2.9); S.add(head); const L = new THREE.PointLight('#ffd590', 18, 10, 1.6); L.position.set(x, 4, -2.7); S.add(L); }
+    const crowd = this.crowd = new THREE.Group(); for (let i = 0; i < 26; i++) { const h = 1.4 + Math.random() * .4, c = new THREE.Mesh(new THREE.CapsuleGeometry(.2, h - .5, 4, 8), M(['#2b2f45', '#3b2b45', '#45302b', '#2b4538'][i % 4])); c.position.set(-12 + i * .95 + Math.random() * .3, h / 2 + .18, -3.4 + Math.random() * .3); c.userData.ph = Math.random() * 6; c.userData.h = h; crowd.add(c); } S.add(crowd);
+    this.sparkTex = tex((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(.3, '#ffffffcc'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, 128, 128);
+    this.sparks = []; this.ultiLight = new THREE.PointLight('#4df3ff', 0, 6, 2); S.add(this.ultiLight);
+    this.gfx('tinggi');
+  }
+  gfx(level) { const lo = level === 'rendah'; this.R.setPixelRatio(lo ? 1 : Math.min(devicePixelRatio, 1.5)); this.R.shadowMap.enabled = !lo; this.moon.castShadow = !lo; this.crowd.visible = true; this._w = 0; }
+  spark(x, y, col = '#ffe066', big = false) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); m.position.set(x, y, .4); m.scale.setScalar(.2); this.S.add(m); this.sparks.push({ m, t: 0, big }); }
+  frame(dt, now, hype) {
+    const c = this.R.domElement, w = c.clientWidth, h = c.clientHeight;
+    if (w !== this._w || h !== this._h) { this._w = w; this._h = h; this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+    this.crowd.children.forEach(o => o.position.y = o.userData.h / 2 + .18 + Math.max(0, Math.sin(now / 180 + o.userData.ph)) * (hype ? .12 : .03));
+    for (let i = this.sparks.length - 1; i >= 0; i--) { const s = this.sparks[i], life = s.big ? .5 : .28; s.t += dt; s.m.scale.setScalar((s.big ? 1.6 : .7) * Math.min(1, s.t * 8)); s.m.material.opacity = 1 - s.t / life; if (s.t > life) { this.S.remove(s.m); this.sparks.splice(i, 1); } }
+    this.R.render(this.S, this.cam);
+  }
+}
+
+// ---------- suara ----------
+let AC; export const audio = { sfx: true, music: true };
+export function snd(f, d = .08, type = 'square', v = .15) { if (!audio.sfx) return; try { AC = AC || new AudioContext(); const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, AC.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(40, f * .4), AC.currentTime + d); g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) { } }
+let musT = null;
+export function music(on) {
+  if (musT) { clearInterval(musT); musT = null; } if (!on || !audio.music) return;
+  const bass = [55, 55, 65.4, 49], mel = [220, 261.6, 293.7, 329.6, 293.7, 261.6, 246.9, 196]; let i = 0;
+  musT = setInterval(() => { if (!audio.music) return; try { AC = AC || new AudioContext(); const t = AC.currentTime; const n = (f, d, type, v) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); }; n(bass[(i >> 2) % 4], .22, 'triangle', .09); if (i % 2 === 0) n(mel[(i >> 1) % 8] * (i % 16 > 7 ? 1.5 : 1), .16, 'square', .025); if (i % 4 === 2) n(2000, .03, 'square', .02); i++; } catch (e) { } }, 190);
+}
+
+// ---------- pertandingan ----------
+// cfg: { p1, p2, names:[a,b], ai:'mudah'|'sedang'|'sulit'|null, dummy, rounds:2, timer:60, net:{role:'host'|'guest', send}, onEnd(res), onEvent(ev), aura:'#4df3ff' }
+export class Match {
+  constructor(arena, ui, cfg) { this.ar = arena; this.ui = ui; this.cfg = Object.assign({ rounds: 2, timer: 60 }, cfg); this.P = []; this.state = 'load'; this.input = { x: 0, y: 0, press: [] }; this.remote = { x: 0, y: 0, press: [] }; this.shake = 0; this.t0 = performance.now(); }
+  async start() {
+    const c = this.cfg, [ga, gb] = await Promise.all([loadFresh(c.p1), loadFresh(c.p2)]);
+    this.P = [ga, gb].map((g, k) => {
+      const f = new Fighter(g); this.ar.S.add(f.root);
+      return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 100, ul: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
+    });
+    this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
+    this.beginRound(); return this;
+  }
+  dispose() { for (const p of this.P) this.ar.S.remove(p.f.root); this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
+  beginRound() {
+    for (const p of this.P) { p.x = p.k ? 1.6 : -1.6; p.y = 0; p.vy = 0; p.hp = 100; p.act = null; p.stun = 0; p.ko = false; p.down = 0; p.combo = 0; p.f.body.rotation.x = 0; p.f.grounded = true; p.f.pose('idle', 30); }
+    this.timer = this.cfg.dummy ? Infinity : this.cfg.timer; this.state = 'intro';
+    if (this.cfg.dummy) { this.state = 'fight'; this.ui.say(''); return; }
+    this.say(this.round === 3 ? 'RONDE TERAKHIR' : 'RONDE ' + this.round, 1.1, () => this.say('MULAI!', .7, () => this.state = 'fight'));
+  }
+  say(t, d, cb) { this.ui.say(t); this.emit({ ev: 'say', t }); clearTimeout(this._say); this._say = setTimeout(() => { this.ui.say(''); this.emit({ ev: 'say', t: '' }); cb && cb(); }, d * 1000); }
+  emit(m) { if (this.cfg.net?.role === 'host') this.cfg.net.send(m); }
+  // tombol: LP MP HP LK MK HK SA
+  press(p, btn) {
+    if (p.ko || p.down > 0 || p.stun > 0 || this.state !== 'fight') return;
+    if (p.act) { // batalkan serangan ringan ke serangan berikutnya (combo) setelah kena
+      if (!(p.hitDone && p.landed && p.act.m <= 7 && btn !== 'SA')) return;
+    }
+    let key = btn;
+    if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; }
+    else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
+    else if (p.crouch) key = 'c' + btn;
+    const a = A[key]; if (!a) return;
+    p.act = a; p.actKey = key; p.t = 0; p.hitDone = false; p.landed = false;
+    if (a.super) { snd(180, .7, 'sawtooth', .12); this.say(CHARS[p.ci].ulti.toUpperCase() + '!', .9); }
+    else snd(700 - a.dmg * 25, .05, 'triangle', .05);
+  }
+  hurt(att, def, a) {
+    const dx = def.x - att.x; if (Math.abs(dx) > a.reach || def.ko || def.down > 0 || Math.sign(dx) !== att.face) return;
+    if (a.air && Math.abs(att.y - def.y) > 1.2) return;
+    if (!a.air && def.y > .8 && a.h === 'low') return;
+    att.landed = true;
+    const back = (this.dirOf(def) * -att.face) > 0; // def menahan arah menjauhi penyerang
+    let blocked = def.blockHold && back && !def.act && def.stun <= 0 && def.y <= 0 && !a.super;
+    if (blocked && a.h === 'low' && !def.crouch) blocked = false;
+    if (blocked && a.h === 'over' && def.crouch) blocked = false;
+    let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp;
+    const col = this.cfg.aura?.[att.k] || '#ffe066';
+    if (blocked) { dmg *= .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); }
+    else {
+      att.combo = (att.lastHit && performance.now() - att.lastHit < 900) ? att.combo + 1 : 1; att.lastHit = performance.now(); att.stats.hits++; att.stats.maxCombo = Math.max(att.stats.maxCombo, att.combo);
+      if (att.combo > 1) { dmg *= Math.max(.5, 1 - (att.combo - 1) * .1); this.ui.combo(att.k, att.combo); this.emit({ ev: 'combo', k: att.k, n: att.combo }); }
+      def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; def.x += att.face * (a.super ? 1.1 : .22);
+      if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = 1.1; def.vy = a.super ? 4 : 2.2; def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
+      else def.f.pose(def.crouch ? 'crouchBlock' : 'hit', 26);
+      this.shake = a.super ? .5 : a.dmg > 9 ? .22 : .12;
+      snd(a.h === 'low' ? 140 : 200 + a.dmg * 6, .12, 'square', .2);
+      const y = a.h === 'low' ? .35 : a.h === 'mid' ? .95 : 1.35;
+      this.ar.spark(def.x - att.face * .3, y, a.super ? (this.cfg.aura?.[att.k] || '#4df3ff') : '#ffe066', a.super || a.dmg > 9); this.emit({ ev: 'spark', x: def.x - att.face * .3, y, c: a.super ? col : '#ffe066', big: a.super || a.dmg > 9 });
+      def.ul = Math.min(100, def.ul + 4); att.ul = Math.min(100, att.ul + a.m);
+    }
+    if (this.cfg.dummy) { def.hp = Math.max(1, def.hp - dmg); this.cfg.onEvent?.({ type: 'hit', key: att.actKey, blocked, combo: att.combo, by: att.k }); return; }
+    def.hp = Math.max(0, def.hp - dmg);
+    this.cfg.onEvent?.({ type: 'hit', key: att.actKey, blocked, combo: att.combo, by: att.k });
+    if (def.hp <= 0) this.ko(def, att);
+  }
+  dirOf(p) { const inp = p.k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); return inp?.x || 0; }
+  ko(def, win) {
+    def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'roundEnd'; snd(110, .5, 'sawtooth', .2);
+    win.wins++; this.ui.wins(this.P[0].wins, this.P[1].wins); this.emit({ ev: 'wins', a: this.P[0].wins, b: this.P[1].wins });
+    const perfect = win.hp >= 100;
+    setTimeout(() => {
+      win.f.pose('win', 8);
+      this.say(perfect ? 'SEMPURNA!' : 'K.O.!', 1.4, () => {
+        if (win.wins >= this.cfg.rounds) { this.state = 'over'; this.say(win.name + ' MENANG!', 2, () => this.finish(win)); }
+        else { this.round++; this.beginRound(); }
+      });
+    }, 600);
+  }
+  timeUp() { const [a, b] = this.P; if (Math.abs(a.hp - b.hp) < .01) { this.say('SERI', 1.2, () => { this.round++; this.beginRound(); }); this.state = 'roundEnd'; return; } this.ko(a.hp < b.hp ? a : b, a.hp < b.hp ? b : a); }
+  finish(win) { const me = this.P[0], op = this.P[1];
+    if (this.cfg.net?.role === 'host') this.cfg.net.send({ ev: 'end', res: { win: win === op, myRounds: op.wins, oppRounds: me.wins, perfect: op.wins >= this.cfg.rounds && me.wins === 0, secs: (performance.now() - this.t0) / 1000, maxCombo: op.stats.maxCombo } });
+    this.cfg.onEnd?.({ win: win === me, myRounds: me.wins, oppRounds: op.wins, perfect: me.wins >= this.cfg.rounds && op.wins === 0, secs: (performance.now() - this.t0) / 1000, maxCombo: me.stats.maxCombo }); }
+  // ---------- AI ----------
+  think(p, o, dt) {
+    const d = DIFF[this.cfg.ai] || DIFF.sedang, inp = p.aiIn || (p.aiIn = { x: 0, y: 0 }); p.ai.next -= dt;
+    const dist = Math.abs(o.x - p.x), toward = Math.sign(o.x - p.x) || 1;
+    if (this.cfg.dummy) { inp.x = 0; inp.y = this.cfg.dummy === 'jongkok' ? -1 : 0; return; }
+    // menangkis saat lawan menyerang dekat
+    if (o.act && dist < 1.7 && !p.act) { if (p.ai.blk === undefined) p.ai.blk = Math.random() < d.block; if (p.ai.blk) { inp.x = -toward; inp.y = o.act.h === 'low' ? -1 : 0; return; } } else p.ai.blk = undefined;
+    inp.y = 0;
+    if (p.act || p.stun > 0) { inp.x = 0; return; }
+    if (dist > 1.15) inp.x = toward; else if (dist < .65) inp.x = -toward * .7; else inp.x = Math.random() < .02 ? -toward : 0;
+    if (p.ai.next <= 0 && dist < 1.55) {
+      p.ai.next = d.think[0] + Math.random() * (d.think[1] - d.think[0]);
+      if (Math.random() > d.aggr) return;
+      const r = Math.random();
+      if (p.ul >= 100 && r < .45) return this.press(p, 'SA');
+      if (r < .12 && p.y <= 0) { p.vy = 5.6; p.y = .001; p.vx = toward * 2; setTimeout(() => this.press(p, Math.random() < .5 ? 'HK' : 'HP'), 220); return; }
+      const opts = dist > 1.25 ? ['HK', 'MK', 'cHK'] : ['LP', 'MP', 'HP', 'LK', 'MK', 'cLK', 'cMK', 'cHK'];
+      let b = opts[Math.floor(Math.random() * opts.length)];
+      if (b.startsWith('c')) { inp.y = -1; p.crouch = true; b = b.slice(1); }
+      this.press(p, b);
+      if (this.cfg.ai === 'sulit' && Math.random() < .5) setTimeout(() => this.press(p, ['MP', 'MK', 'HP'][Math.floor(Math.random() * 3)]), 160);
+    }
+  }
+  // ---------- langkah ----------
+  step(dt, now) {
+    const P = this.P; if (P.length < 2) return;
+    const guest = this.cfg.net?.role === 'guest';
+    if (guest) return this.stepGuest(dt, now);
+    if (this.state === 'fight') { this.timer -= dt; if (this.timer <= 0) { this.timer = 0; this.timeUp(); } }
+    for (let k = 0; k < 2; k++) {
+      const p = P[k], o = P[1 - k];
+      let inp = k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? null : this.remote);
+      if (k === 1 && !inp) { this.think(p, o, dt); inp = p.aiIn; }
+      if (inp && inp.press && inp.press.length) { for (const b of inp.press) this.press(p, b); inp.press.length = 0; }
+      const live = this.state === 'fight' && !p.ko;
+      let mx = live ? inp.x : 0, my = live ? inp.y : 0;
+      if (!p.ko && p.down <= 0) p.face = Math.sign(o.x - p.x) || p.face;
+      p.blockHold = live && mx * p.face < 0;
+      p.crouch = live && my < -.5 && p.y <= 0 && p.down <= 0;
+      if (p.stun > 0) { p.stun -= dt; mx = 0; }
+      if (p.down > 0 && !p.ko) { p.down -= dt; mx = 0; if (p.down <= .35 && p.y <= 0) { p.f.grounded = true; p.f.pose('crouch', 10); } }
+      if (p.act) {
+        mx = 0; p.t += dt; const a = p.act; let pose = a.p[0]; for (const q of a.p) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]);
+        if (a.super) { const L = this.ar.ultiLight; L.color.set(this.cfg.aura?.[k] || '#4df3ff'); L.position.set(p.x + p.face * .4, 1.3, .6); L.intensity = 9 * Math.sin(Math.min(1, p.t / a.dur) * Math.PI); }
+        if (!p.hitDone && p.t >= a.hit) { p.hitDone = true; p.x += p.face * (a.super ? .5 : .1); this.hurt(p, o, a); }
+        if (p.t >= a.dur) p.act = null;
+      }
+      // lompat (joystick ke atas)
+      if (live && my > .5 && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { p.vy = 5.6; p.y = .001; p.vx = mx * 2.4; snd(500, .08, 'triangle', .06); }
+      const onGround = p.y <= 0;
+      const spd = CHARS[p.ci].spd * (mx * p.face < 0 ? .65 : 1);
+      if (onGround && !p.crouch && p.down <= 0) p.x += mx * spd * dt; else if (!onGround) p.x += p.vx * dt;
+      const gap = .55; if (Math.abs(o.x - p.x) < gap && !o.ko && !p.ko && p.y < 1 && o.y < 1) { const c = (p.x + o.x) / 2, s = Math.sign(p.x - o.x) || (k ? 1 : -1); p.x = c + s * gap / 2; }
+      p.x = Math.max(-6.5, Math.min(6.5, p.x));
+      if (p.y > 0 || p.vy > 0) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.vx = 0; if (p.act?.air) p.act = null; } }
+      if (!p.act && p.stun <= 0 && p.down <= 0 && !p.ko && this.state !== 'over' && !(this.state === 'roundEnd')) {
+        if (p.y > 0) p.f.pose('jump', 14);
+        else if (p.crouch) p.f.pose(p.blockHold ? 'crouchBlock' : 'crouch', 18);
+        else if (p.blockHold && Math.abs(o.x - p.x) < 2.2 && o.act) p.f.pose('block', 22);
+        else if (mx) { p.walk += dt * spd * 2.6; p.f.pose(Math.sin(p.walk) > 0 ? 'walkA' : 'walkB', 10); }
+        else p.f.pose('idle', 8);
+      }
+      this.place(p, dt, now);
+    }
+    this.camera(dt);
+    this.ui.hud(P, this.timer, this.round);
+    if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
+    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0]) }); }
+  }
+  place(p, dt, now) {
+    p.f.root.position.set(p.x, Math.max(0, p.y), 0); p.f.root.rotation.y = p.face > 0 ? Math.PI / 2 - .45 : -Math.PI / 2 + .45;
+    const lying = p.ko || (p.down > .35);
+    if (lying) { p.f.grounded = false; p.f.body.rotation.x += (-Math.PI / 2 * .92 - p.f.body.rotation.x) * Math.min(1, dt * 7); p.f.body.position.y += (.12 - p.f.body.position.y) * Math.min(1, dt * 7); }
+    else { p.f.body.rotation.x *= Math.max(0, 1 - dt * 10); p.f.body.position.y *= Math.max(0, 1 - dt * 10); if (p.y <= 0) p.f.grounded = true; else p.f.grounded = false; }
+    p.f.update(dt);
+  }
+  camera(dt) {
+    const P = this.P, cam = this.ar.cam, c = cam.aspect, port = c < 1;
+    const mid = (P[0].x + P[1].x) / 2, span = Math.abs(P[0].x - P[1].x);
+    const dist = (port ? 7.4 : 4.7) + span * (port ? 1.1 : .55);
+    cam.position.set(mid + (this.shake > 0 ? (Math.random() - .5) * this.shake * .3 : 0), 1.55 + (port ? .6 : 0), dist); cam.lookAt(mid, 1.05 + (port ? .1 : 0), 0);
+    this.shake = Math.max(0, this.shake - dt);
+  }
+  // ---------- online: tamu menerima keadaan dari tuan rumah ----------
+  netMsg(m) {
+    if (this.cfg.net?.role === 'host') { if (m.ev === 'in') { this.remote.x = m.x; this.remote.y = m.y; if (m.b) this.remote.press.push(...m.b); } return; }
+    if (m.ev === 'st') this.snap = m;
+    else if (m.ev === 'say') this.ui.say(m.t);
+    else if (m.ev === 'spark') this.ar.spark(m.x, m.y, m.c, m.big);
+    else if (m.ev === 'combo') this.ui.combo(m.k, m.n);
+    else if (m.ev === 'wins') this.ui.wins(m.a, m.b);
+    else if (m.ev === 'end') this.cfg.onEnd?.(m.res);
+  }
+  stepGuest(dt, now) {
+    const s = this.snap; const P = this.P;
+    if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; this.place(p, dt, now); }
+    if (now - (this._snd || 0) > 50) { this._snd = now; const b = this.input.press.splice(0); this.cfg.net.send({ ev: 'in', x: this.input.x, y: this.input.y, b: b.length ? b : undefined }); }
+    this.camera(dt); this.ui.hud(P, s ? s.t : 60, s ? s.r : 1);
+  }
+}

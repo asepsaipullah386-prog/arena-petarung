@@ -26,6 +26,20 @@ export const POSES = {
   jump: { Spine: [10, 0, 0], ...guardArms, LeftUpLeg: [-70, 0, 8], LeftLeg: [100, 0, 0], RightUpLeg: [-50, 0, -8], RightLeg: [90, 0, 0], _y: 0 },
   ko: { Spine: [-10, 0, 0], Head: [-20, 30, 0], LeftArm: [0, 0, 80], LeftForeArm: [0, 0, 95], RightArm: [0, 0, -80], RightForeArm: [0, 0, -100], LeftUpLeg: [-8, 0, 14], RightUpLeg: [6, 0, -10], RightLeg: [25, 0, 0], _y: 0 },
   win: { Spine: [-6, 0, 0], Head: [-14, 0, 0], LeftArm: [-30, 0, 18], LeftForeArm: [-150, 0, -10], RightArm: [0, 0, -165], RightForeArm: [0, 0, -172], LeftUpLeg: [-4, 0, 7], RightUpLeg: [4, 0, -7], _y: 0 },
+  // --- tambahan gaya Street Fighter ---
+  cross: { Spine: [8, 22, 0], Head: [-6, -16, 0], LeftArm: [-35, 0, 22], LeftForeArm: [-150, 0, -8], RightArm: [-80, 0, -6], RightForeArm: [-95, 0, -4], ...stanceLegs, _y: -0.04, _z: 0.04 },
+  upper: { Spine: [-12, 26, 0], Head: [-16, -10, 0], LeftArm: [-35, 0, 22], LeftForeArm: [-150, 0, -8], RightArm: [-150, 0, -10], RightForeArm: [-172, 0, -5], LeftUpLeg: [-20, 0, 6], LeftLeg: [10, 0, 0], RightUpLeg: [10, 0, -6], RightLeg: [8, 0, 0], _y: 0.02, _z: 0.05 },
+  lkick: { Spine: [-4, 8, 0], ...guardArms, LeftUpLeg: [4, 0, 5], LeftLeg: [12, 0, 0], RightUpLeg: [-50, 0, -4], RightLeg: [-38, 0, 0], RightFoot: [-20, 0, 0], _y: -0.02 },
+  mkick: { Spine: [-10, 14, 0], ...guardArms, LeftUpLeg: [6, 0, 4], LeftLeg: [12, 0, 0], RightUpLeg: [-80, 0, -6], RightLeg: [-70, 0, 0], RightFoot: [-35, 0, 0], _y: 0 },
+  hkick: { Spine: [-26, 22, 8], Head: [16, -16, 0], LeftArm: [-25, 0, 45], LeftForeArm: [-120, 0, 20], RightArm: [-15, 0, -45], RightForeArm: [-110, 0, -20], LeftUpLeg: [8, 0, 6], LeftLeg: [14, 0, 0], RightUpLeg: [-125, 0, -14], RightLeg: [-118, 0, 0], RightFoot: [-40, 0, 0], _y: 0.02 },
+  crouch: { Spine: [22, 10, 0], Head: [-14, -10, 0], ...guardArms, LeftUpLeg: [-80, 0, 12], LeftLeg: [55, 0, 0], LeftFoot: [-20, 0, 0], RightUpLeg: [-35, 0, -10], RightLeg: [95, 0, 0], RightFoot: [-10, 0, 0], _y: -0.36 },
+  crouchBlock: { Spine: [30, 0, 0], Head: [-4, 0, 0], LeftArm: [-70, 0, 12], LeftForeArm: [-165, 0, -25], RightArm: [-70, 0, -12], RightForeArm: [-165, 0, 25], LeftUpLeg: [-80, 0, 12], LeftLeg: [55, 0, 0], RightUpLeg: [-35, 0, -10], RightLeg: [95, 0, 0], _y: -0.38 },
+  cpunch: { Spine: [22, 26, 0], Head: [-16, -20, 0], LeftArm: [-35, 0, 22], LeftForeArm: [-150, 0, -8], RightArm: [-70, 0, -4], RightForeArm: [-80, 0, -2], LeftUpLeg: [-80, 0, 12], LeftLeg: [55, 0, 0], RightUpLeg: [-35, 0, -10], RightLeg: [95, 0, 0], _y: -0.36, _z: 0.05 },
+  clkick: { Spine: [16, 10, 0], ...guardArms, LeftUpLeg: [-85, 0, 12], LeftLeg: [60, 0, 0], RightUpLeg: [-55, 0, -8], RightLeg: [-35, 0, 0], RightFoot: [-30, 0, 0], _y: -0.36 },
+  sweep: { Spine: [28, 30, -10], Head: [-20, -26, 0], LeftArm: [-30, 0, 60], LeftForeArm: [-60, 0, 70], RightArm: [-50, 0, -30], RightForeArm: [-90, 0, -20], LeftUpLeg: [-95, 0, 20], LeftLeg: [100, 0, 0], RightUpLeg: [-82, 0, -24], RightLeg: [-84, 0, 0], RightFoot: [-20, 0, 0], _y: -0.5 },
+  jpunch: { Spine: [14, 20, 0], ...guardArms, RightArm: [-110, 0, -6], RightForeArm: [-115, 0, -4], LeftUpLeg: [-70, 0, 8], LeftLeg: [100, 0, 0], RightUpLeg: [-50, 0, -8], RightLeg: [90, 0, 0], _y: 0 },
+  jkick: { Spine: [-10, 14, 0], ...guardArms, LeftUpLeg: [-75, 0, 8], LeftLeg: [105, 0, 0], RightUpLeg: [-60, 0, -6], RightLeg: [-40, 0, 0], RightFoot: [-30, 0, 0], _y: 0 },
+  down: { Spine: [-10, 0, 0], Head: [-20, 30, 0], LeftArm: [0, 0, 80], LeftForeArm: [0, 0, 95], RightArm: [0, 0, -80], RightForeArm: [0, 0, -100], LeftUpLeg: [-8, 0, 14], RightUpLeg: [6, 0, -10], RightLeg: [25, 0, 0], _y: 0 },
   ultiCharge: { Spine: [-8, 0, 0], Head: [-12, 0, 0], LeftArm: [-20, 0, 70], LeftForeArm: [-40, 0, 110], RightArm: [-20, 0, -70], RightForeArm: [-40, 0, -110], LeftUpLeg: [-12, 0, 16], LeftLeg: [30, 0, 0], RightUpLeg: [-12, 0, -16], RightLeg: [30, 0, 0], _y: -0.1 },
   ultiHit: { Spine: [14, 0, 0], Head: [-10, 0, 0], LeftArm: [-90, 0, 12], LeftForeArm: [-92, 0, 8], RightArm: [-90, 0, -12], RightForeArm: [-92, 0, -8], LeftUpLeg: [-35, 0, 6], LeftLeg: [35, 0, 0], RightUpLeg: [30, 0, -6], RightLeg: [10, 0, 0], _y: -0.08, _z: 0.08 },
 };
@@ -147,7 +161,7 @@ export class Fighter {
     }
     for (const side of ['Left', 'Right']) { const t = this.b[side + 'HandThumb2']; if (t) { t.quaternion.copy(this.rest[side + 'HandThumb2']); t.rotateZ((side === 'Left' ? 1 : -1) * k * .6); } }
   }
-  pose(name, speed = 14) { this.target = typeof name === 'string' ? POSES[name] : name; this.speed = speed; }
+  pose(name, speed = 14) { if (typeof name === 'string') { if (!POSES[name]) return; this.targetName = name; this.target = POSES[name]; } else this.target = name; this.speed = speed; }
   update(dt) {
     const k = 1 - Math.exp(-this.speed * dt);
     for (const n of BONES) { const t = this.target[n] || [0, 0, 0], c = this.cur[n]; for (let i = 0; i < 3; i++) c[i] += (t[i] - c[i]) * k; }
@@ -173,5 +187,13 @@ export class Fighter {
     }
     this.b.Hips.position.y = this.hipsY + this.cur._y / this.scale;
     this.b.Hips.position.z = (this.cur._z || 0) / this.scale;
+    // kaki selalu menapak tanah (kecuali saat melompat / jatuh)
+    if (this.grounded !== false) {
+      this.model.updateMatrixWorld(true);
+      const v = new THREE.Vector3(); let low = 1e9;
+      for (const n of ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot']) { const b = this.b[n]; if (b) { b.getWorldPosition(v); low = Math.min(low, v.y); } }
+      const rootY = this.body.getWorldPosition(v).y;
+      this.model.position.y += (rootY + 0.02 - low) * 0.9;
+    }
   }
 }
