@@ -6,7 +6,7 @@ import { Fighter, loadAnims } from './fighter.js';
 export const CHARS = [
   { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
   { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 3.1, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf', dragon: true, jurus: 'WK' },
-  { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di sapuan.', ulti: 'Super Silat', style: 'silat', jurus: 'SW' },
+  { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di sapuan.', ulti: 'Garuda Sakti', style: 'silat', garuda: true, jurus: 'SW' },
 ];
 
 export const ARENAS = [{ id: 'gang', name: 'Gang Warung' }, { id: 'pantai', name: 'Pantai Senja' }, { id: 'atap', name: 'Atap Kota' }, { id: 'pasar', name: 'Pasar Pagi' }, { id: 'dojo', name: 'Dojo Kayu' }];
@@ -58,6 +58,7 @@ const MOVES = {
     jK: [[[0, 'flykick', 22]]],
     SA: [[[0, 'ultiCharge', 12], [.14, 'palm', 24], [1.95, 'idle', 8]]],
   },
+  silat: { SA: [[[0, 'ultiCharge', 12], [.5, 'palm', 22], [1.95, 'idle', 8]]] },
 };
 export const DIFF = {
   mudah: { think: [.9, 1.6], block: .15, react: .45, aggr: .45, mult: 1 },
@@ -67,9 +68,10 @@ export const DIFF = {
 
 // ---------- loader ----------
 const loader = new GLTFLoader(); const cache = {};
+let garTex = null; const garP = () => garTex ? Promise.resolve(garTex) : new THREE.TextureLoader().loadAsync('garuda.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return garTex = t; }).catch(() => null);
 let nagaGeo = null, nagaNM = null, nagaMap = null; const nagaP = () => nagaGeo ? Promise.resolve(nagaGeo) : loader.loadAsync('naga.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && !nagaGeo) { nagaGeo = o.geometry; nagaNM = o.material.normalMap; nagaMap = o.material.map; } }); return nagaGeo; }).catch(() => null);
 export function preload(onProg) {
-  nagaP(); const ap = loadAnims('anims.json').catch(() => null);
+  nagaP(); garP(); const ap = loadAnims('anims.json').catch(() => null);
   const prog = CHARS.map(() => 0);
   return Promise.all([ap, ...CHARS.map((c, i) => new Promise((res, rej) => loader.load(c.file, g => { cache[c.file] = true; res(); }, e => { if (e.total) { prog[i] = e.loaded / e.total; onProg && onProg(prog.reduce((a, b) => a + b, 0) / prog.length); } }, rej)))]);
 }
@@ -211,6 +213,19 @@ export class Arena {
   // semburan api dari mulut naga ke arah dir
   fire(x, y, dir) { for (let i = 0; i < 2; i++) { const k = Math.random(); this.spark(x + dir * (.25 + k * 1.1), y - k * .25 + (Math.random() - .5) * .25 * (1 + k), ['#ff4a00', '#ff9a00', '#ffd23a', '#fff3b0'][Math.floor(Math.random() * 4)]); } }
   // naga dari model Tripo: badan dibengkokkan mengikuti jalur meliuk (deformasi di CPU)
+  // Garuda: gambar 2D dibagi 3 (sayap kiri, badan, sayap kanan) supaya sayap bisa mengepak
+  garuda(map) {
+    const g = new THREE.Group(), H = 3.6, W = H * 714 / 900, cut = [0, .34, .66, 1], parts = [], mats = [];
+    for (let i = 0; i < 3; i++) { const u0 = cut[i], u1 = cut[i + 1], w = W * (u1 - u0), geo = new THREE.PlaneGeometry(w, H), uv = geo.attributes.uv;
+      for (let j = 0; j < uv.count; j++) uv.setX(j, u0 + uv.getX(j) * (u1 - u0));
+      const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, opacity: 0, color: new THREE.Color(1.25, 1.2, 1.15) }); mats.push(m);
+      const mesh = new THREE.Mesh(geo, m), piv = new THREE.Group(); piv.add(mesh); mesh.renderOrder = 6;
+      if (i === 0) { mesh.position.x = -w / 2; piv.position.x = W * (u1 - .5); } else if (i === 2) { mesh.position.x = w / 2; piv.position.x = W * (u0 - .5); } else piv.position.x = W * ((u0 + u1) / 2 - .5);
+      g.add(piv); parts.push(piv); }
+    const glowM = new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ff9a20', opacity: 0 }); mats.push(glowM);
+    const glow = new THREE.Sprite(glowM); glow.scale.set(W * 1.5, H * 1.15, 1); glow.position.z = -.3; glow.renderOrder = 5; g.add(glow);
+    g.userData = { parts, mats, H }; g.visible = false; this.S.add(g); return g;
+  }
   dragonGLB(col, geo, nm, map, tint) {
     const c = new THREE.Color(col), g = new THREE.Group(), geom = geo.clone(); geom.deleteAttribute('tangent');
     const base = geo.attributes.position.array, N = base.length / 3, sIdx = new Float32Array(N);
@@ -347,11 +362,12 @@ export class Match {
       f.root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set('#140a26'); o.material.emissive = col.clone(); o.material.emissiveIntensity = .22; o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.castShadow = false; } });
       f.root.visible = false; this.ar.S.add(f.root); p.shadow = { f, op: 0 }; }));
     if (this.P.some(p => CHARS[p.ci].dragon)) await nagaP();
+    if (this.P.some(p => CHARS[p.ci].garuda)) { const t = await garP(); for (const p of this.P) if (CHARS[p.ci].garuda && t) p.gar = { g: this.ar.garuda(t), st: 0 }; }
     for (const p of this.P) if (CHARS[p.ci].dragon) p.drg = { d: [this.ar.dragon('#ffb020', 24, nagaGeo, nagaNM, nagaMap), this.ar.dragon('#ff3b2a', 24, nagaGeo, nagaNM, nagaMap, '#ff5a4a')], op: [0, 0], st: [null, null] };
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     if (!this.cfg.hold) this.beginRound(); return this;
   }
-  dispose() { this.clearBalls(); for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.f.blob) this.ar.S.remove(p.f.blob); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
+  dispose() { this.clearBalls(); for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.f.blob) this.ar.S.remove(p.f.blob); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); if (p.gar) this.ar.S.remove(p.gar.g); } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
   // sinematik pembuka: kamera dekat ke tiap petarung, lalu ronde dimulai
   cinema() {
     this.state = 'intro'; this.cine = { t: 0, who: -1 };
@@ -532,6 +548,7 @@ export class Match {
       if (this.state === 'fight' && !this.cfg.dummy) p.jm = Math.min(100, (p.jm || 0) + dt * 5);
       if (p.shadow) this.stepShadow(p, o, dt);
       if (p.drg) this.stepDragon(p, o, dt);
+      if (p.gar) this.stepGaruda(p, o, dt);
       // lompat (joystick ke atas)
       if (live && my > .5 && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { p.vy = 5.6; p.y = .001; p.vx = mx * 2.4; snd(500, .08, 'triangle', .06); }
       const onGround = p.y <= 0;
@@ -556,7 +573,7 @@ export class Match {
     this.camera(dt);
     this.ui.hud(P, this.timer, this.round);
     if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
-    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0), +(p.spin || 0).toFixed(2), p.f.cl ? p.f.cl.k : 0, p.f.cl ? +p.f.cl.t.toFixed(2) : 0]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), dg: P.map(p => p.drg ? p.drg.st.map(s => s ? s.map(v => +(+v).toFixed(2)) : 0) : 0), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2), +(p.shadow.y || 0).toFixed(2), p.shadow.side || p.face] : 0) }); }
+    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0), +(p.spin || 0).toFixed(2), p.f.cl ? p.f.cl.k : 0, p.f.cl ? +p.f.cl.t.toFixed(2) : 0]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), dg: P.map(p => p.drg ? p.drg.st.map(s => s ? s.map(v => +(+v).toFixed(2)) : 0) : 0), gr: P.map(p => p.gar && p.gar.st ? p.gar.st.map(v => +(+v).toFixed(2)) : 0), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2), +(p.shadow.y || 0).toFixed(2), p.shadow.side || p.face] : 0) }); }
   }
   // ---------- bayangan Josh: keluar dari badan, menerjang, memukul bertubi-tubi ----------
   stepShadow(p, o, dt) {
@@ -570,6 +587,24 @@ export class Match {
       else sh.op = Math.max(0, sh.op - dt * 3);
     }
     this.placeShadow(p, dt);
+  }
+  // ---------- Garuda Sakti (Yush): muncul di belakang, mengepak, menukik ke lawan di mana pun ----------
+  stepGaruda(p, o, dt) {
+    const G = p.gar, t = p.t, on = p.act?.super; if (!on) { G.st = G.st && G.st[2] > .02 ? [G.st[0], G.st[1] + dt * 2, Math.max(0, G.st[2] - dt * 4), G.st[3], G.st[4], G.st[5]] : 0; this.placeGaruda(p, dt); return; }
+    const sd = Math.sign(o.x - p.x) || p.face, bx = p.x - p.face * .35; let x, y, op, sc, z, fl;
+    if (t < .5) { const k = Math.max(0, (t - .05) / .45), e = 1 - Math.pow(1 - k, 3); x = bx; y = -.3 + e * .3; op = Math.min(1, k * 2); sc = .45 + .55 * e; z = -.9; fl = 7; if (t < .1) G.n = 0, G.last = -1; }
+    else if (t < .85) { x = bx; y = Math.sin(t * 6) * .05; op = 1; sc = 1; z = -.9; fl = 5; }
+    else if (t < 1.8) { const k = Math.min(1, (t - .85) / .35), e = k * k; x = bx + (o.x - bx) * e; y = o.y * e + Math.sin(k * Math.PI) * .4; op = 1; sc = 1 - .2 * e; z = -.9 + .5 * e; fl = 11;
+      const ph = Math.floor((t - 1.2) / .11); if (t > 1.2 && ph > G.last && t < 1.72) { G.last = ph; G.n++; const hx = o.x - sd * .2, hy = o.y + .8 + Math.random() * .9; this.ar.spark(hx, hy, '#ffb020', G.n % 3 === 0); this.ar.fire(hx - sd * .3, hy, sd); this.emit({ ev: 'spark', x: hx, y: hy, c: '#ffb020' }); this.shake = .14; snd(300 + (G.n % 4) * 80, .06, 'sawtooth', .07); this.ui.combo(p.k, G.n); } }
+    else { const k = (t - 1.8) / .4; x = o.x; y = o.y + k * 1.5; op = Math.max(0, 1 - k * 1.6); sc = .8 + k * .3; z = -.4; fl = 4; }
+    G.st = [x, y, op, sc, z, fl]; this.placeGaruda(p, dt);
+  }
+  placeGaruda(p, dt) {
+    const G = p.gar, g = G.g, s = G.st; g.visible = !!s && s[2] > .02; if (!g.visible) return;
+    G.tt = (G.tt || 0) + dt * (s[5] || 5); const u = g.userData, fl = Math.sin(G.tt);
+    g.position.set(s[0], s[1] + u.H * s[3] / 2 - .15, s[4] ?? -.7); g.scale.setScalar(s[3]); u.parts[0].rotation.y = -.15 + fl * .55; u.parts[2].rotation.y = .15 - fl * .55; u.parts[1].position.y = Math.abs(fl) * .04;
+    u.mats.forEach((m, i) => m.opacity = s[2] * (i === 3 ? .3 + fl * .08 : 1));
+    const L = this.ar.ultiLight; L.color.set('#ffa21a'); L.position.set(s[0], s[1] + 1.6, .9); L.intensity = Math.max(L.intensity, 6 * s[2]);
   }
   // ---------- naga roh Xinn ----------
   stepDragon(p, o, dt) {
@@ -600,7 +635,7 @@ export class Match {
     f.root.traverse(m => { if (m.isMesh) m.material.opacity = sh.op; }); f.update(dt);
   }
   // kompilasi shader di awal supaya tidak patah-patah saat jurus/super pertama kali keluar
-  warm() { const sh = this.P.filter(p => p.shadow); sh.forEach(p => p.shadow.f.root.visible = true); this.P.forEach(p => p.drg?.d.forEach(d => d.visible = true)); const b = this.ar.ball('#ffffff'); this.ar.spark(0, -5, '#fff', true); try { this.ar.R.compile(this.ar.S, this.ar.cam); } catch (e) { } this.ar.S.remove(b); this.ar.hitLight.intensity = 0; sh.forEach(p => p.shadow.f.root.visible = false); this.P.forEach(p => p.drg?.d.forEach(d => d.visible = false)); }
+  warm() { const sh = this.P.filter(p => p.shadow); sh.forEach(p => p.shadow.f.root.visible = true); this.P.forEach(p => { p.drg?.d.forEach(d => d.visible = true); if (p.gar) p.gar.g.visible = true; }); const b = this.ar.ball('#ffffff'); this.ar.spark(0, -5, '#fff', true); try { this.ar.R.compile(this.ar.S, this.ar.cam); } catch (e) { } this.ar.S.remove(b); this.ar.hitLight.intensity = 0; sh.forEach(p => p.shadow.f.root.visible = false); this.P.forEach(p => { if (p.gar) p.gar.g.visible = false; }); this.P.forEach(p => p.drg?.d.forEach(d => d.visible = false)); }
   // ---------- bola energi ----------
   shoot(p) {
     const col = this.cfg.aura?.[p.k] || (p.k ? '#ff9f43' : '#4df3ff');
@@ -653,6 +688,7 @@ export class Match {
     const s = this.snap; const P = this.P;
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; p.jm = q[8] || 0; p.spin = q[9] || 0; if (q[10]) p.f.syncClip(q[10], q[11]); else if (p.f.cl) p.f.cl = null; this.place(p, dt, now); }
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.sh?.[k]; if (!p.shadow) continue; if (q) { p.shadow.x = q[0]; p.shadow.op = q[2]; p.shadow.y = q[3] || 0; p.shadow.side = q[4]; if (p.shadow.f.targetName !== q[1]) p.shadow.f.pose(q[1], 30); } else p.shadow.op = 0; this.placeShadow(p, dt); }
+    if (s) for (let k = 0; k < 2; k++) { const p = P[k]; if (!p.gar) continue; p.gar.st = s.gr?.[k] || 0; this.placeGaruda(p, dt); }
     if (s) for (let k = 0; k < 2; k++) { const p = P[k]; if (!p.drg) continue; const q = s.dg?.[k]; p.drg.st = q ? q.map(v => v || null) : [null, null]; this.placeDragon(p, dt); }
     if (s) { this.gb = this.gb || []; const B = s.b || []; while (this.gb.length > B.length) this.ar.S.remove(this.gb.pop()); while (this.gb.length < B.length) this.gb.push(this.ar.ball(B[this.gb.length][2] ? '#ff9f43' : '#4df3ff')); B.forEach((q, i) => { this.gb[i].position.set(q[0], q[1], 0); this.gb[i].rotation.z += dt * 9; }); }
     if (now - (this._snd || 0) > 50) { this._snd = now; const b = this.input.press.splice(0); this.cfg.net.send({ ev: 'in', x: this.input.x, y: this.input.y, k: this.input.block ? 1 : 0, b: b.length ? b : undefined }); }
