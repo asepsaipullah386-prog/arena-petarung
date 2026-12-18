@@ -54,31 +54,50 @@ body.watching #ctl{display:none!important}
 
 <!-- ===== menu utama ===== -->
 <style>
-#home .logo{text-align:center;margin:6px 0 4px}
-#home .logo b{display:block;font-size:clamp(40px,11vw,72px);line-height:.95;color:var(--y);text-shadow:0 4px 0 #8a5a00,0 8px 24px #000}
-#home .logo span{letter-spacing:.02em;font-weight:800;color:var(--c)}
-.me{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:10px 0 16px;font-weight:700}
-.me .pill{background:#ffffff14;border:1px solid #ffffff2a;border-radius:99px;padding:4px 12px}
-.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media (min-width:640px){.modes{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.mode{min-height:92px;border-radius:18px;border:0;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(160deg,var(--a),var(--b));box-shadow:0 6px 0 #0006}
-.mode b{font-size:21px;line-height:1.05}.mode span{font-size:13px;opacity:.9;line-height:1.2}
-.load{text-align:center;margin-top:14px}
+#home{background:linear-gradient(180deg,#2a0f3fcc 0%,#7a1f3ab0 38%,#e8642a90 70%,#2a0f1ff0 100%),url(bg/gunung.webp) center/cover}
+#home .wrap{max-width:980px}
+.hm{display:grid;grid-template-columns:1fr;gap:6px;align-items:center}
+@media (orientation:landscape) and (min-width:600px){.hm{grid-template-columns:1fr 1.1fr;gap:18px}}
+#home .logo{text-align:center;margin:4px 0}
+#home .logo b{display:block;font:900 clamp(42px,10vw,78px)/.9 "Baloo 2",system-ui;font-style:italic;letter-spacing:.01em;transform:rotate(-4deg) skewX(-6deg);
+ background:linear-gradient(180deg,#fff6a8 0%,#ffd23a 35%,#ff8a1a 65%,#d8261a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ -webkit-text-stroke:2px #3a0a0a;filter:drop-shadow(0 4px 0 #3a0a0a) drop-shadow(0 0 18px #ff6a1a99)}
+#home .logo span{display:block;margin-top:8px;letter-spacing:.04em;font-weight:800;color:#ffe9b0;text-shadow:0 2px 0 #0008}
+.me{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px;font-weight:700}
+.me .pill{background:#0006;border:1px solid #ffffff3a;border-radius:99px;padding:4px 12px}
+.pm{display:block;width:max-content;margin:0 auto 8px;padding:3px 26px;background:linear-gradient(#c0262d,#7a0f14);color:#ffe9b0;font-weight:900;letter-spacing:.12em;font-size:14px;border:2px solid #ffcf6a;border-radius:4px;transform:skewX(-10deg);box-shadow:0 3px 0 #0008}
+.modes{display:flex;flex-direction:column;gap:7px;max-width:470px;margin:0 auto;width:100%}
+.mode{position:relative;display:flex;align-items:center;gap:12px;height:52px;border:0;padding:0 18px 0 0;border-radius:6px;transform:skewX(-12deg);
+ background:linear-gradient(180deg,color-mix(in srgb,var(--a) 82%,#fff) 0%,var(--a) 45%,var(--b) 100%);box-shadow:0 5px 0 #000a,inset 0 2px 0 #ffffff55;border:2px solid #0008;transition:transform .08s}
+.mode:nth-child(2){margin-left:10px}.mode:nth-child(3){margin-left:20px}.mode:nth-child(4){margin-left:14px}.mode:nth-child(5){margin-left:6px}.mode:nth-child(6){margin-left:-2px}
+.mode:active{transform:skewX(-12deg) translateY(3px);box-shadow:0 2px 0 #000a}
+.mode i{font-style:normal;display:grid;place-items:center;width:52px;height:100%;background:#0003;border-right:2px solid #0004;font-size:22px;transform:skewX(12deg)}
+.mode b{flex:1;text-align:center;font:900 clamp(19px,5vw,25px)/1 "Baloo 2",system-ui;letter-spacing:.04em;color:#fff;text-shadow:0 3px 0 #0009;transform:skewX(12deg);text-transform:uppercase}
+.mode .live{position:absolute;right:-6px;top:-9px;background:#e8202a;color:#fff;font:900 11px/1 system-ui;padding:4px 8px;border-radius:5px;border:2px solid #fff;transform:skewX(12deg) rotate(4deg);box-shadow:0 2px 0 #0008}
+.mode .live:before{content:"● "}
+.mini{display:flex;gap:8px;max-width:470px;margin:10px auto 0}
+.mini .mode{flex:1;height:38px;margin:0!important;padding:0 8px;gap:6px}.mini .mode i{width:auto;background:none;border:0;font-size:16px}.mini .mode b{font-size:15px}
+@media (orientation:landscape) and (max-height:500px){.mode{height:40px}.mode b{font-size:18px}.mode i{width:40px;font-size:18px}.modes{gap:5px}.mini .mode{height:32px}#home .logo b{font-size:clamp(34px,7vw,60px)}}
+.load{text-align:center;margin-top:12px}
 .load i{display:block;height:6px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin:6px auto 0;max-width:280px}.load i u{display:block;height:100%;width:0;background:var(--c)}
 </style>
-<div class="scr" id="home" hidden><div class="wrap">
-  <div class="logo"><b>ARENA<br>BERTANDING</b><span>Adu jurus di gang kampung</span></div>
-  <div class="me"><span class="pill" id="meName">-</span><span class="pill">🪙 <b id="meCoin">0</b></span><span class="pill" id="meRec">0 M · 0 K</span><button class="pill" id="meEdit" style="background:#ffffff14;border:1px solid #ffffff2a">Ganti nama</button></div>
+<div class="scr" id="home" hidden><div class="wrap"><div class="hm">
+  <div><div class="logo"><b>ARENA<br>BERTANDING</b><span>Adu jurus para petarung</span></div>
+  <div class="me"><span class="pill" id="meName">-</span><span class="pill">🪙 <b id="meCoin">0</b></span><span class="pill" id="meRec">0 M · 0 K</span><button class="pill" id="meEdit">Ganti nama</button></div></div>
+  <div><span class="pm">◂ PILIH MODE ▸</span>
   <div class="modes">
-    <button class="mode" data-go="arcade" style="--a:#e63946;--b:#7a1020"><b>Arcade</b><span>Kalahkan 3 lawan berturut-turut</span></button>
-    <button class="mode" data-go="versus" style="--a:#f08a24;--b:#8a3b00"><b>Versus</b><span>Lawan komputer: mudah, sedang, sulit</span></button>
-    <button class="mode" data-go="room" style="--a:#2e7dd7;--b:#123a70"><b>Lawan Teman</b><span>Buat room, kirim kode ke teman</span></button>
-    <button class="mode" data-go="train" style="--a:#2f9e6a;--b:#0f4a2e"><b>Latihan</b><span>Tutorial tombol & boneka latihan</span></button>
-    <button class="mode" data-go="watch" style="--a:#14a3a3;--b:#0a4a4a"><b>Komputer vs Komputer</b><span>Tonton dua komputer bertarung</span></button>
-    <button class="mode" data-go="tourn" style="--a:#9b59d0;--b:#3f1a63"><b>Turnamen</b><span>8 petarung, sistem gugur</span></button>
-    <button class="mode" data-go="rank" style="--a:#d4a017;--b:#6b4f00"><b>Peringkat</b><span>Mingguan & global online</span></button>
-    <button class="mode" data-go="shop" style="--a:#d6336c;--b:#6b0f33"><b>Toko</b><span>Warna aura jurus SUPER</span></button>
-    <button class="mode" data-go="set" style="--a:#5b6b85;--b:#2a3347"><b>Pengaturan</b><span>Musik, suara, grafis</span></button>
+    <button class="mode" data-go="room" style="--a:#8a3ff0;--b:#3a138a"><i>🌐</i><b>Online</b><span class="live">LIVE</span></button>
+    <button class="mode" data-go="arcade" style="--a:#e63946;--b:#7a1020"><i>🏆</i><b>Arcade</b></button>
+    <button class="mode" data-go="versus" style="--a:#2e7dd7;--b:#0f2f70"><i>⚔️</i><b>Versus CPU</b></button>
+    <button class="mode" data-go="tourn" style="--a:#f08a24;--b:#8a3b00"><i>🏟️</i><b>Turnamen</b></button>
+    <button class="mode" data-go="watch" style="--a:#e04aa8;--b:#7a1050"><i>🤖</i><b>CPU vs CPU</b></button>
+    <button class="mode" data-go="train" style="--a:#2fae5a;--b:#0f5a2a"><i>🥋</i><b>Latihan</b></button>
+  </div>
+  <div class="mini">
+    <button class="mode" data-go="rank" style="--a:#18a8b8;--b:#0a5560"><i>🏅</i><b>Peringkat</b></button>
+    <button class="mode" data-go="shop" style="--a:#d4a017;--b:#6b4f00"><i>🛒</i><b>Toko</b></button>
+    <button class="mode" data-go="set" style="--a:#5b6b85;--b:#2a3347"><i>⚙️</i><b>Atur</b></button>
+  </div></div>
   </div>
   <div class="load" id="loadBox"><span class="note" id="loadTx">Memuat petarung...</span><i><u id="loadBar"></u></i></div>
 </div></div>
