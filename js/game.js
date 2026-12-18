@@ -518,7 +518,7 @@ export class Match {
     }
     att.landed = true;
     const back = (this.dirOf(def) * -att.face) > 0 || this.blkOf(def); // def menahan arah menjauhi penyerang
-    let blocked = sp ? (this.blkOf(def) && def.stun <= 0 && !(def.act && !def.act.sp)) : (def.blockHold && back && !def.act && def.stun <= 0 && def.y <= 0);
+    let blocked = sp ? (this.blkOf(def) && (a.super || def.stun <= 0) && !(def.act && !def.act.sp)) : (def.blockHold && back && !def.act && def.stun <= 0 && def.y <= 0);
     if (blocked && !sp && a.h === 'low' && !def.crouch) blocked = false;
     if (blocked && !sp && a.h === 'over' && def.crouch) blocked = false;
     let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp;
@@ -625,6 +625,7 @@ export class Match {
       if (p.act) {
         mx = 0; p.t += dt; const a = p.act; if (!p.f.attackClip(CHARS[p.ci].atk || CHARS[p.ci].style, p.actKey, p.t, a.hit, a.dur)) { const sq = p.seq || a.p; let pose = sq[0]; for (const q of sq) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]); }
         if (a.super) { const L = this.ar.ultiLight; L.color.set(this.cfg.aura?.[k] || '#4df3ff'); L.position.set(p.x + p.face * .4, 1.3, .6); L.intensity = 9 * Math.sin(Math.min(1, p.t / a.dur) * Math.PI); }
+        if (a.super && p.t > .05 && p.t < Math.min(a.dur - .2, 1.4)) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; p.x -= sd * 7.5 * dt; } // super: mundur sampai ujung arena
         if (a.dash && p.t > .08 && p.t < a.hit) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; p.x += (o.x - sd * .75 - p.x) * Math.min(1, dt * 16); if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .04; this.ar.spark(p.x + p.face * .5, 1.35, '#ffcf4a'); } }
         if (a.multi) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; if (p.t < .7) { p.x += (o.x - sd * .85 - p.x) * Math.min(1, dt * 9); p.vx = 0; } p.spin = p.f.cl ? 0 : p.t < .72 ? (p.t / .72) * Math.PI * 4 : 0;
           if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .03; for (let i = 0; i < 2; i++) { const an = Math.random() * 6.28, wx = p.x + Math.cos(an) * .7, wy = p.y + .7 + Math.random() * 1.1; this.ar.spark(wx, wy, i ? '#bff6ff' : '#ffffff'); } }
@@ -641,7 +642,7 @@ export class Match {
         if (a.quake && !p.hitDone && p.t >= a.hit) this.fxQuake(p, o);
         if (!p.hitDone && p.t >= a.hit) { p.hitDone = true;
           if (a.proj) this.shoot(p);
-          else { p.x += p.face * (a.super ? .5 : .1); if (a.dmg > 9 && !a.super) { const gx = p.x + p.face * a.reach * .75, gy = a.crouch ? .5 : 1.35; this.ar.spark(gx, gy, '#ffb347'); this.emit({ ev: 'spark', x: gx, y: gy, c: '#ffb347' }); } this.hurt(p, o, a.super && (p.shadow || p.drg) ? Object.assign({}, a, { reach: 99, far: true }) : a); } }
+          else { if (!a.super) p.x += p.face * .1; if (a.dmg > 9 && !a.super) { const gx = p.x + p.face * a.reach * .75, gy = a.crouch ? .5 : 1.35; this.ar.spark(gx, gy, '#ffb347'); this.emit({ ev: 'spark', x: gx, y: gy, c: '#ffb347' }); } this.hurt(p, o, a.super && (p.shadow || p.drg) ? Object.assign({}, a, { reach: 99, far: true }) : a); } }
         if (p.t >= a.dur) { p.act = null; p.spin = 0; if (p.buf && now - p.buf.t < 350) { const b = p.buf.b; p.buf = null; this.press(p, b); } else p.buf = null; }
       }
       if (this.state === 'fight' && !this.cfg.dummy) p.jm = Math.min(100, (p.jm || 0) + dt * 5);
@@ -725,7 +726,7 @@ export class Match {
     if (B.x != null && t > .8 && t < 1.7 && (B.hc = (B.hc || 0) - dt) <= 0) { B.hc = .14; B.n++; const hx = B.x + (Math.random() - .5) * .8, hy = 1.0 + Math.random() * .9; this.ar.spark(hx, hy, '#9cff7a', B.n % 3 === 0); this.emit({ ev: 'spark', x: hx, y: hy, c: '#9cff7a' }); this.ui.combo(p.k, B.n); snd(140 + (B.n % 4) * 40, .06, 'square', .08); this.shake = Math.max(this.shake || 0, .12); }
     this.placeBigRock(p, dt);
   }
-  holdOnRock(p, o, dt) { const B = p.brk; if (!B || !p.act?.super || B.x == null || p.t >= p.act.hit) return; if (this.blkOf(o) && o.stun <= 0 && !B.held) return; B.held = 1;
+  holdOnRock(p, o, dt) { const B = p.brk; if (!B || !p.act?.super || B.x == null || p.t >= p.act.hit) return; if (this.blkOf(o) && !(o.act && !o.act.sp) && !B.held) return; B.held = 1;
     const top = Math.max(0, B.st[1] + 1.3); o.stun = Math.max(o.stun, .3); o.kb = 0; o.vy = 0; o.act = null; o.x += (B.x - o.x) * Math.min(1, dt * 12); o.y = top; o.f.grounded = false; o.f.pose('hitMid', 20); }
   placeBigRock(p, dt = 0) { const B = p.brk; if (!B) return; const s = B.st; B.g.visible = !!s && s[2] > .02; if (!B.g.visible) return; B.g.position.set(s[0], s[1], -.45); B.g.rotation.y += dt * .4; B.g.scale.setScalar(.58 * (.7 + .3 * s[2])); }
   // ---------- Kyra: bekukan lawan lalu hujan sakura ----------
@@ -734,7 +735,7 @@ export class Match {
     if (!on) { if (F.st && F.st[2]) { this.ar.spark(F.st[0], F.st[1] + 1, '#bff6ff', true); this.emit({ ev: 'spark', x: F.st[0], y: F.st[1] + 1, c: '#bff6ff', big: true }); } F.st = 0; F.on = 0; this.placeFreeze(p); return; }
     if (t < .08) { F.on = 0; F.tried = 0; }
     if (t > .05 && t < .6) { const sd = Math.sign(o.x - p.x) || p.face; p.x = Math.max(-5, Math.min(5, p.x - sd * 4.2 * dt)); p.face = sd; }
-    if (t >= .35 && !F.tried) { F.tried = 1; F.on = !(this.blkOf(o) && o.stun <= 0 && !(o.act && !o.act.sp)); if (F.on) { snd(1200, .25, 'triangle', .08); this.ar.spark(o.x, 1, '#bff6ff', true); } }
+    if (t >= .35 && !F.tried) { F.tried = 1; F.on = !(this.blkOf(o) && !(o.act && !o.act.sp)); if (F.on) { snd(1200, .25, 'triangle', .08); this.ar.spark(o.x, 1, '#bff6ff', true); } }
     if (t > .5 && t < 1.65 && (F.cd = (F.cd || 0) - dt) <= 0) { F.cd = .04; const rx = (Math.random() - .5) * 2.2; this.fxAdd({ kind: 'sakura', k: p.k, m: 'line', x0: o.x + rx, y0: 5 + Math.random(), ox: rx * .2, oy: .3 + Math.random() * 1.4, T: .35 + Math.random() * .15, arc: (Math.random() - .5) * .6, cnt: 1 }); }
     const shatter = t >= p.act.hit; F.st = F.on && !shatter ? [+o.x.toFixed(2), +o.y.toFixed(2), 1] : 0;
     if (shatter && F.on && !F.done) { F.done = 1; } if (t < .1) F.done = 0;
