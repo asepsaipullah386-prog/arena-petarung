@@ -361,6 +361,29 @@ export class Arena {
     U.glows.forEach((g, i) => { const j = Math.round(i / 6 * K * .9); g.position.set(U.px[j], U.py[j] + yc, U.pz[j]); });
     U.head.position.set(U.px[0] + dir * .15, U.py[0] + yc * .8, U.pz[0]);
   }
+  // naga mengikuti jejak kepala (untuk sambaran ke segala arah)
+  trailDragon(d, x, y, t, id) {
+    const U = d.userData; let tr = U.tr;
+    if (!tr || U.sid !== id) { U.sid = id; tr = U.tr = [[x, y]]; U.dir = 1; return this.moveDragon(d, x, y, 1, t); }
+    const L = tr[0]; if (Math.hypot(x - L[0], y - L[1]) > .02) { tr.unshift([x, y]); if (tr.length > 400) tr.pop(); }
+    const h1 = tr[Math.min(3, tr.length - 1)], hx0 = x - h1[0], hy0 = y - h1[1], hl0 = Math.hypot(hx0, hy0) || 1; U.dir = Math.sign(hx0) || U.dir || 1;
+    if (!U.glb) return this.moveDragon(d, x, y, U.dir, t, .12);
+    const S = U.S, K = U.K, pos = U.mesh.geometry.attributes.position, A = pos.array, B = U.base, yc = .15 * S;
+    if (!U.px) { U.px = new Float32Array(K + 1); U.py = new Float32Array(K + 1); U.pz = new Float32Array(K + 1); U.nx = new Float32Array(K + 1); U.ny = new Float32Array(K + 1); }
+    let k = 0, acc = 0; const tx0 = hx0 / hl0, ty0 = hy0 / hl0;
+    for (let j = 0; j <= K; j++) { const sl = j / K * S; while (k < tr.length - 1) { const sg = Math.hypot(tr[k + 1][0] - tr[k][0], tr[k + 1][1] - tr[k][1]); if (acc + sg >= sl) break; acc += sg; k++; }
+      let px, py, tx, ty; if (k < tr.length - 1) { const a = tr[k], b = tr[k + 1], sg = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, r = (sl - acc) / sg; px = a[0] + (b[0] - a[0]) * r; py = a[1] + (b[1] - a[1]) * r; tx = (a[0] - b[0]) / sg; ty = (a[1] - b[1]) / sg; }
+      else { const a = tr[tr.length - 1], ex = sl - acc; px = a[0] - tx0 * ex; py = a[1] - ty0 * ex; tx = tx0; ty = ty0; }
+      const w = Math.sin(t * 7 - sl * 2.2) * .12 * (j / K); let nx = -ty, ny = tx; if (ny < 0 || (Math.abs(ny) < 1e-3 && U.dir < 0)) { nx = -nx; ny = -ny; }
+      U.px[j] = px + nx * w; U.py[j] = py - yc + ny * w; U.pz[j] = Math.cos(t * 5.5 - sl * 1.7) * .25 * (j / K) + .2; U.nx[j] = nx; U.ny[j] = ny; }
+    const fz = U.dir > 0 ? -1 : 1;
+    for (let i = 0; i < A.length / 3; i++) { const f = U.sIdx[i] * K, j = Math.min(K - 1, f | 0), r = f - j, i3 = i * 3;
+      const px = U.px[j] + (U.px[j + 1] - U.px[j]) * r, py = U.py[j] + (U.py[j + 1] - U.py[j]) * r, pz = U.pz[j] + (U.pz[j + 1] - U.pz[j]) * r, oy = B[i3 + 1] * S;
+      A[i3] = px + U.nx[j] * oy; A[i3 + 1] = py + U.ny[j] * oy; A[i3 + 2] = pz + B[i3 + 2] * S * fz; }
+    pos.needsUpdate = true;
+    U.glows.forEach((g, i) => { const j = Math.round(i / 6 * K * .9); g.position.set(U.px[j], U.py[j] + yc, U.pz[j]); });
+    U.head.position.set(U.px[0] + tx0 * .15, U.py[0] + yc * .8, U.pz[0]);
+  }
   // gerakkan naga: kepala di (x,y) menghadap dir, badan mengikuti gelombang
   moveDragon(d, x, y, dir, t, amp = .28) {
     if (d.userData.glb) return this.moveDragonGLB(d, x, y, dir, t, amp);
@@ -838,18 +861,21 @@ export class Match {
       if (t > .1 && t < .98) { const k = Math.min(1, (t - .1) / .4), e = 1 - Math.pow(1 - k, 2);
         const x = t < .78 ? p.x + f * .5 + (ex - p.x - f * .5) * e : ex + f * (t - .78) * 3, y = t < .78 ? 1.2 + e * .35 : 1.55 + (t - .78) * 4;
         st[0] = [x, y, Math.min(.75, (t - .1) * 4) * (t > .8 ? Math.max(0, 1 - (t - .8) * 6) : 1), t > .42 && t < .78 ? 1 : 0]; } }
-    else if (p.act?.super) {
-      const sd = Math.sign(o.x - p.x) || f; D.side = sd;
-      if (t > .1 && t < 2.15) for (let i = 0; i < 2; i++) { const k = Math.min(1, (t - .1) / .5), e = 1 - Math.pow(1 - k, 3);
-        const cx = p.x + (o.x - p.x) * e, cy = 1.05 + o.y * e, Rr = .3 + .65 * e, th = D.tt * 3.2 * sd + i * Math.PI;
-        st[i] = [cx, cy, Math.min(1, (t - .1) * 4) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) * 4) : 1), t > .55 && t < 1.85 ? 1 : 0, Rr, th, 1]; } }
+    else if (p.act?.super) { // dua naga menyambar lawan bergantian dari segala arah
+      const sd = Math.sign(o.x - p.x) || f; D.side = sd; const cx = o.x, cy = o.y + 1.1, PER = .5;
+      for (let i = 0; i < 2; i++) { const u = t - .25 - i * .25; if (u < 0 || t > 2.05) continue; const n = Math.floor(u / PER), q = (u % PER) / PER, id = n * 2 + i;
+        const a = id * 2.4 + (sd > 0 ? 3.3 : 0), R = 3.4; let sx = cx + Math.cos(a) * R, sy = cy + Math.sin(a) * R * .75; sy = Math.max(.35, Math.min(4.2, sy)); const ex = 2 * cx - sx, ey = Math.max(.35, Math.min(4.2, 2 * cy - sy));
+        const e = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2, x = sx + (ex - sx) * e, y = sy + (ey - sy) * e;
+        const op = Math.min(1, q / .15, (1 - q) / .15) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) * 7) : 1);
+        st[i] = [x, y, op, q > .3 && q < .7 ? 1 : 0, 0, 0, 2, id];
+        if (q >= .5 && D.hitId !== id && D.hitId2 !== id) { D.hitId2 = D.hitId; D.hitId = id; this.ar.spark(cx, cy, '#ff7a1a', true); this.emit({ ev: 'spark', x: cx, y: cy, c: '#ff7a1a', big: true }); this.shake = Math.max(this.shake || 0, .18); snd(180 + (id % 4) * 50, .12, 'sawtooth', .08); if (this.cfg.net?.role !== 'guest') { p.rhits = (p.rhits || 0) + 1; this.ui.combo(p.k, p.rhits); } } } }
     D.st = st; this.placeDragon(p, dt);
   }
   placeDragon(p, dt) {
     const D = p.drg; D.tt = (D.tt || 0) + (this.cfg.net?.role === 'guest' ? dt : 0);
     for (let i = 0; i < 2; i++) { const s = D.st[i], d = D.d[i];
-      if (s) { D.op[i] = s[2]; if (s[6]) this.ar.coilDragon(d, s[0], s[1], s[4], s[5], D.side || p.face, D.tt + i); else this.ar.moveDragon(d, s[0], s[1], D.side || p.face, D.tt * (i ? 1.1 : 1) + i); D.last = D.last || [];  D.last[i] = s;
-        if (s[3] && ((D.fx = (D.fx || 0) - dt) <= 0 || i)) { D.fx = .03; const h = d.userData.head.position; const fd = s[6] ? (Math.sign(s[0] - h.x) || 1) : (D.side || p.face); this.ar.fire(h.x + fd * .25, h.y - .05, fd); if (!i) { this.ar.hitLight.color.set('#ff7a1a'); this.ar.hitLight.position.set(h.x + fd, h.y, .8); this.ar.hitLight.intensity = Math.max(this.ar.hitLight.intensity, 4); } } }
+      if (s) { D.op[i] = s[2]; if (s[6] === 2) this.ar.trailDragon(d, s[0], s[1], D.tt + i, s[7]); else if (s[6]) this.ar.coilDragon(d, s[0], s[1], s[4], s[5], D.side || p.face, D.tt + i); else this.ar.moveDragon(d, s[0], s[1], D.side || p.face, D.tt * (i ? 1.1 : 1) + i); D.last = D.last || [];  D.last[i] = s;
+        if (s[3] && ((D.fx = (D.fx || 0) - dt) <= 0 || i)) { D.fx = .03; const h = d.userData.head.position; const fd = s[6] === 2 ? (d.userData.dir || 1) : s[6] ? (Math.sign(s[0] - h.x) || 1) : (D.side || p.face); this.ar.fire(h.x + fd * .25, h.y - .05, fd); if (!i) { this.ar.hitLight.color.set('#ff7a1a'); this.ar.hitLight.position.set(h.x + fd, h.y, .8); this.ar.hitLight.intensity = Math.max(this.ar.hitLight.intensity, 4); } } }
       else D.op[i] = Math.max(0, D.op[i] - dt * 4);
       this.ar.fadeDragon(d, D.op[i]); }
   }
