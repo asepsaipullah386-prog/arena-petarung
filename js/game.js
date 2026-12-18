@@ -25,6 +25,8 @@ const A = {
   cHK: { dur: .75, hit: .3, dmg: 9, reach: 1.45, h: 'low', p: [[0, 'crouch', 16], [.14, 'sweep', 20]], m: 9, crouch: true, down: true },
   jP: { dur: .5, hit: .14, dmg: 7, reach: 1.05, h: 'over', p: [[0, 'jpunch', 24]], m: 6, air: true },
   jK: { dur: .5, hit: .16, dmg: 9, reach: 1.2, h: 'over', p: [[0, 'jkick', 22]], m: 7, air: true },
+  FB: { dur: .62, hit: .2, dmg: 8, reach: 99, h: 'high', p: [[0, 'windR', 22], [.16, 'palm', 30], [.46, 'idle', 10]], m: 6, proj: true },
+  UP: { dur: .78, hit: .14, dmg: 12, reach: 1.1, h: 'high', p: [[0, 'crouch', 34], [.06, 'upper', 32], [.6, 'idle', 8]], m: 8, rise: true, down: true },
   SA: { dur: 1.3, hit: .82, dmg: 28, reach: 1.9, h: 'high', p: [[0, 'ultiCharge', 10], [.74, 'ultiHit', 24]], m: 0, super: true, down: true },
 };
 // gerakan per gaya: tiap tombol punya beberapa variasi yang dipakai bergantian (ancang-ancang -> pukul -> kembali)
@@ -90,16 +92,19 @@ export class Arena {
     for (const x of [-6, 6]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 4.2, 10), M('#555c66', { metalness: .5, roughness: .4 })); p.position.set(x, 2.1, -3.2); p.castShadow = true; S.add(p); const head = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 10), M('#fff6d6', { emissive: '#ffe9a8', emissiveIntensity: 2.5 })); head.position.set(x, 4.2, -2.9); S.add(head); const L = new THREE.PointLight('#ffd590', 18, 10, 1.6); L.position.set(x, 4, -2.7); S.add(L); }
     const crowd = this.crowd = new THREE.Group(); for (let i = 0; i < 26; i++) { const h = 1.4 + Math.random() * .4, c = new THREE.Mesh(new THREE.CapsuleGeometry(.2, h - .5, 4, 8), M(['#2b2f45', '#3b2b45', '#45302b', '#2b4538'][i % 4])); c.position.set(-12 + i * .95 + Math.random() * .3, h / 2 + .18, -3.4 + Math.random() * .3); c.userData.ph = Math.random() * 6; c.userData.h = h; crowd.add(c); } S.add(crowd);
     this.sparkTex = tex((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(.3, '#ffffffcc'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, 128, 128);
-    this.sparks = []; this.ultiLight = new THREE.PointLight('#4df3ff', 0, 6, 2); S.add(this.ultiLight);
+    this.sparks = []; this.ultiLight = new THREE.PointLight('#4df3ff', 0, 6, 2); S.add(this.ultiLight); this.hitLight = new THREE.PointLight('#ffd27a', 0, 5, 2); S.add(this.hitLight);
     this.gfx('tinggi');
   }
   gfx(level) { const lo = level === 'rendah'; this.R.setPixelRatio(lo ? 1 : Math.min(devicePixelRatio, 1.5)); this.R.shadowMap.enabled = !lo; this.moon.castShadow = !lo; this.crowd.visible = true; this._w = 0; }
-  spark(x, y, col = '#ffe066', big = false) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); m.position.set(x, y, .4); m.scale.setScalar(.2); this.S.add(m); this.sparks.push({ m, t: 0, big }); }
+  spark(x, y, col = '#ffe066', big = false) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); m.position.set(x, y, .4); m.scale.setScalar(.2); this.S.add(m); this.sparks.push({ m, t: 0, big }); if (big) { this.hitLight.color.set(col); this.hitLight.position.set(x, y, .8); this.hitLight.intensity = 7; } }
+  // bola energi: inti bercahaya + pendar
+  ball(col) { const g = new THREE.Group(); const core = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })); const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); glow.scale.setScalar(1.1); const L = new THREE.PointLight(col, 4, 4, 2); g.add(core, glow, L); g.userData.glow = glow; this.S.add(g); return g; }
   frame(dt, now, hype) {
     const c = this.R.domElement, w = c.clientWidth, h = c.clientHeight;
     if (w !== this._w || h !== this._h) { this._w = w; this._h = h; this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     this.crowd.children.forEach(o => o.position.y = o.userData.h / 2 + .18 + Math.max(0, Math.sin(now / 180 + o.userData.ph)) * (hype ? .12 : .03));
     for (let i = this.sparks.length - 1; i >= 0; i--) { const s = this.sparks[i], life = s.big ? .5 : .28; s.t += dt; s.m.scale.setScalar((s.big ? 1.6 : .7) * Math.min(1, s.t * 8)); s.m.material.opacity = 1 - s.t / life; if (s.t > life) { this.S.remove(s.m); this.sparks.splice(i, 1); } }
+    this.hitLight.intensity *= Math.pow(.002, dt);
     this.R.render(this.S, this.cam);
   }
 }
@@ -127,8 +132,9 @@ export class Match {
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     this.beginRound(); return this;
   }
-  dispose() { for (const p of this.P) this.ar.S.remove(p.f.root); this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
+  dispose() { this.clearBalls(); for (const p of this.P) this.ar.S.remove(p.f.root); this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
   beginRound() {
+    this.clearBalls();
     for (const p of this.P) { p.x = p.k ? 1.6 : -1.6; p.y = 0; p.vy = 0; p.hp = 200; p.act = null; p.stun = 0; p.ko = false; p.down = 0; p.combo = 0; p.dash = 0; p.kb = 0; p.seq = null; p.f.body.rotation.x = 0; p.f.grounded = true; p.f.pose('idle', 30); }
     this.timer = this.cfg.dummy ? Infinity : this.cfg.timer; this.state = 'intro';
     if (this.cfg.dummy) { this.state = 'fight'; this.ui.say(''); return; }
@@ -144,16 +150,20 @@ export class Match {
     }
     let key = btn;
     if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; }
+    else if (btn === 'FB' || btn === 'UP') { if (p.y > 0) return; if (btn === 'FB' && p.fb) return; }
     else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
     const mv = MOVES[CHARS[p.ci].style]?.[key]; p.vi = (p.vi || 0) + 1; p.seq = mv ? mv[p.vi % mv.length] : a.p;
     p.act = a; p.actKey = key; p.t = 0; p.hitDone = false; p.landed = false;
+    if (a.rise) { p.vy = 7; p.y = .001; p.vx = p.face * 1.3; p.f.grounded = false; snd(240, .25, 'sawtooth', .08); }
     if (a.super) { snd(180, .7, 'sawtooth', .12); this.say(CHARS[p.ci].ulti.toUpperCase() + '!', .9); }
     else snd(700 - a.dmg * 25, .05, 'triangle', .05);
   }
-  hurt(att, def, a) {
-    const dx = def.x - att.x; if (Math.abs(dx) > a.reach || def.ko || def.down > 0 || Math.sign(dx) !== att.face) return;
+  hurt(att, def, a, proj) {
+    const dx = def.x - att.x; if (def.ko || def.down > 0) return false;
+    if (!proj && (Math.abs(dx) > a.reach || Math.sign(dx) !== att.face)) return false;
+    if (def.act?.rise && def.t < .3) return false; // pukulan naik kebal di awal
     if (a.air && Math.abs(att.y - def.y) > 1.2) return;
     if (!a.air && def.y > .8 && a.h === 'low') return;
     att.landed = true;
@@ -165,9 +175,11 @@ export class Match {
     const col = this.cfg.aura?.[att.k] || '#ffe066';
     if (blocked) { dmg *= .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); }
     else {
+      const ctr = def.act ? (def.hitDone ? 'PUNISH COUNTER' : 'COUNTER HIT') : null;
+      if (ctr) { dmg *= def.hitDone ? 1.3 : 1.2; this.ui.banner(att.k, ctr); this.emit({ ev: 'ctr', k: att.k, t: ctr }); snd(990, .12, 'square', .07); }
       att.combo = (att.lastHit && performance.now() - att.lastHit < 900) ? att.combo + 1 : 1; att.lastHit = performance.now(); att.stats.hits++; att.stats.maxCombo = Math.max(att.stats.maxCombo, att.combo);
       if (att.combo > 1) { dmg *= Math.max(.5, 1 - (att.combo - 1) * .1); this.ui.combo(att.k, att.combo); this.emit({ ev: 'combo', k: att.k, n: att.combo }); }
-      def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; def.kb = att.face * (a.super ? 6 : a.dmg > 9 ? 3.2 : 1.8); this.hitstop = a.dmg > 9 ? .09 : .05;
+      def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; if (ctr) def.stun += .15; def.kb = att.face * (a.super ? 6 : a.dmg > 9 ? 3.2 : 1.8); this.hitstop = a.dmg > 9 ? .09 : .05;
       if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = 1.1; def.vy = a.super ? 4 : 2.2; def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
       else def.f.pose(def.crouch ? 'crouchBlock' : a.h === 'low' ? 'hitLow' : a.h === 'mid' ? 'hitMid' : (att.combo % 2 ? 'hit' : 'hitMid'), 30);
       this.shake = a.super ? .5 : a.dmg > 9 ? .22 : .12;
@@ -176,9 +188,9 @@ export class Match {
       this.ar.spark(def.x - att.face * .3, y, a.super ? (this.cfg.aura?.[att.k] || '#4df3ff') : '#ffe066', a.super || a.dmg > 9); this.emit({ ev: 'spark', x: def.x - att.face * .3, y, c: a.super ? col : '#ffe066', big: a.super || a.dmg > 9 });
       def.ul = Math.min(100, def.ul + 4); att.ul = Math.min(100, att.ul + a.m);
     }
-    if (this.cfg.dummy) { def.hp = Math.max(1, def.hp - dmg); this.cfg.onEvent?.({ type: 'hit', key: att.actKey, blocked, combo: att.combo, by: att.k }); return; }
+    if (this.cfg.dummy) { def.hp = Math.max(1, def.hp - dmg); this.cfg.onEvent?.({ type: 'hit', key: proj ? 'FB' : att.actKey, blocked, combo: att.combo, by: att.k }); return; }
     def.hp = Math.max(0, def.hp - dmg);
-    this.cfg.onEvent?.({ type: 'hit', key: att.actKey, blocked, combo: att.combo, by: att.k });
+    this.cfg.onEvent?.({ type: 'hit', key: proj ? 'FB' : att.actKey, blocked, combo: att.combo, by: att.k });
     if (def.hp <= 0) this.ko(def, att);
   }
   dirOf(p) { const inp = p.k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); return inp?.x || 0; }
@@ -210,6 +222,10 @@ export class Match {
     if (this.state === 'fight' && p.y <= 0 && !(p.dash > 0) && Math.random() < dt * (dist > 2.4 ? 1.2 : .35)) { p.dash = .22; p.dashDir = dist > 2.4 || Math.random() < .5 ? toward : -toward; inp.x = 0; return; }
     p.ai.sway = (p.ai.sway || 0) - dt; if (p.ai.sway <= 0) { p.ai.sway = .25 + Math.random() * .5; p.ai.sd = Math.random() < .35 ? -1 : Math.random() < .5 ? 1 : 0; }
     if (dist > 1.4) inp.x = toward; else if (dist < .65) inp.x = -toward * .7; else inp.x = toward * p.ai.sd * .8;
+    p.ai.sp = (p.ai.sp ?? 1.5) - dt;
+    if (p.ai.sp <= 0 && this.state === 'fight' && p.y <= 0) { p.ai.sp = .8 + Math.random() * 1.6;
+      if (dist > 2.3 && !p.fb && Math.random() < d.aggr) { inp.x = 0; return this.press(p, 'FB'); }
+      if (dist < 1.4 && (o.y > .3 || o.act) && Math.random() < d.aggr * .7) return this.press(p, 'UP'); }
     if (p.ai.next <= 0 && dist < 1.55) {
       p.ai.next = d.think[0] + Math.random() * (d.think[1] - d.think[0]);
       if (Math.random() > d.aggr) return;
@@ -251,7 +267,10 @@ export class Match {
       if (p.act) {
         mx = 0; p.t += dt; const a = p.act; const sq = p.seq || a.p; let pose = sq[0]; for (const q of sq) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]);
         if (a.super) { const L = this.ar.ultiLight; L.color.set(this.cfg.aura?.[k] || '#4df3ff'); L.position.set(p.x + p.face * .4, 1.3, .6); L.intensity = 9 * Math.sin(Math.min(1, p.t / a.dur) * Math.PI); }
-        if (!p.hitDone && p.t >= a.hit) { p.hitDone = true; p.x += p.face * (a.super ? .5 : .1); this.hurt(p, o, a); }
+        if (a.rise && p.t < .5 && (p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .035; const fx = p.x + p.face * .35, fy = p.y + 1.9; this.ar.spark(fx, fy, '#ff8a1a'); this.emit({ ev: 'spark', x: fx, y: fy, c: '#ff8a1a' }); }
+        if (!p.hitDone && p.t >= a.hit) { p.hitDone = true;
+          if (a.proj) this.shoot(p);
+          else { p.x += p.face * (a.super ? .5 : .1); if (a.dmg > 9 && !a.super) { const gx = p.x + p.face * a.reach * .75, gy = a.crouch ? .5 : 1.35; this.ar.spark(gx, gy, '#ffb347'); this.emit({ ev: 'spark', x: gx, y: gy, c: '#ffb347' }); } this.hurt(p, o, a); } }
         if (p.t >= a.dur) p.act = null;
       }
       // lompat (joystick ke atas)
@@ -261,7 +280,7 @@ export class Match {
       if (onGround && !p.crouch && p.down <= 0) p.x += mx * spd * dt; else if (!onGround) p.x += p.vx * dt;
       const gap = .55; if (Math.abs(o.x - p.x) < gap && !o.ko && !p.ko && p.y < 1 && o.y < 1) { const c = (p.x + o.x) / 2, s = Math.sign(p.x - o.x) || (k ? 1 : -1); p.x = c + s * gap / 2; }
       p.x = Math.max(-6.5, Math.min(6.5, p.x));
-      if (p.y > 0 || p.vy > 0) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.vx = 0; if (p.act?.air) p.act = null; } }
+      if (p.y > 0 || p.vy > 0) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.f.grounded = true; if (p.act?.air) p.act = null; } }
       if (!p.act && p.stun <= 0 && p.down <= 0 && !p.ko && this.state !== 'over' && !(this.state === 'roundEnd')) {
         if (p.y > 0) p.f.pose('jump', 14);
         else if (p.crouch) p.f.pose(p.blockHold ? 'crouchBlock' : 'crouch', 18);
@@ -273,11 +292,29 @@ export class Match {
       p.f.layer(calm && !mx ? (st === 'box' ? 1.3 : .7) : 0, calm && mx ? 1 : 0, p.walk);
       this.place(p, dt, now);
     }
+    this.stepBalls(dt);
     this.camera(dt);
     this.ui.hud(P, this.timer, this.round);
     if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
-    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0]) }); }
+    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]) }); }
   }
+  // ---------- bola energi ----------
+  shoot(p) {
+    const col = this.cfg.aura?.[p.k] || (p.k ? '#ff9f43' : '#4df3ff');
+    const f = { k: p.k, x: p.x + p.face * .7, y: 1.3, v: p.face * 6.2, m: this.ar.ball(col), col, t: 0 };
+    this.fbs = this.fbs || []; this.fbs.push(f); p.fb = f; snd(420, .2, 'sawtooth', .07);
+  }
+  killBall(f, boom) { this.ar.S.remove(f.m); this.fbs.splice(this.fbs.indexOf(f), 1); const o = this.P[f.k]; if (o && o.fb === f) o.fb = null; if (boom) { this.ar.spark(f.x, f.y, f.col, true); this.emit({ ev: 'spark', x: f.x, y: f.y, c: f.col, big: true }); } }
+  stepBalls(dt) {
+    const L = this.fbs || []; for (let i = L.length - 1; i >= 0; i--) { const f = L[i]; if (!L.includes(f)) continue;
+      f.t += dt; f.x += f.v * dt; f.m.position.set(f.x, f.y, 0); f.m.rotation.z += dt * 9; f.m.userData.glow.scale.setScalar(1 + Math.sin(f.t * 30) * .15);
+      const e = L.find(g => g !== f && g.k !== f.k && Math.abs(g.x - f.x) < .4); if (e) { this.killBall(e, true); this.killBall(f, true); continue; }
+      const d = this.P[1 - f.k], a = this.P[f.k];
+      if (d && Math.abs(d.x - f.x) < .45 && d.y < 1.7 && !d.ko && d.down <= 0) { if (this.hurt(a, d, A.FB, true) !== false) { this.killBall(f, true); continue; } }
+      if (Math.abs(f.x) > 8 || this.state !== 'fight') this.killBall(f, false);
+    }
+  }
+  clearBalls() { for (const f of [...(this.fbs || [])]) this.killBall(f, false); }
   place(p, dt, now) {
     p.f.root.position.set(p.x, Math.max(0, p.y), 0); p.f.root.rotation.y = p.face > 0 ? Math.PI / 2 - .45 : -Math.PI / 2 + .45;
     const lying = p.ko || (p.down > .35);
@@ -299,12 +336,14 @@ export class Match {
     else if (m.ev === 'say') this.ui.say(m.t);
     else if (m.ev === 'spark') this.ar.spark(m.x, m.y, m.c, m.big);
     else if (m.ev === 'combo') this.ui.combo(m.k, m.n);
+    else if (m.ev === 'ctr') this.ui.banner(m.k, m.t);
     else if (m.ev === 'wins') this.ui.wins(m.a, m.b);
     else if (m.ev === 'end') this.cfg.onEnd?.(m.res);
   }
   stepGuest(dt, now) {
     const s = this.snap; const P = this.P;
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; this.place(p, dt, now); }
+    if (s) { this.gb = this.gb || []; const B = s.b || []; while (this.gb.length > B.length) this.ar.S.remove(this.gb.pop()); while (this.gb.length < B.length) this.gb.push(this.ar.ball(B[this.gb.length][2] ? '#ff9f43' : '#4df3ff')); B.forEach((q, i) => { this.gb[i].position.set(q[0], q[1], 0); this.gb[i].rotation.z += dt * 9; }); }
     if (now - (this._snd || 0) > 50) { this._snd = now; const b = this.input.press.splice(0); this.cfg.net.send({ ev: 'in', x: this.input.x, y: this.input.y, b: b.length ? b : undefined }); }
     this.camera(dt); this.ui.hud(P, s ? s.t : 60, s ? s.r : 1);
   }
