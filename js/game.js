@@ -213,11 +213,17 @@ export class Arena {
     const c = new THREE.Color(col), g = new THREE.Group(), geom = geo.clone(); geom.deleteAttribute('tangent');
     const base = geo.attributes.position.array, N = base.length / 3, sIdx = new Float32Array(N);
     for (let i = 0; i < N; i++) sIdx[i] = base[i * 3] + .5; // 0 = kepala, 1 = ekor
-    const mat = new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(.95), emissive: c, emissiveIntensity: .5, roughness: .3, metalness: .55, normalMap: nm || null, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    // warna per bagian: perut krem terang, punggung warna utama, sirip & surai lebih gelap/merah
+    const cols = new Float32Array(N * 3), belly = new THREE.Color('#fff1b8'), back = c.clone(), spine = c.clone().lerp(new THREE.Color('#b3120a'), .55), tmp = new THREE.Color();
+    for (let i = 0; i < N; i++) { const y = base[i * 3 + 1], z = Math.abs(base[i * 3 + 2]); let k;
+      if (y < .12 && z < .07) tmp.copy(belly).lerp(back, Math.max(0, (y - .04) / .08)); else if (y > .21) tmp.copy(back).lerp(spine, Math.min(1, (y - .21) / .08)); else tmp.copy(back);
+      cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b; }
+    geom.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, emissive: c, emissiveIntensity: .32, roughness: .3, metalness: .5, normalMap: nm || null, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geom, mat); mesh.frustumCulled = false; g.add(mesh);
     const glowM = new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col, opacity: .35 });
     const glows = []; for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(glowM); sp.scale.setScalar(1.3 - i * .1); g.add(sp); glows.push(sp); }
-    mat.userData.base = .78; glowM.userData.base = .35;
+    mat.userData.base = .9; glowM.userData.base = .35;
     const head = new THREE.Object3D(); g.add(head);
     g.userData = { glb: true, base, sIdx, mesh, glows, head, mats: [mat, glowM], S: 3.2, K: 64 }; g.visible = false; this.S.add(g); return g;
   }
