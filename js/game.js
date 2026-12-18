@@ -4,8 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Fighter } from './fighter.js';
 
 export const CHARS = [
-  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.2, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Badai' },
-  { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 2.7, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar' },
+  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.2, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Badai', style: 'box' },
+  { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 2.7, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf' },
 ];
 
 // ---------- serangan (LP MP HP LK MK HK + versi jongkok & lompat) ----------
@@ -26,6 +26,27 @@ const A = {
   jP: { dur: .5, hit: .14, dmg: 7, reach: 1.05, h: 'over', p: [[0, 'jpunch', 24]], m: 6, air: true },
   jK: { dur: .5, hit: .16, dmg: 9, reach: 1.2, h: 'over', p: [[0, 'jkick', 22]], m: 7, air: true },
   SA: { dur: 1.3, hit: .82, dmg: 28, reach: 1.9, h: 'high', p: [[0, 'ultiCharge', 10], [.74, 'ultiHit', 24]], m: 0, super: true, down: true },
+};
+// gerakan per gaya: tiap tombol punya beberapa variasi yang dipakai bergantian (ancang-ancang -> pukul -> kembali)
+const MOVES = {
+  box: {
+    LP: [[[0, 'jab', 30], [.16, 'idle', 16]], [[0, 'windL', 30], [.05, 'jab', 30], [.17, 'idle', 16]]],
+    MP: [[[0, 'windR', 22], [.1, 'cross', 26], [.28, 'idle', 12]], [[0, 'windR', 22], [.1, 'hook', 24], [.28, 'idle', 12]]],
+    HP: [[[0, 'crouch', 18], [.16, 'upper', 24], [.45, 'idle', 10]], [[0, 'windR', 18], [.16, 'body', 22], [.2, 'hook', 20], [.45, 'idle', 10]]],
+    LK: [[[0, 'lkick', 28], [.2, 'idle', 14]], [[0, 'lowkickL', 28], [.2, 'idle', 14]]],
+    MK: [[[0, 'kickPrep', 20], [.12, 'mkick', 24], [.36, 'idle', 12]]],
+    HK: [[[0, 'kickPrep', 16], [.2, 'hkick', 22], [.5, 'idle', 10]], [[0, 'windL', 16], [.18, 'sidekick', 22], [.5, 'idle', 10]]],
+    jK: [[[0, 'flykick', 22]]],
+  },
+  kf: {
+    LP: [[[0, 'jab', 30], [.16, 'idle', 16]], [[0, 'windR', 30], [.05, 'palm', 30], [.18, 'idle', 16]]],
+    MP: [[[0, 'windL', 22], [.1, 'palm', 26], [.28, 'idle', 12]], [[0, 'windR', 22], [.1, 'elbow', 26], [.28, 'idle', 12]]],
+    HP: [[[0, 'windR', 18], [.14, 'elbow', 24], [.22, 'upper', 22], [.45, 'idle', 10]], [[0, 'crouch', 18], [.14, 'palm', 24], [.45, 'idle', 10]]],
+    LK: [[[0, 'lowkickL', 28], [.2, 'idle', 14]], [[0, 'lkick', 28], [.2, 'idle', 14]]],
+    MK: [[[0, 'kickPrep', 20], [.12, 'sidekick', 24], [.36, 'idle', 12]]],
+    HK: [[[0, 'kickPrep', 16], [.2, 'hkick', 22], [.5, 'idle', 10]], [[0, 'windL', 16], [.18, 'sidekick', 22], [.5, 'idle', 10]]],
+    jK: [[[0, 'flykick', 22]]],
+  },
 };
 export const DIFF = {
   mudah: { think: [.9, 1.6], block: .15, react: .45, aggr: .45, mult: 1 },
@@ -100,7 +121,7 @@ export class Match {
   async start() {
     const c = this.cfg, [ga, gb] = await Promise.all([loadFresh(c.p1), loadFresh(c.p2)]);
     this.P = [ga, gb].map((g, k) => {
-      const f = new Fighter(g); this.ar.S.add(f.root);
+      const f = new Fighter(g); f.style = CHARS[k ? c.p2 : c.p1].style; this.ar.S.add(f.root);
       return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 100, ul: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
     });
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
@@ -108,7 +129,7 @@ export class Match {
   }
   dispose() { for (const p of this.P) this.ar.S.remove(p.f.root); this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
   beginRound() {
-    for (const p of this.P) { p.x = p.k ? 1.6 : -1.6; p.y = 0; p.vy = 0; p.hp = 100; p.act = null; p.stun = 0; p.ko = false; p.down = 0; p.combo = 0; p.f.body.rotation.x = 0; p.f.grounded = true; p.f.pose('idle', 30); }
+    for (const p of this.P) { p.x = p.k ? 1.6 : -1.6; p.y = 0; p.vy = 0; p.hp = 100; p.act = null; p.stun = 0; p.ko = false; p.down = 0; p.combo = 0; p.dash = 0; p.kb = 0; p.seq = null; p.f.body.rotation.x = 0; p.f.grounded = true; p.f.pose('idle', 30); }
     this.timer = this.cfg.dummy ? Infinity : this.cfg.timer; this.state = 'intro';
     if (this.cfg.dummy) { this.state = 'fight'; this.ui.say(''); return; }
     this.say(this.round === 3 ? 'RONDE TERAKHIR' : 'RONDE ' + this.round, 1.1, () => this.say('MULAI!', .7, () => this.state = 'fight'));
@@ -126,6 +147,7 @@ export class Match {
     else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
+    const mv = MOVES[CHARS[p.ci].style]?.[key]; p.vi = (p.vi || 0) + 1; p.seq = mv ? mv[p.vi % mv.length] : a.p;
     p.act = a; p.actKey = key; p.t = 0; p.hitDone = false; p.landed = false;
     if (a.super) { snd(180, .7, 'sawtooth', .12); this.say(CHARS[p.ci].ulti.toUpperCase() + '!', .9); }
     else snd(700 - a.dmg * 25, .05, 'triangle', .05);
@@ -145,9 +167,9 @@ export class Match {
     else {
       att.combo = (att.lastHit && performance.now() - att.lastHit < 900) ? att.combo + 1 : 1; att.lastHit = performance.now(); att.stats.hits++; att.stats.maxCombo = Math.max(att.stats.maxCombo, att.combo);
       if (att.combo > 1) { dmg *= Math.max(.5, 1 - (att.combo - 1) * .1); this.ui.combo(att.k, att.combo); this.emit({ ev: 'combo', k: att.k, n: att.combo }); }
-      def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; def.x += att.face * (a.super ? 1.1 : .22);
+      def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; def.kb = att.face * (a.super ? 6 : a.dmg > 9 ? 3.2 : 1.8); this.hitstop = a.dmg > 9 ? .09 : .05;
       if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = 1.1; def.vy = a.super ? 4 : 2.2; def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
-      else def.f.pose(def.crouch ? 'crouchBlock' : 'hit', 26);
+      else def.f.pose(def.crouch ? 'crouchBlock' : a.h === 'low' ? 'hitLow' : a.h === 'mid' ? 'hitMid' : (att.combo % 2 ? 'hit' : 'hitMid'), 30);
       this.shake = a.super ? .5 : a.dmg > 9 ? .22 : .12;
       snd(a.h === 'low' ? 140 : 200 + a.dmg * 6, .12, 'square', .2);
       const y = a.h === 'low' ? .35 : a.h === 'mid' ? .95 : 1.35;
@@ -165,7 +187,7 @@ export class Match {
     win.wins++; this.ui.wins(this.P[0].wins, this.P[1].wins); this.emit({ ev: 'wins', a: this.P[0].wins, b: this.P[1].wins });
     const perfect = win.hp >= 100;
     setTimeout(() => {
-      win.f.pose('win', 8);
+      win.f.pose(Math.random() < .5 ? 'win' : 'win2', 8);
       this.say(perfect ? 'SEMPURNA!' : 'K.O.!', 1.4, () => {
         if (win.wins >= this.cfg.rounds) { this.state = 'over'; this.say(win.name + ' MENANG!', 2, () => this.finish(win)); }
         else { this.round++; this.beginRound(); }
@@ -185,7 +207,9 @@ export class Match {
     if (o.act && dist < 1.7 && !p.act) { if (p.ai.blk === undefined) p.ai.blk = Math.random() < d.block; if (p.ai.blk) { inp.x = -toward; inp.y = o.act.h === 'low' ? -1 : 0; return; } } else p.ai.blk = undefined;
     inp.y = 0;
     if (p.act || p.stun > 0) { inp.x = 0; return; }
-    if (dist > 1.15) inp.x = toward; else if (dist < .65) inp.x = -toward * .7; else inp.x = Math.random() < .02 ? -toward : 0;
+    if (this.state === 'fight' && p.y <= 0 && !(p.dash > 0) && Math.random() < dt * (dist > 2.4 ? 1.2 : .35)) { p.dash = .22; p.dashDir = dist > 2.4 || Math.random() < .5 ? toward : -toward; inp.x = 0; return; }
+    p.ai.sway = (p.ai.sway || 0) - dt; if (p.ai.sway <= 0) { p.ai.sway = .25 + Math.random() * .5; p.ai.sd = Math.random() < .35 ? -1 : Math.random() < .5 ? 1 : 0; }
+    if (dist > 1.4) inp.x = toward; else if (dist < .65) inp.x = -toward * .7; else inp.x = toward * p.ai.sd * .8;
     if (p.ai.next <= 0 && dist < 1.55) {
       p.ai.next = d.think[0] + Math.random() * (d.think[1] - d.think[0]);
       if (Math.random() > d.aggr) return;
@@ -204,6 +228,7 @@ export class Match {
     const P = this.P; if (P.length < 2) return;
     const guest = this.cfg.net?.role === 'guest';
     if (guest) return this.stepGuest(dt, now);
+    if (this.hitstop > 0) { this.hitstop -= dt; dt *= .15; }
     if (this.state === 'fight') { this.timer -= dt; if (this.timer <= 0) { this.timer = 0; this.timeUp(); } }
     for (let k = 0; k < 2; k++) {
       const p = P[k], o = P[1 - k];
@@ -213,12 +238,18 @@ export class Match {
       const live = this.state === 'fight' && !p.ko;
       let mx = live ? inp.x : 0, my = live ? inp.y : 0;
       if (!p.ko && p.down <= 0) p.face = Math.sign(o.x - p.x) || p.face;
+      // dash: ketuk arah dua kali cepat
+      const dirNow = Math.abs(mx) > .5 ? Math.sign(mx) : 0;
+      if (live && dirNow && !p.lastDir && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { if (p.tapDir === dirNow && now - p.tapT < 260) { p.dash = .22; p.dashDir = dirNow; p.tapDir = 0; snd(260, .05, 'triangle', .05); } else { p.tapDir = dirNow; p.tapT = now; } }
+      p.lastDir = dirNow;
+      if (p.kb) { p.x += p.kb * dt; p.kb *= Math.pow(.002, dt); if (Math.abs(p.kb) < .05) p.kb = 0; }
+      if (p.dash > 0) { p.dash -= dt; const fw = p.dashDir * p.face > 0; p.x += p.dashDir * (fw ? 8 : 6.5) * dt * Math.min(1, p.dash * 8); mx = 0; const g2 = .55; if (Math.abs(o.x - p.x) < g2) p.x = o.x - Math.sign(o.x - p.x || -p.face) * g2; p.x = Math.max(-6.5, Math.min(6.5, p.x)); p.f.layer(0, 0, 0); p.f.pose(fw ? 'body' : 'block', 26); this.place(p, dt, now); continue; }
       p.blockHold = live && mx * p.face < 0;
       p.crouch = live && my < -.5 && p.y <= 0 && p.down <= 0;
       if (p.stun > 0) { p.stun -= dt; mx = 0; }
       if (p.down > 0 && !p.ko) { p.down -= dt; mx = 0; if (p.down <= .35 && p.y <= 0) { p.f.grounded = true; p.f.pose('crouch', 10); } }
       if (p.act) {
-        mx = 0; p.t += dt; const a = p.act; let pose = a.p[0]; for (const q of a.p) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]);
+        mx = 0; p.t += dt; const a = p.act; const sq = p.seq || a.p; let pose = sq[0]; for (const q of sq) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]);
         if (a.super) { const L = this.ar.ultiLight; L.color.set(this.cfg.aura?.[k] || '#4df3ff'); L.position.set(p.x + p.face * .4, 1.3, .6); L.intensity = 9 * Math.sin(Math.min(1, p.t / a.dur) * Math.PI); }
         if (!p.hitDone && p.t >= a.hit) { p.hitDone = true; p.x += p.face * (a.super ? .5 : .1); this.hurt(p, o, a); }
         if (p.t >= a.dur) p.act = null;
@@ -235,9 +266,11 @@ export class Match {
         if (p.y > 0) p.f.pose('jump', 14);
         else if (p.crouch) p.f.pose(p.blockHold ? 'crouchBlock' : 'crouch', 18);
         else if (p.blockHold && Math.abs(o.x - p.x) < 2.2 && o.act) p.f.pose('block', 22);
-        else if (mx) { p.walk += dt * spd * 2.6; p.f.pose(Math.sin(p.walk) > 0 ? 'walkA' : 'walkB', 10); }
+        else if (mx) { p.walk += dt * spd * 3.2; p.f.pose('idle', 10); }
         else p.f.pose('idle', 8);
       }
+      const st = CHARS[p.ci].style, calm = !p.act && p.stun <= 0 && p.down <= 0 && !p.ko && p.y <= 0 && !p.crouch && !p.blockHold;
+      p.f.layer(calm && !mx ? (st === 'box' ? 1.3 : .7) : 0, calm && mx ? 1 : 0, p.walk);
       this.place(p, dt, now);
     }
     this.camera(dt);
@@ -271,7 +304,7 @@ export class Match {
   }
   stepGuest(dt, now) {
     const s = this.snap; const P = this.P;
-    if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; this.place(p, dt, now); }
+    if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; this.place(p, dt, now); }
     if (now - (this._snd || 0) > 50) { this._snd = now; const b = this.input.press.splice(0); this.cfg.net.send({ ev: 'in', x: this.input.x, y: this.input.y, b: b.length ? b : undefined }); }
     this.camera(dt); this.ui.hud(P, s ? s.t : 60, s ? s.r : 1);
   }
