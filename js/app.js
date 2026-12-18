@@ -16,7 +16,9 @@ audio.music = !!me.set.music; audio.sfx = !!me.set.sfx;
 // ---------- arena 3D ----------
 const arena = new Arena($('c')); arena.gfx(me.set.gfx);
 let match = null, last = performance.now();
-function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (match && !paused) match.step(dt, now); arena.frame(dt, now, match && match.state === 'fight'); }
+let fpsT = 0, fpsN = 0, autoOK = true;
+function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
+  if (match && match.state === 'fight' && !paused && autoOK && raw < .5) { fpsT += raw; fpsN++; if (fpsT > 2.5) { if (fpsN / fpsT < 42) autoOK = arena.autoDown(); fpsT = 0; fpsN = 0; } } if (match && !paused) match.step(dt, now); arena.frame(dt, now, match && match.state === 'fight'); }
 requestAnimationFrame(loop);
 let ready = false;
 preload(p => $('loadBar').style.width = Math.round(p * 100) + '%').then(() => { ready = true; $('loadTx').textContent = 'Siap bertarung!'; setTimeout(() => $('loadBox').hidden = true, 900); }).catch(() => $('loadTx').textContent = 'Gagal memuat petarung. Periksa internet lalu muat ulang.');
@@ -134,6 +136,7 @@ async function fight(o) {
   if (intro) { cfg.hold = true; showVS(cfg); }
   match = new Match(arena, ui, cfg); match.input = input;
   await Promise.all([match.start(), intro ? new Promise(r => setTimeout(r, 3000)) : 0]);
+  match?.warm();
   if (intro && match) { ui.say(''); $('vs').classList.add('out'); setTimeout(() => { $('vs').hidden = true; $('vs').classList.remove('out'); }, 450); match.cinema(); }
   if (o.dummy) startTut();
 }

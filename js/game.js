@@ -4,8 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Fighter } from './fighter.js';
 
 export const CHARS = [
-  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.2, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
-  { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 2.7, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf' },
+  { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
+  { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 3.1, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf' },
 ];
 
 export const ARENAS = [{ id: 'gang', name: 'Gang Warung' }, { id: 'pantai', name: 'Pantai Senja' }, { id: 'atap', name: 'Atap Kota' }, { id: 'pasar', name: 'Pasar Pagi' }, { id: 'dojo', name: 'Dojo Kayu' }];
@@ -160,10 +160,12 @@ export class Arena {
       lamp(-3, 3, -2.8, '#ffb070', 10); lamp(3, 3, -2.8, '#ffb070', 10);
     }
   }
+  // turunkan kualitas otomatis bila laptop/HP berat: 1) resolusi, 2) bayangan
+  autoDown() { this.lvl = (this.lvl || 0) + 1; if (this.lvl === 1) this.R.setPixelRatio(1); else if (this.lvl === 2) { this.R.shadowMap.enabled = false; this.moon.castShadow = false; this.S.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } else if (this.lvl === 3) this.R.setPixelRatio(.8); this._w = 0; return this.lvl <= 3; }
   gfx(level) { const lo = level === 'rendah'; this.R.setPixelRatio(lo ? 1 : Math.min(devicePixelRatio, 1.5)); this.R.shadowMap.enabled = !lo; this.moon.castShadow = !lo; this.crowd.visible = true; this._w = 0; }
   spark(x, y, col = '#ffe066', big = false) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); m.position.set(x, y, .4); m.scale.setScalar(.2); this.S.add(m); this.sparks.push({ m, t: 0, big }); if (big) { this.hitLight.color.set(col); this.hitLight.position.set(x, y, .8); this.hitLight.intensity = 7; } }
   // bola energi: inti bercahaya + pendar
-  ball(col) { const g = new THREE.Group(); const core = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })); const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); glow.scale.setScalar(1.1); const L = new THREE.PointLight(col, 4, 4, 2); g.add(core, glow, L); g.userData.glow = glow; this.S.add(g); return g; }
+  ball(col) { const g = new THREE.Group(); const core = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })); const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); glow.scale.setScalar(1.1); g.add(core, glow); g.userData.glow = glow; this.S.add(g); return g; }
   frame(dt, now, hype) {
     const c = this.R.domElement, w = c.clientWidth, h = c.clientHeight;
     if (w !== this._w || h !== this._h) { this._w = w; this._h = h; this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
@@ -270,8 +272,8 @@ export class Match {
       att.jm = Math.min(100, (att.jm || 0) + 7); def.jm = Math.min(100, (def.jm || 0) + 4);
       att.combo = (att.lastHit && performance.now() - att.lastHit < 900) ? att.combo + 1 : 1; att.lastHit = performance.now(); att.stats.hits++; att.stats.maxCombo = Math.max(att.stats.maxCombo, att.combo);
       if (att.combo > 1) { dmg *= Math.max(.5, 1 - (att.combo - 1) * .1); this.ui.combo(att.k, att.combo); this.emit({ ev: 'combo', k: att.k, n: att.combo }); }
-      def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; if (ctr) def.stun += .15; def.kb = att.face * (a.super ? 6 : a.dmg > 9 ? 3.2 : 1.8); this.hitstop = a.dmg > 9 ? .09 : .05;
-      if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = a.launch ? 1.5 : 1.1; def.vy = a.launch ? 5 : a.super ? 4 : 2.2; if (a.launch) { def.kb = att.face * 8; this.shake = .4; this.hitstop = .14; } def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
+      def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; if (ctr) def.stun += .15; def.kb = att.face * (a.super ? 6 : a.dmg > 9 ? 3.2 : 1.8); this.hitstop = a.dmg > 9 ? .06 : .035;
+      if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = a.launch ? 1.5 : 1.1; def.vy = a.launch ? 5 : a.super ? 4 : 2.2; if (a.launch) { def.kb = att.face * 8; this.shake = .4; this.hitstop = .1; } def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
       else def.f.pose(def.crouch ? 'crouchBlock' : a.h === 'low' ? 'hitLow' : a.h === 'mid' ? 'hitMid' : (att.combo % 2 ? 'hit' : 'hitMid'), 30);
       this.shake = a.super ? .5 : a.dmg > 9 ? .22 : .12;
       snd(a.h === 'low' ? 140 : 200 + a.dmg * 6, .12, 'square', .2);
@@ -414,6 +416,8 @@ export class Match {
     f.root.position.set(sh.x ?? p.x, 0, -.05); f.root.rotation.y = p.face > 0 ? Math.PI / 2 - .45 : -Math.PI / 2 + .45;
     f.root.traverse(m => { if (m.isMesh) m.material.opacity = sh.op; }); f.update(dt);
   }
+  // kompilasi shader di awal supaya tidak patah-patah saat jurus/super pertama kali keluar
+  warm() { const sh = this.P.filter(p => p.shadow); sh.forEach(p => p.shadow.f.root.visible = true); const b = this.ar.ball('#ffffff'); this.ar.spark(0, -5, '#fff', true); try { this.ar.R.compile(this.ar.S, this.ar.cam); } catch (e) { } this.ar.S.remove(b); this.ar.hitLight.intensity = 0; sh.forEach(p => p.shadow.f.root.visible = false); }
   // ---------- bola energi ----------
   shoot(p) {
     const col = this.cfg.aura?.[p.k] || (p.k ? '#ff9f43' : '#4df3ff');
