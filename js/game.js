@@ -1,7 +1,7 @@
 // Mesin pertarungan Arena Bertanding: arena, ronde, serangan gaya Street Fighter, AI, latihan, online.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Fighter } from './fighter.js';
+import { Fighter, loadAnims } from './fighter.js';
 
 export const CHARS = [
   { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
@@ -67,9 +67,9 @@ export const DIFF = {
 const loader = new GLTFLoader(); const cache = {};
 let nagaGeo = null, nagaNM = null, nagaMap = null; const nagaP = () => nagaGeo ? Promise.resolve(nagaGeo) : loader.loadAsync('naga.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && !nagaGeo) { nagaGeo = o.geometry; nagaNM = o.material.normalMap; nagaMap = o.material.map; } }); return nagaGeo; }).catch(() => null);
 export function preload(onProg) {
-  nagaP();
+  nagaP(); const ap = loadAnims('anims.json').catch(() => null);
   const prog = CHARS.map(() => 0);
-  return Promise.all(CHARS.map((c, i) => new Promise((res, rej) => loader.load(c.file, g => { cache[c.file] = true; res(); }, e => { if (e.total) { prog[i] = e.loaded / e.total; onProg && onProg(prog.reduce((a, b) => a + b, 0) / prog.length); } }, rej))));
+  return Promise.all([ap, ...CHARS.map((c, i) => new Promise((res, rej) => loader.load(c.file, g => { cache[c.file] = true; res(); }, e => { if (e.total) { prog[i] = e.loaded / e.total; onProg && onProg(prog.reduce((a, b) => a + b, 0) / prog.length); } }, rej)))]);
 }
 const loadFresh = ci => loader.loadAsync(CHARS[ci].file);
 
@@ -512,12 +512,12 @@ export class Match {
       p.blockHold = live && (mx * p.face < 0 || btnBlk);
       p.crouch = live && my < -.5 && p.y <= 0 && p.down <= 0;
       if (p.stun > 0) { p.stun -= dt; mx = 0; }
-      if (p.down > 0 && !p.ko) { p.down -= dt; mx = 0; if (p.down <= .35 && p.y <= 0) { p.f.grounded = true; p.f.pose('crouch', 10); } }
+      if (p.down > 0 && !p.ko) { p.down -= dt; mx = 0; if (p.f.hasClip('getup') ? p.down <= .6 : p.down <= .35) { if (p.y <= 0) { p.f.grounded = true; p.f.pose(p.f.hasClip('getup') ? 'getup' : 'crouch', 10); } } }
       if (p.act) {
-        mx = 0; p.t += dt; const a = p.act; const sq = p.seq || a.p; let pose = sq[0]; for (const q of sq) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]);
+        mx = 0; p.t += dt; const a = p.act; if (!p.f.attackClip(CHARS[p.ci].style, p.actKey, p.t, a.hit, a.dur)) { const sq = p.seq || a.p; let pose = sq[0]; for (const q of sq) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]); }
         if (a.super) { const L = this.ar.ultiLight; L.color.set(this.cfg.aura?.[k] || '#4df3ff'); L.position.set(p.x + p.face * .4, 1.3, .6); L.intensity = 9 * Math.sin(Math.min(1, p.t / a.dur) * Math.PI); }
         if (a.dash && p.t > .08 && p.t < a.hit) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; p.x += (o.x - sd * .75 - p.x) * Math.min(1, dt * 16); if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .04; this.ar.spark(p.x + p.face * .5, 1.35, '#ffcf4a'); } }
-        if (a.multi) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; if (p.t < .7) { p.x += (o.x - sd * .85 - p.x) * Math.min(1, dt * 9); p.vx = 0; } p.spin = p.t < .72 ? (p.t / .72) * Math.PI * 4 : 0;
+        if (a.multi) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; if (p.t < .7) { p.x += (o.x - sd * .85 - p.x) * Math.min(1, dt * 9); p.vx = 0; } p.spin = p.f.cl ? 0 : p.t < .72 ? (p.t / .72) * Math.PI * 4 : 0;
           if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .03; for (let i = 0; i < 2; i++) { const an = Math.random() * 6.28, wx = p.x + Math.cos(an) * .7, wy = p.y + .7 + Math.random() * 1.1; this.ar.spark(wx, wy, i ? '#bff6ff' : '#ffffff'); } }
           while (p.mh < a.multi.length && p.t >= a.multi[p.mh]) { const last = p.mh === a.multi.length - 1; p.mh++; const hx = p.x + p.face * .9; this.ar.spark(hx, p.y + 1.2, '#9ff3ff', true); this.emit({ ev: 'spark', x: hx, y: p.y + 1.2, c: '#9ff3ff', big: true }); snd(500 + p.mh * 120, .08, 'triangle', .08);
             this.hurt(p, o, Object.assign({}, a, { air: false, down: last, launch: last })); if (!last) o.kb = p.face * 1.2; } }
@@ -542,7 +542,7 @@ export class Match {
         if (p.y > 0) p.f.pose('jump', 14);
         else if (p.crouch) p.f.pose(p.blockHold ? 'crouchBlock' : 'crouch', 18);
         else if (p.blockHold && Math.abs(o.x - p.x) < 2.2 && o.act) p.f.pose('block', 22);
-        else if (mx) { p.walk += dt * spd * 3.6 * Math.sign(mx * p.face); p.f.pose('idle', 10); }
+        else if (mx) { p.walk += dt * spd * 3.6 * Math.sign(mx * p.face); p.f.walk(Math.sign(mx * p.face)); }
         else p.f.pose('idle', 8);
       }
       const st = CHARS[p.ci].style, calm = !p.act && p.stun <= 0 && p.down <= 0 && !p.ko && p.y <= 0 && !p.crouch && !p.blockHold;
@@ -554,7 +554,7 @@ export class Match {
     this.camera(dt);
     this.ui.hud(P, this.timer, this.round);
     if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
-    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0), +(p.spin || 0).toFixed(2)]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), dg: P.map(p => p.drg ? p.drg.st.map(s => s ? s.map(v => +(+v).toFixed(2)) : 0) : 0), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2), +(p.shadow.y || 0).toFixed(2), p.shadow.side || p.face] : 0) }); }
+    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0), +(p.spin || 0).toFixed(2), p.f.cl ? p.f.cl.k : 0, p.f.cl ? +p.f.cl.t.toFixed(2) : 0]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), dg: P.map(p => p.drg ? p.drg.st.map(s => s ? s.map(v => +(+v).toFixed(2)) : 0) : 0), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2), +(p.shadow.y || 0).toFixed(2), p.shadow.side || p.face] : 0) }); }
   }
   // ---------- bayangan Josh: keluar dari badan, menerjang, memukul bertubi-tubi ----------
   stepShadow(p, o, dt) {
@@ -619,11 +619,12 @@ export class Match {
   place(p, dt, now) {
     if (p.f.blob) { p.f.blob.position.x = p.x; const sc = Math.max(.4, 1 - p.y * .35); p.f.blob.scale.set(sc, sc, 1); }
     p.f.root.position.set(p.x, Math.max(0, p.y), 0); p.f.root.rotation.y = (p.face > 0 ? Math.PI / 2 - .45 : -Math.PI / 2 + .45) + (p.spin || 0) * p.face;
-    const lying = p.ko || (p.down > .35);
-    if (lying) { p.f.grounded = false; p.f.body.rotation.x += (-Math.PI / 2 * .92 - p.f.body.rotation.x) * Math.min(1, dt * 7); p.f.body.position.y += (.12 - p.f.body.position.y) * Math.min(1, dt * 7); }
+    const lying = p.ko || (p.down > .35), cLie = p.f.clipLies();
+    if (cLie) { p.f.grounded = false; p.f.body.rotation.x *= Math.max(0, 1 - dt * 10); }
+    else if (lying) { p.f.grounded = false; p.f.body.rotation.x += (-Math.PI / 2 * .92 - p.f.body.rotation.x) * Math.min(1, dt * 7); p.f.body.position.y += (.12 - p.f.body.position.y) * Math.min(1, dt * 7); }
     else { p.f.body.rotation.x *= Math.max(0, 1 - dt * 10); p.f.body.position.y *= Math.max(0, 1 - dt * 10); if (p.y <= 0) p.f.grounded = true; else p.f.grounded = false; }
     p.f.update(dt);
-    if (lying || p.down > 0) p.f.liftAboveFloor();
+    if (cLie) p.f.liftAboveFloor(true); else if (lying || p.down > 0) p.f.liftAboveFloor();
   }
   camera(dt) {
     const P = this.P, cam = this.ar.cam, c = cam.aspect, port = c < 1;
@@ -648,7 +649,7 @@ export class Match {
   }
   stepGuest(dt, now) {
     const s = this.snap; const P = this.P;
-    if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; p.jm = q[8] || 0; p.spin = q[9] || 0; this.place(p, dt, now); }
+    if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; p.jm = q[8] || 0; p.spin = q[9] || 0; if (q[10]) p.f.syncClip(q[10], q[11]); else if (p.f.cl) p.f.cl = null; this.place(p, dt, now); }
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.sh?.[k]; if (!p.shadow) continue; if (q) { p.shadow.x = q[0]; p.shadow.op = q[2]; p.shadow.y = q[3] || 0; p.shadow.side = q[4]; if (p.shadow.f.targetName !== q[1]) p.shadow.f.pose(q[1], 30); } else p.shadow.op = 0; this.placeShadow(p, dt); }
     if (s) for (let k = 0; k < 2; k++) { const p = P[k]; if (!p.drg) continue; const q = s.dg?.[k]; p.drg.st = q ? q.map(v => v || null) : [null, null]; this.placeDragon(p, dt); }
     if (s) { this.gb = this.gb || []; const B = s.b || []; while (this.gb.length > B.length) this.ar.S.remove(this.gb.pop()); while (this.gb.length < B.length) this.gb.push(this.ar.ball(B[this.gb.length][2] ? '#ff9f43' : '#4df3ff')); B.forEach((q, i) => { this.gb[i].position.set(q[0], q[1], 0); this.gb[i].rotation.z += dt * 9; }); }

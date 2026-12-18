@@ -9,6 +9,31 @@ export const BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
   'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand',
   'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'];
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
+// ---------- animasi motion-capture (Mixamo) ----------
+const ORDER = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'];
+const CHILD = { Hips: 'Spine', Spine: 'Spine1', Spine1: 'Spine2', Spine2: 'Neck', Neck: 'Head', LeftShoulder: 'LeftArm', LeftArm: 'LeftForeArm', LeftForeArm: 'LeftHand', RightShoulder: 'RightArm', RightArm: 'RightForeArm', RightForeArm: 'RightHand', LeftUpLeg: 'LeftLeg', LeftLeg: 'LeftFoot', LeftFoot: 'LeftToeBase', RightUpLeg: 'RightLeg', RightLeg: 'RightFoot', RightFoot: 'RightToeBase' };
+let ANIM = null;
+export async function loadAnims(url) {
+  const d = await (await fetch(url)).json();
+  const dec = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer); };
+  for (const k in d.clips) { const c = d.clips[k]; c.Q = dec(c.q); c.H = dec(c.h); delete c.q; delete c.h; }
+  d.bi = {}; d.bones.forEach((n, i) => d.bi[n] = i); ANIM = d; return d;
+}
+// klip keadaan (berulang / ditahan di akhir)
+const CS = {
+  idle: { c: 'Bouncing_Fight_Idle', loop: 1 },
+  walk: { c: 'Standing_Walk_Forward', loop: 1, speed: 1.2 },
+  block: { c: 'Blocking', loop: 1, from: .25, to: 1.0, speed: .6 },
+  down: { c: 'Knocked_Out', from: 1.4, to: 2.6, speed: 2.2, lies: 1 },
+  getup: { c: 'Getting_Up', from: 4.3, to: 6.0, speed: 2.9, lies: 1 },
+  ko: { c: 'Dying', from: .6, to: 2.7, speed: 1.3, lies: 1 },
+  jump: { c: 'Jumping', from: 1.25, to: 2.3, speed: 1.4, noHip: 1 },
+};
+// klip serangan: [klip, detik saat kena, ancang-ancang, sisa setelah kena]
+const ATK = {
+  box: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Hook_Punch', 1.15, .45, .5], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick_1', 1.1, .5, .55], DP: ['Cross_Punch', 1.1, .4, .5] },
+  kf: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick', .95, .5, .6], WK: { c: 'Hurricane_Kick', full: 1, noHip: 1 } },
+};
 
 // ---------- pose ----------
 const guardArms = { LeftArm: [-35, 0, 22], LeftForeArm: [-150, 0, -8], RightArm: [-20, 0, -22], RightForeArm: [-140, 0, 8] };
@@ -196,7 +221,8 @@ export class Fighter {
     for (const n of BONES) this.cur[n] = [0, 0, 0];
     this.cur._y = 0; this.cur._z = 0;
     this.fist(0); // model Tripo sudah mengepal; menekuk jari lagi membuat tangan rusak
-    this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Quaternion();
+    this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Quaternion(); this._q0 = new THREE.Quaternion(); this._q1 = new THREE.Quaternion(); this._w = new THREE.Quaternion(); this._t2 = new THREE.Quaternion(); this.lq = {}; this.hy = null;
+    for (const n of ORDER) if (this.b[n] && !this.rest[n]) { this.rest[n] = this.b[n].quaternion.clone(); }
   }
   // tangan mengepal (0 = terbuka, 1 = mengepal)
   fist(k) {
@@ -208,10 +234,42 @@ export class Fighter {
     }
     for (const side of ['Left', 'Right']) { const t = this.b[side + 'HandThumb2']; if (t) { t.quaternion.copy(this.rest[side + 'HandThumb2']); t.rotateZ((side === 'Left' ? 1 : -1) * k * .6); } }
   }
-  pose(name, speed = 14) { if (typeof name === 'string') { const st = this.style && POSES[this.style + '_' + name] ? this.style + '_' + name : name; if (!POSES[st]) return; this.targetName = name; this.target = POSES[st]; } else this.target = name; this.speed = speed; }
+  pose(name, speed = 14) { if (typeof name === 'string' && ANIM && CS[name] && ANIM.clips[CS[name].c]) { this.setClip(name); this.targetName = name; return; } if (this.cl) this.cl = null; if (typeof name === 'string') { const st = this.style && POSES[this.style + '_' + name] ? this.style + '_' + name : name; if (!POSES[st]) return; this.targetName = name; this.target = POSES[st]; } else this.target = name; this.speed = speed; }
+  setClip(k) { if (this.cl && this.cl.k === k) return; const s = CS[k]; this.cl = { k, s, t: s.from || 0, dir: 1 }; }
+  walk(dir) { if (ANIM && ANIM.clips[CS.walk.c]) { this.setClip('walk'); this.cl.dir = dir < 0 ? -1 : 1; this.targetName = 'idle'; return true; } this.pose('idle', 10); return false; }
+  clipLies() { return !!(this.cl && this.cl.s.lies); }
+  hasClip(k) { return !!(ANIM && CS[k] && ANIM.clips[CS[k].c]); }
+  // serangan memakai klip: waktu klip dipetakan supaya detik "kena" klip jatuh tepat di detik kena serangan
+  attackClip(style, key, t, hit, dur) {
+    const a = ANIM && ATK[style]?.[key]; if (!a) return false; const k = style + ':' + key;
+    if (a.full) { const c = ANIM.clips[a.c]; if (!c) return false; this.cl = { k, s: { c: a.c, noHip: a.noHip }, t: Math.min(1, t / dur) * c.dur * .98, manual: 1 }; this.targetName = 'atk'; return true; }
+    const c = ANIM.clips[a[0]]; if (!c) return false; const [cn, hc, pre, post] = a;
+    const ct = t < hit ? hc - pre + pre * (t / hit) : hc + Math.min(post, c.dur - hc - .01) * Math.min(1, (t - hit) / Math.max(.05, dur - hit));
+    this.cl = { k, s: { c: cn }, t: Math.max(0, ct), manual: 1 }; this.targetName = 'atk'; return true;
+  }
+  syncClip(k, t) { if (!ANIM || !k) return; if (CS[k]) { this.setClip(k); this.cl.t = t; this.cl.manual = 1; return; } const [st, key] = k.split(':'), a = ATK[st]?.[key]; if (!a) return; this.cl = { k, s: a.full ? { c: a.c, noHip: a.noHip } : { c: a[0] }, t, manual: 1 }; }
+  clipTarget(n, out, sInv) {
+    const c = ANIM.clips[this.cl.s.c], bi = ANIM.bi[n]; if (bi === undefined || !this.align[n]) return false;
+    const f = Math.max(0, Math.min(c.n - 1.001, this.cl.t * 20)), i0 = f | 0, fr = f - i0, NB = ANIM.bones.length, Q = c.Q;
+    const o0 = (i0 * NB + bi) * 4, o1 = ((i0 + 1) * NB + bi) * 4;
+    this._q0.set(Q[o0] / 32767, Q[o0 + 1] / 32767, Q[o0 + 2] / 32767, Q[o0 + 3] / 32767).normalize();
+    this._q1.set(Q[o1] / 32767, Q[o1 + 1] / 32767, Q[o1 + 2] / 32767, Q[o1 + 3] / 32767).normalize(); this._q0.slerp(this._q1, fr);
+    const want = this._q0.multiply(this.align[n]).multiply(this.restModel[n]);
+    const bone = this.b[n]; bone.parent.updateWorldMatrix(true, false);
+    this._p.copy(sInv).multiply(bone.parent.getWorldQuaternion(this._w)).invert(); out.copy(this._p).multiply(want); return true;
+  }
+  clipHip() { const c = ANIM.clips[this.cl.s.c], f = Math.max(0, Math.min(c.n - 1.001, this.cl.t * 20)), i0 = f | 0, fr = f - i0; return (c.H[i0 * 3] * (1 - fr) + c.H[(i0 + 1) * 3] * fr) / 10000; }
+  makeAlign() {
+    this.align = {}; if (!ANIM) return; this.model.updateMatrixWorld(true); const v = new THREE.Vector3(), w = new THREE.Vector3();
+    const mp = (b, o) => this.model.worldToLocal(b.getWorldPosition(o));
+    for (const n of ORDER) { const b = this.b[n]; if (!b) continue; this.align[n] = new THREE.Quaternion(); const ch = CHILD[n], sd = ANIM.dir[n];
+      if (ch && this.b[ch] && sd) { const td = mp(this.b[ch], v).sub(mp(b, w)).normalize(); this.align[n].setFromUnitVectors(td, new THREE.Vector3(...sd)); } }
+  }
   // lapisan gerak tambahan: goyang kuda-kuda saat diam, ayunan kaki & tangan saat jalan
   layer(bob, walk, phase) { this.bobK = bob; this.walkK = walk; this.walkPh = phase; }
   update(dt) {
+    this._dt = dt;
+    if (this.cl && !this.cl.manual) { const s = this.cl.s, c = ANIM.clips[s.c], a = s.from || 0, b = s.to || c.dur; this.cl.t += dt * (s.speed || 1) * (this.cl.dir || 1); if (s.loop) { const L = b - a; this.cl.t = a + ((((this.cl.t - a) % L) + L) % L); } else this.cl.t = Math.min(b, Math.max(a, this.cl.t)); }
     const k = 1 - Math.exp(-this.speed * dt);
     for (const n of BONES) { const t = this.target[n] || [0, 0, 0], c = this.cur[n]; for (let i = 0; i < 3; i++) c[i] += (t[i] - c[i]) * k; }
     this.cur._y += ((this.target._y || 0) - this.cur._y) * k;
@@ -236,28 +294,32 @@ export class Fighter {
     this.liftAboveFloor(); // tidak ada bagian badan yang menembus lantai (lutut, tangan, kepala)
   }
   // saat terbaring: angkat badan supaya tidak ada bagian (kaki, tangan, kepala) yang menembus lantai
-  liftAboveFloor() {
+  liftAboveFloor(exact) {
     this.root.updateMatrixWorld(true); const v = this._lv || (this._lv = new THREE.Vector3()); let low = 1e9;
     for (const n of ['Hips', 'Spine2', 'Head', 'HeadTop_End', 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftToe_End', 'RightToe_End']) { const b = this.b[n]; if (!b) continue; b.getWorldPosition(v); low = Math.min(low, v.y); }
-    const need = .04 - low; if (need > 0) this.body.position.y += need;
+    const need = .04 - low; if (need > 0 || exact) this.body.position.y += need;
   }
   apply() {
     const s = this.model, root = s.parent; s.updateMatrixWorld(true);
     const sInv = s.getWorldQuaternion(new THREE.Quaternion()).invert();
-    for (const n of BONES) {
-      const bone = this.b[n]; if (!bone) continue;
-      const r = this.cur[n];
-      bone.quaternion.copy(this.rest[n]);
-      if (r[0] || r[1] || r[2]) {
-        this._e.set(r[0] * D, r[1] * D, r[2] * D, 'YXZ'); this._q.setFromEuler(this._e);
-        // orientasi yang diinginkan di ruang model = R * restModel; ubah ke ruang lokal tulang
-        bone.parent.updateWorldMatrix(true, false);
-        this._p.copy(sInv).multiply(bone.parent.getWorldQuaternion(new THREE.Quaternion())).invert();
-        bone.quaternion.copy(this._p.multiply(this._q).multiply(this.restModel[n]));
+    const clipOn = !!(this.cl && ANIM && ANIM.clips[this.cl.s.c]); if (clipOn && !this.align) this.makeAlign();
+    const k = 1 - Math.exp(-(this._dt || .016) * (clipOn ? (this.cl.manual ? 38 : 16) : 22));
+    for (const n of ORDER) {
+      const bone = this.b[n]; if (!bone) continue; const T = this._t2;
+      if (!(clipOn && this.clipTarget(n, T, sInv))) {
+        const r = this.cur[n]; T.copy(this.rest[n]);
+        if (r && (r[0] || r[1] || r[2])) {
+          this._e.set(r[0] * D, r[1] * D, r[2] * D, 'YXZ'); this._q.setFromEuler(this._e);
+          bone.parent.updateWorldMatrix(true, false);
+          this._p.copy(sInv).multiply(bone.parent.getWorldQuaternion(this._w)).invert();
+          T.copy(this._p.multiply(this._q).multiply(this.restModel[n]));
+        }
       }
-      bone.updateMatrixWorld(true);
+      if (!this.lq[n]) this.lq[n] = T.clone(); else this.lq[n].slerp(T, k);
+      bone.quaternion.copy(this.lq[n]); bone.updateMatrixWorld(true);
     }
-    this.b.Hips.position.y = this.hipsY + this.cur._y / this.scale;
+    const hyT = clipOn && !this.cl.s.noHip ? this.hipsY * this.clipHip() : this.hipsY + this.cur._y / this.scale; this.hy = this.hy == null ? hyT : this.hy + (hyT - this.hy) * k;
+    this.b.Hips.position.y = this.hy;
     this.b.Hips.position.z = (this.cur._z || 0) / this.scale;
     // kaki selalu menapak tanah (kecuali saat melompat / jatuh)
     if (this.grounded !== false) {
