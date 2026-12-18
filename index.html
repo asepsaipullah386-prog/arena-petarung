@@ -99,11 +99,11 @@ body.watching #ctl{display:none!important}
 .prof b{display:block;font:900 16px/1.1 "Baloo 2",system-ui;color:#fff;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prof .rkx{display:block;font:900 13px/1.1 "Baloo 2",system-ui;letter-spacing:.06em}.prof .pt{display:block;font:800 12px/1.2 system-ui;color:#ffd23a}
 .prof button{background:#ffffff1a;border:1px solid #ffffff33;border-radius:6px;padding:4px 7px;font-size:12px}
-.sbtn{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.extra{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:470px;margin:8px auto 0}.extra .mode{grid-column:span 2;height:34px;margin:0!important;padding:0 6px}.extra .mode:nth-child(4),.extra .mode:nth-child(5){grid-column:span 3}.extra .mode b{font-size:clamp(11px,1.5vw,14px);letter-spacing:0;white-space:nowrap}@media (orientation:portrait){.extra .mode b{font-size:12px}}.side{align-self:start}
 .sbtn .mode{height:40px;padding:0 10px;margin:0!important}.sbtn .mode b{font-size:clamp(13px,3.4vw,16px);white-space:nowrap}
 .sbtn .mode:nth-child(odd){margin-right:16px!important}.sbtn .mode:nth-child(even){margin-left:10px!important}
 @media (orientation:portrait){.sbtn{display:grid;grid-template-columns:1fr 1fr}.sbtn .mode{margin:0!important}.sbtn .mode:last-child{grid-column:1/-1}}
-@media (orientation:landscape) and (max-height:500px){.sbtn .mode{height:32px}.sbtn{gap:4px}.prof{padding:4px 8px}.prof .sh{font-size:26px}}
+@media (orientation:landscape) and (max-height:500px){.extra .mode{height:28px}.extra{gap:4px;margin-top:5px}.modes .mode{height:34px}.mini{margin-top:6px}.prof{padding:4px 8px}.prof .sh{font-size:26px}}
 #pop{position:fixed;inset:0;z-index:500;background:#0009;display:grid;place-items:center}#pop[hidden]{display:none}
 #pop .bx{background:#14213d;border:3px solid #ffd23a;border-radius:14px;padding:18px;max-width:340px;width:90%;text-align:center}#pop h3{font-size:22px;margin-bottom:6px}#pop p{font-size:14px;opacity:.9;margin-bottom:12px}
 #home .logo{text-align:center;margin:4px 0}
@@ -132,13 +132,7 @@ body.watching #ctl{display:none!important}
 <div id="pop" hidden><div class="bx"><h3 id="popT"></h3><p id="popM"></p><button class="btn" id="popAct" style="width:100%;margin-bottom:8px;background:linear-gradient(#4fd86a,#1f8a3a);color:#fff" hidden></button><button class="btn" id="popOk" style="width:100%">OK</button></div></div>
 <div class="scr" id="home" hidden><div class="wrap"><div class="hm">
   <div class="side"><div class="prof"><span class="sh" id="meShield">🛡️</span><div><b id="meName">-</b><span class="rkx" id="meRank">BRONZE III</span><span class="pt">🪙 <span id="meCoin">0</span> POIN · <span id="meRec">0 M · 0 K</span></span></div><button id="meEdit" title="Ganti nama">✏️</button></div>
-  <div class="sbtn">
-    <button class="mode" data-x="feedback" style="--a:#7a5cff;--b:#3a1f9a"><b>Feedback</b></button>
-    <button class="mode" data-x="admin" style="--a:#e0457b;--b:#7a1038"><b>Chat Admin</b></button>
-    <button class="mode" data-x="tokochar" style="--a:#00b3a4;--b:#005a52"><b>Toko Karakter</b></button>
-    <button class="mode" data-go="shop" style="--a:#3d6bff;--b:#12308a"><b>Toko Skin</b></button>
-    <button class="mode" data-x="iklan" style="--a:#c98a1a;--b:#6a4200"><b>Iklan +10 Poin</b></button>
-  </div></div>
+  </div>
   <div><div class="logo"><b>ARENA<br>BERTANDING</b><span>Adu jurus para petarung</span></div></div>
   <div><span class="pm">◂ PILIH MODE ▸</span>
   <div class="modes">
@@ -151,8 +145,14 @@ body.watching #ctl{display:none!important}
   </div>
   <div class="mini">
     <button class="mode" data-go="rank" style="--a:#18a8b8;--b:#0a5560"><i>🏅</i><b>Peringkat</b></button>
-    <button class="mode" data-go="shop" style="--a:#d4a017;--b:#6b4f00"><i>🛒</i><b>Toko</b></button>
     <button class="mode" data-go="set" style="--a:#5b6b85;--b:#2a3347"><i>⚙️</i><b>Atur</b></button>
+  </div>
+  <div class="extra">
+    <button class="mode" data-x="feedback" style="--a:#9bd12a;--b:#4a6a0a"><b>Feedback</b></button>
+    <button class="mode" data-x="admin" style="--a:#a8693a;--b:#4a2a10"><b>Chat Admin</b></button>
+    <button class="mode" data-x="iklan" style="--a:#e8dcc0;--b:#8a7650"><b>Iklan +10 Poin</b></button>
+    <button class="mode" data-x="tokochar" style="--a:#f2c94c;--b:#8a6400"><b>Toko Karakter</b></button>
+    <button class="mode" data-go="shop" style="--a:#b9c3d0;--b:#4a5462"><b>Toko Skin</b></button>
   </div></div>
   </div>
   <div class="load" id="loadBox"><span class="note" id="loadTx">Memuat petarung...</span><i><u id="loadBar"></u></i></div>
