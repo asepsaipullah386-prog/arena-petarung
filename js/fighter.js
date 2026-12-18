@@ -153,7 +153,7 @@ function fixArmWeights(scene) {
       for (const [ci, c] of chains.entries()) {
         const w = armW(c, i); if (w <= 0) continue;
         const n = near(c, v), inner = (v.x - n.cp.x) * c.sgn < 0;
-        const dark = n.s >= 1 && texLum && texLum(i) === 0; // gelap & tidak hangat (celana/baju), bukan kulit/sarung tangan
+        const dark = n.s >= 2 && texLum && texLum(i) === 0; // hanya dekat tangan: lengan baju gelap (Xinn) tetap ikut lengan // gelap & tidak hangat (celana/baju), bukan kulit/sarung tangan
         const island = n.s >= 1 && (dark || ringAvg(ci, i) < .45 || compArm[ci][comp[i]] < .35); // celana/baju yang dekat tangan, bukan tangan
         if (!island && w >= .5 && n.d < c.r[n.s] * (inner ? 1.15 : 1.4)) {   // titik milik lengan
           // di lengan bawah/tangan: jadikan 100% lengan supaya tidak ada titik setengah-setengah yang melar

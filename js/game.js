@@ -185,9 +185,9 @@ export class Arena {
       const b = BGS[theme]; env(b.fog, 30, 80, b.sky, b.gnd, b.hI, b.sun, b.sI, ['#333']); S.fog = null;
       const t = new THREE.TextureLoader().load('bg/' + theme + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.anisotropy = 4;
       const IW = 25, sp = b.split, Hv = sp * IW * 9 / 16, Z = -6, mat = new THREE.MeshBasicMaterial({ map: t, fog: false, toneMapped: false, color: new THREE.Color(b.bright, b.bright, b.bright) });
-      const wall = new THREE.PlaneGeometry(40, Hv), wu = wall.attributes.uv; for (let k = 0; k < wu.count; k++) wu.setXY(k, .5 + (wu.getX(k) - .5) * 40 / IW, (1 - sp) + wu.getY(k) * sp);
+      const wall = new THREE.PlaneGeometry(100, Hv), wu = wall.attributes.uv; for (let k = 0; k < wu.count; k++) wu.setXY(k, .5 + (wu.getX(k) - .5) * 100 / IW, (1 - sp) + wu.getY(k) * sp);
       const wm = new THREE.Mesh(wall, mat); wm.position.set(0, Hv / 2 - .02, Z); G.add(wm);
-      const gd = 12, ground = new THREE.PlaneGeometry(40, gd), gu = ground.attributes.uv; for (let k = 0; k < gu.count; k++) gu.setXY(k, .5 + (gu.getX(k) - .5) * 40 / IW, Math.max(0, (1 - sp) * (gu.getY(k) * 1.15 - .15)));
+      const gd = 12, ground = new THREE.PlaneGeometry(100, gd), gu = ground.attributes.uv; for (let k = 0; k < gu.count; k++) gu.setXY(k, .5 + (gu.getX(k) - .5) * 100 / IW, Math.max(0, (1 - sp) * (gu.getY(k) * 1.15 - .15)));
       const gm = new THREE.Mesh(ground, mat); gm.rotation.x = -Math.PI / 2; gm.position.set(0, 0, Z + gd / 2); G.add(gm);
       S.background = new THREE.Color(b.fog);
     } else if (theme === 'dojo') {
