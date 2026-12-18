@@ -35,7 +35,7 @@ const CS = {
   win: { c: 'Victory', from: .3, to: 2.9 },
 };
 // klip serangan: [klip, detik saat kena, ancang-ancang, sisa setelah kena]
-const AIR = { jP: ['Jump_Attack', 1.89, .5, .35, 1], cHK: ['Leg_Sweep_1', 1.4, .5, .6] };
+const AIR = { jP: ['Jump_Attack', 1.89, .5, .35, 1], cHK: ['Leg_Sweep_1', 1.4, .5, .6], GP: ['Jump_Attack', 1.89, 1.0, .5, 1], PA: ['Cross_Punch', 1.1, .45, .4], CN: ['Cross_Punch', 1.1, .5, .5] };
 const ATK = {
   box: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Hook_Punch', 1.15, .45, .5], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick_1', 1.1, .5, .55], DP: ['Cross_Punch', 1.1, .4, .5] },
   silat: { SW: ['Leg_Sweep_1', 1.4, .6, .6], LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Hook_Punch', 1.15, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Roundhouse_Kick_1', 1.1, .45, .5], HK: ['Side_Kick', .8, .5, .55] },
@@ -202,12 +202,12 @@ function fixArmWeights(scene) {
 
 // ---------- rig ----------
 export class Fighter {
-  constructor(gltf, { height = 1.8 } = {}) {
+  constructor(gltf, { height = 1.8, fix = true } = {}) {
     this.root = new THREE.Group();            // posisi & arah hadap di dunia
     this.body = new THREE.Group();            // untuk jatuh/lompat
     this.root.add(this.body);
     const s = gltf.scene;
-    fixArmWeights(s);
+    if (fix && !window.__nofix) fixArmWeights(s);
     // ukuran dihitung dari tulang (kotak SkinnedMesh sering tidak akurat)
     s.updateMatrixWorld(true);
     let top = -1e9, bot = 1e9; const v = new THREE.Vector3();
