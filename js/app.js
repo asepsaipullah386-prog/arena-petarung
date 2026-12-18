@@ -143,6 +143,7 @@ function showVS(cfg) {
 async function fight(o) {
   if (match) { match.dispose(); match = null; }
   const names = [me.name, o.oppName || (o.ai ? 'Komputer' : CHARS[o.p2].name)];
+  if (me.set.orient && curOrient() !== me.set.orient) setOrient(me.set.orient);
   const th = o.arena || pickArena(); arena.build(th);
   const cfg = { watch: !!o.watch, arena: th, p1: o.p1 ?? pick, p2: o.p2, names: o.names || names, ai: o.ai || null, dummy: o.dummy || null, net: o.net || null, aura: o.aura || [auraCol(), '#ff9f43'], onEnd: res => endFight(res, o), onEvent: ev => tutEvent(ev) };
   fightUI(true); ui.say('MEMUAT...'); stack = ['home'];
@@ -181,7 +182,18 @@ function endFight(res, o) {
 }
 function closeFight() { if (match) { match.dispose(); match = null; } document.body.classList.remove('watching'); fightUI(false); music(false); $('tut').hidden = true; }
 $('resMenu').onclick = () => { $('result').hidden = true; closeFight(); leaveRoom(); show('home'); };
-$('pauseB').onclick = () => { if (net) return; paused = true; $('pause').hidden = false; };
+$('pauseB').textContent = '⚙';
+$('pauseB').onclick = () => { if (!net) paused = true; $('pauseNote').textContent = net ? 'Main online tidak bisa dijeda.' : 'Game dijeda.'; paintOrient(); $('pause').hidden = false; };
+// mode layar: kunci orientasi (perlu layar penuh di HP Android)
+const curOrient = () => (screen.orientation?.type || '').startsWith('landscape') || innerWidth > innerHeight ? 'landscape' : 'portrait';
+function paintOrient() { const o = curOrient(); $('orientSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.o === o)); }
+async function setOrient(o) {
+  $('orientNote').textContent = '';
+  try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock(o); me.set.orient = o; save(); }
+  catch (e) { $('orientNote').textContent = 'Tidak bisa diputar otomatis di perangkat ini. Putar HP secara manual (matikan kunci rotasi).'; }
+  setTimeout(paintOrient, 400);
+}
+$('orientSeg').querySelectorAll('button').forEach(b => b.onclick = () => setOrient(b.dataset.o));
 $('resume').onclick = () => { paused = false; $('pause').hidden = true; };
 $('quit').onclick = () => { paused = false; $('pause').hidden = true; closeFight(); leaveRoom(); show('home'); };
 

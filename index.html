@@ -196,7 +196,7 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
   <div class="pl r"><div class="nm"><span class="st" id="w1"><i></i><i></i></span><span id="n1">-</span></div><div class="bar"><i id="h1"></i><b id="g1"></b></div><div class="sa" id="sa1"><i id="u1"></i></div><div class="sa jb" id="jb1"><i id="j1"></i></div></div>
 </div>
 <div id="msg"></div><div class="cmb" id="cmb0"></div><div class="cmb" id="cmb1"></div><div class="ctr" id="ctr0"></div><div class="ctr" id="ctr1"></div>
-<button id="pauseB" hidden aria-label="Jeda">II</button>
+<button id="pauseB" hidden aria-label="Pengaturan">⚙</button>
 <div id="ctl" hidden>
   <div id="stick"><div id="knob"></div><span class="ar" style="top:6px;left:50%;transform:translateX(-50%)">LOMPAT</span><span class="ar" style="bottom:6px;left:50%;transform:translateX(-50%)">JONGKOK</span></div>
   <div class="pad">
@@ -212,7 +212,12 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 
 <!-- ===== jeda & hasil ===== -->
 <style>.pop{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#000a;padding:16px}.pop .bx{background:var(--card);border:2px solid #ffffff33;border-radius:22px;padding:20px;width:100%;max-width:380px;text-align:center}.pop h3{font-size:34px;line-height:1.05;margin-bottom:6px}.pop .btn{width:100%;margin-top:8px}.gain{display:flex;justify-content:center;gap:16px;margin:8px 0;font-weight:800;font-size:18px}</style>
-<div class="pop" id="pause" hidden><div class="bx"><h3>Jeda</h3><button class="btn" id="resume">Lanjut</button><button class="btn ghost" id="quit">Keluar ke menu</button></div></div>
+<div class="pop" id="pause" hidden><div class="bx"><h3>Pengaturan</h3><p class="note" id="pauseNote"></p>
+<button class="btn" id="resume">Kembali ke game</button>
+<p class="note" style="margin:12px 0 4px">Mode layar</p>
+<div class="seg" id="orientSeg" style="margin:0 0 4px"><button data-o="portrait">📱 Potret</button><button data-o="landscape">📱↔ Lanskap</button></div>
+<p class="note" id="orientNote" style="min-height:1.2em;font-size:12px"></p>
+<button class="btn ghost" id="quit">Keluar ke menu</button></div></div>
 <div class="pop" id="result" hidden><div class="bx"><h3 id="resT">MENANG!</h3><p class="note" id="resSub"></p><div class="gain"><span>🪙 +<b id="resCoin">0</b></span><span>⭐ <b id="resPt">...</b></span></div><button class="btn" id="resNext">Lanjut</button><button class="btn ghost" id="resMenu">Menu utama</button></div></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
