@@ -69,7 +69,7 @@ $('meEdit').onclick = askName;
 // ---------- menu utama ----------
 const PRICE = { josh: 300, shadee: 500, kyra: 500, basalt: 800, krant: 800 };
 if (!Array.isArray(me.chars)) me.chars = ['xinn', 'yush'];
-const owns = i => me.chars.includes(CHARS[i].id), ownedIdx = () => CHARS.map((_, i) => i).filter(owns);
+const owns = i => !!me.admin || me.chars.includes(CHARS[i].id), ownedIdx = () => CHARS.map((_, i) => i).filter(owns);
 if (!owns(me.char || 0)) me.char = CHARS.findIndex(c => c.id === 'yush');
 function buyChar(i, after) { const c = CHARS[i], pr = PRICE[c.id] || 500;
   if (me.coins < pr) return pop('Gold kurang', `${c.name} harganya 🪙 ${pr}. Gold kamu 🪙 ${me.coins}. Menangkan pertandingan untuk dapat gold.`);
@@ -107,7 +107,7 @@ function paintChars() {
 // ---------- arena: gambar, kunci, beli dengan poin ----------
 const AR_PRICE = { atap: 200, pasar: 200, dojo: 200, gunung: 400, karang: 400, hutan: 400, padang: 400, gua: 400 };
 if (!Array.isArray(me.arenas)) me.arenas = ['gang', 'pantai'];
-const ownsAr = id => me.arenas.includes(id);
+const ownsAr = id => !!me.admin || me.arenas.includes(id);
 if (me.arena && me.arena !== 'acak' && !ownsAr(me.arena)) me.arena = 'acak';
 function buyArena(id, after) { const a = ARENAS.find(x => x.id === id), pr = AR_PRICE[id] || 300;
   if (me.coins < pr) return pop('Poin kurang', `Arena ${a.name} harganya 🪙 ${pr} poin. Poin kamu 🪙 ${me.coins}. Menangkan pertandingan untuk dapat poin.`);
@@ -276,7 +276,7 @@ const TUT = [
   { t: 'Tahan joystick <b>ke depan</b> lalu tekan <b>TENDANG</b>: tendangan berat.', key: 'HK' },
   { t: 'Tahan joystick <b>ke bawah-depan</b> lalu tekan <b>TENDANG</b> untuk sapuan yang menjatuhkan lawan.', key: 'cHK' },
   { t: 'Geser joystick <b>ke atas</b> untuk lompat, lalu tekan <b>TENDANG</b> di udara.', key: 'jK' },
-  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR', 'WK', 'SW', 'PA', 'CN', 'GP', 'GF', 'TH', 'RP', 'RT', 'SK'], fillJ: true },
+  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR', 'WK', 'SW', 'PA', 'CN', 'GP', 'GF', 'TG', 'TH', 'RP', 'RT', 'SK'], fillJ: true },
   { t: 'Combo: tekan <b>PUKUL</b> beberapa kali dengan cepat. Dapatkan <b>2 HIT</b>!', combo: 2 },
   { t: 'Bar biru sudah penuh. Tekan <b>SUPER</b> untuk jurus pamungkas!', key: 'SA', fill: true },
   { t: 'Untuk <b>menangkis</b>, tahan tombol <b>TANGKIS</b> (atau joystick menjauhi lawan). <b>JURUS</b> dan <b>SUPER</b> lawan selalu kena, hanya bisa ditahan dengan tombol <b>TANGKIS</b>. Tahan ke bawah-belakang untuk menangkis serangan bawah. Latihan selesai, silakan coba bebas!', end: true },
@@ -303,7 +303,11 @@ function paintShop() {
 }
 
 // ---------- pengaturan ----------
-function paintSet() { document.querySelectorAll('#set .seg').forEach(sg => { const k = sg.dataset.k; sg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', String(me.set[k]) === b.dataset.v); b.onclick = () => { me.set[k] = k === 'gfx' ? b.dataset.v : +b.dataset.v; audio.music = !!me.set.music; audio.sfx = !!me.set.sfx; if (k === 'gfx') arena.gfx(me.set.gfx); if (k === 'music') { if (audio.music) menuMusic(); else music(false); } save(); paintSet(); }; }); }); }
+function paintAdm() { $('admOff').hidden = !!me.admin; $('admOn').hidden = !me.admin; $('admEr').textContent = ''; }
+$('admGo').onclick = async () => { const k = $('admKey').value.trim(); if (!k) return; $('admEr').textContent = 'Memeriksa...';
+  try { const r = await fetch('/api/feedback?key=' + encodeURIComponent(k)); if (r.ok) { me.admin = 1; save(); $('admKey').value = ''; paintAdm(); pop('Mode Admin aktif', 'Semua karakter dan arena sudah terbuka untuk dicek.'); } else $('admEr').textContent = 'Kode admin salah.'; } catch (e) { $('admEr').textContent = 'Tidak bisa memeriksa. Periksa internet.'; } };
+$('admExit').onclick = () => { me.admin = 0; save(); paintAdm(); if (!owns(me.char)) { me.char = ownedIdx()[0]; save(); } };
+function paintSet() { paintAdm(); document.querySelectorAll('#set .seg').forEach(sg => { const k = sg.dataset.k; sg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', String(me.set[k]) === b.dataset.v); b.onclick = () => { me.set[k] = k === 'gfx' ? b.dataset.v : +b.dataset.v; audio.music = !!me.set.music; audio.sfx = !!me.set.sfx; if (k === 'gfx') arena.gfx(me.set.gfx); if (k === 'music') { if (audio.music) menuMusic(); else music(false); } save(); paintSet(); }; }); }); }
 
 // ---------- peringkat online (Tamu) ----------
 const SKEY = 'ab_sess';

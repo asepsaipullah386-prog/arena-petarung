@@ -6,7 +6,7 @@ import { Fighter, loadAnims } from './fighter.js';
 export const CHARS = [
   { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
   { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 3.1, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf', dragon: true, jurus: 'WK' },
-  { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di udara.', ulti: 'Garuda Sakti', style: 'silat', garuda: true, jurus: 'GF' },
+  { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di udara.', ulti: 'Garuda Sakti', style: 'silat', garuda: true, jurus: 'TG' },
   { id: 'shadee', name: 'Shadee', file: 'shadee.glb', img: 'p/shadee.webp', spd: 3.7, pow: .95, hp: .95, desc: 'Pemanah goblin. Gesit, menyerang dari jauh.', ulti: 'Menara Panah', style: 'box', atk: 'archer', tower: true, jurus: 'RP' },
   { id: 'kyra', name: 'Kyra', file: 'kyra.glb', img: 'p/kyra.webp', spd: 3.8, pow: .97, hp: .95, desc: 'Ratu tendangan. Paling cepat.', ulti: 'Sakura Beku', style: 'kf', atk: 'kyra', freeze: true, jurus: 'SK' },
   { id: 'basalt', name: 'Basalt', file: 'basalt.glb', img: 'p/basalt.webp', spd: 2.7, pow: 1.22, hp: 1.15, desc: 'Raksasa batu. Lambat tapi sangat keras.', ulti: 'Batu Raksasa', style: 'box', atk: 'brute', bigrock: true, jurus: 'RT', noFix: true },
@@ -45,6 +45,7 @@ const A = {
   DP: { dur: .72, hit: .3, dmg: 14, reach: 1.25, h: 'high', p: [[0, 'windR', 26], [.2, 'cross', 34], [.5, 'idle', 10]], m: 0, dash: true, down: true, launch: true, sp: true },
   DR: { dur: .98, hit: .62, dmg: 13, reach: 99, h: 'high', p: [[0, 'windL', 24], [.12, 'palm', 30], [.82, 'idle', 10]], m: 0 },
   WK: { dur: 1.0, hit: 9, dmg: 5, reach: 1.45, h: 'mid', p: [[0, 'crouch', 30], [.1, 'flykick', 26], [.3, 'sidekick', 30], [.5, 'flykick', 30], [.62, 'sidekick', 34], [.85, 'idle', 10]], m: 0, multi: [.3, .5, .66], sp: true },
+  TG: { dur: 1.1, hit: 9, dmg: 3, reach: 1.3, h: 'mid', p: [[0, 'jab', 34], [.1, 'hook', 40], [.2, 'jab', 40], [.3, 'hook', 40], [.4, 'jab', 40], [.5, 'hook', 40], [.6, 'jab', 40], [.7, 'hook', 40], [.85, 'upper', 30], [1, 'idle', 10]], m: 0, multi: [.15, .25, .35, .45, .55, .65, .78], sp: true, fists: true },
   GF: { dur: .8, hit: .45, dmg: 14, reach: 1.4, h: 'high', p: [[0, 'crouch', 30], [.12, 'flykick', 26], [.7, 'idle', 10]], m: 0, sp: true, down: true, launch: true, leap: true },
   TH: { dur: 1.25, hit: 1.0, dmg: 16, reach: 1.4, h: 'high', p: [[0, 'windR', 24], [.12, 'palm', 30], [.35, 'ultiCharge', 18], [.62, 'ultiHit', 30], [.92, 'cross', 30], [1.1, 'idle', 10]], m: 0, sp: true, down: true, launch: true, grab: true, fixDmg: 10 },
   RP: { dur: 1.2, hit: 1.0, dmg: 15, reach: 1.3, h: 'high', p: [[0, 'windR', 26], [.12, 'palm', 30], [.4, 'idle', 14], [.62, 'windR', 24], [.9, 'cross', 32], [1.1, 'idle', 10]], m: 0, sp: true, down: true, launch: true, rope: true },
@@ -395,6 +396,8 @@ export class Arena {
   // turunkan kualitas otomatis bila laptop/HP berat: 1) resolusi, 2) bayangan
   autoDown() { this.lvl = (this.lvl || 0) + 1; if (this.lvl === 1) this.R.setPixelRatio(1); else if (this.lvl === 2) this.R.setPixelRatio(.8); else if (this.lvl === 3) { this.R.setPixelRatio(.65); this.crowd.visible = false; } this._w = 0; return this.lvl <= 3; }
   gfx(level) { const lo = level === 'rendah'; this.R.setPixelRatio(this.slow ? .6 : lo ? .75 : Math.min(devicePixelRatio, 1)); this.crowd.visible = !['gunung', 'karang', 'hutan', 'padang', 'gua'].includes(this.theme); this._w = 0; }
+  fist(x, y, dir) { if (!this.fistTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.shadowColor = '#ffb020'; g.shadowBlur = 18; g.font = '92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(64, 64); g.rotate(-Math.PI / 2); g.fillText('👊', 0, 6); this.fistTex = new THREE.CanvasTexture(c); this.fistTex.colorSpace = THREE.SRGBColorSpace; }
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.fistTex, transparent: true, depthWrite: false })); m.material.rotation = dir > 0 ? 0 : Math.PI; m.position.set(x, y, .45); m.scale.setScalar(.3); this.S.add(m); this.sparks.push({ m, t: 0, fist: dir }); }
   spark(x, y, col = '#ffe066', big = false) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); m.position.set(x, y, .4); m.scale.setScalar(.2); this.S.add(m); this.sparks.push({ m, t: 0, big }); if (big) { this.hitLight.color.set(col); this.hitLight.position.set(x, y, .8); this.hitLight.intensity = 7; } }
   // bola energi: inti bercahaya + pendar
   ball(col) { const g = new THREE.Group(); const core = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })); const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); glow.scale.setScalar(1.1); g.add(core, glow); g.userData.glow = glow; this.S.add(g); return g; }
@@ -403,7 +406,7 @@ export class Arena {
     const c = this.R.domElement, w = c.clientWidth, h = c.clientHeight;
     if (w !== this._w || h !== this._h) { this._w = w; this._h = h; this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     this.crowd.children.forEach(o => o.position.y = o.userData.h / 2 + .18 + Math.max(0, Math.sin(now / 180 + o.userData.ph)) * (hype ? .12 : .03));
-    for (let i = this.sparks.length - 1; i >= 0; i--) { const s = this.sparks[i], life = s.big ? .5 : .28; s.t += dt; s.m.scale.setScalar((s.big ? 1.6 : .7) * Math.min(1, s.t * 8)); s.m.material.opacity = 1 - s.t / life; if (s.t > life) { this.S.remove(s.m); this.sparks.splice(i, 1); } }
+    for (let i = this.sparks.length - 1; i >= 0; i--) { const s = this.sparks[i], life = s.fist ? .16 : s.big ? .5 : .28; s.t += dt; if (s.fist) { s.m.position.x += s.fist * dt * 3; s.m.scale.setScalar(.3 + s.t * 2.2); } else s.m.scale.setScalar((s.big ? 1.6 : .7) * Math.min(1, s.t * 8)); s.m.material.opacity = 1 - s.t / life; if (s.t > life) { this.S.remove(s.m); this.sparks.splice(i, 1); } }
     this.hitLight.intensity *= Math.pow(.002, dt);
     this.R.render(this.S, this.cam);
   }
@@ -528,13 +531,14 @@ export class Match {
     }
     let key = btn;
     if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; }
-    else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR' || btn === 'WK' || btn === 'SW' || btn === 'PA' || btn === 'CN' || btn === 'GP' || btn === 'GF' || btn === 'TH' || btn === 'RP' || btn === 'RT' || btn === 'SK') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
+    else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR' || btn === 'WK' || btn === 'SW' || btn === 'PA' || btn === 'CN' || btn === 'GP' || btn === 'GF' || btn === 'TG' || btn === 'TH' || btn === 'RP' || btn === 'RT' || btn === 'SK') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
     else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
     const mv = MOVES[CHARS[p.ci].style]?.[key]; p.vi = (p.vi || 0) + 1; p.seq = mv ? mv[p.vi % mv.length] : a.p;
     p.act = a; p.actKey = key; p.t = 0; if (this.cfg.dummy) this.cfg.onEvent?.({ type: 'act', key, by: p.k }); p.hitDone = false; p.landed = false; p.msd = 0; p.rn = 0; p.rhits = 0; p.gst = 0; p.slam = 0; p.thrown = 0; p.rst = 0; p.rk = 0;
-    if (a.multi) { p.vy = 4.6; p.y = .001; p.vx = p.face * 3.4; p.f.grounded = false; p.mh = 0; snd(300, .3, 'sawtooth', .06); }
+    if (a.multi && a.fists) { p.mh = 0; snd(520, .2, 'square', .06); }
+    else if (a.multi) { p.vy = 4.6; p.y = .001; p.vx = p.face * 3.4; p.f.grounded = false; p.mh = 0; snd(300, .3, 'sawtooth', .06); }
     if (a.leap) { const o = this.P[1 - p.k]; p.vy = 5.2; p.y = .001; p.vx = Math.max(-8, Math.min(8, (o.x - p.face * .75 - p.x) / .69)); p.f.grounded = false; snd(330, .3, 'sawtooth', .07); }
     if (a.rise) { p.vy = 7; p.y = .001; p.vx = p.face * 1.3; p.f.grounded = false; snd(240, .25, 'sawtooth', .08); }
     if (a.super) { snd(180, .7, 'sawtooth', .12); this.say(CHARS[p.ci].ulti.toUpperCase() + '!', .9); }
@@ -661,8 +665,9 @@ export class Match {
         if (a.super) { const L = this.ar.ultiLight; L.color.set(this.cfg.aura?.[k] || '#4df3ff'); L.position.set(p.x + p.face * .4, 1.3, .6); L.intensity = 9 * Math.sin(Math.min(1, p.t / a.dur) * Math.PI); }
         if (a.super && p.t > .05 && p.t < Math.min(a.dur - .2, 1.4)) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; p.x -= sd * 7.5 * dt; } // super: mundur sampai ujung arena
         if (a.dash && p.t > .08 && p.t < a.hit) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; p.x += (o.x - sd * .75 - p.x) * Math.min(1, dt * 16); if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .04; this.ar.spark(p.x + p.face * .5, 1.35, '#ffcf4a'); } }
-        if (a.multi) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; if (p.t < .7) { p.x += (o.x - sd * .85 - p.x) * Math.min(1, dt * 9); p.vx = 0; } p.spin = p.f.cl ? 0 : p.t < .72 ? (p.t / .72) * Math.PI * 4 : 0;
-          if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .03; for (let i = 0; i < 2; i++) { const an = Math.random() * 6.28, wx = p.x + Math.cos(an) * .7, wy = p.y + .7 + Math.random() * 1.1; this.ar.spark(wx, wy, i ? '#bff6ff' : '#ffffff'); } }
+        if (a.multi) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; if (p.t < .7) { p.x += (o.x - sd * .85 - p.x) * Math.min(1, dt * 9); p.vx = 0; } p.spin = a.fists || p.f.cl ? 0 : p.t < .72 ? (p.t / .72) * Math.PI * 4 : 0;
+          if (a.fists && p.t > .08 && p.t < .85 && (p._fs = (p._fs || 0) - dt) <= 0) { p._fs = .025; const fx = p.x + sd * (.45 + Math.random() * .45), fy = p.y + .95 + Math.random() * .75; this.ar.fist(fx, fy, sd); this.emit({ ev: 'fist', x: fx, y: fy, d: sd }); }
+          if (!a.fists && (p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .03; for (let i = 0; i < 2; i++) { const an = Math.random() * 6.28, wx = p.x + Math.cos(an) * .7, wy = p.y + .7 + Math.random() * 1.1; this.ar.spark(wx, wy, i ? '#bff6ff' : '#ffffff'); } }
           while (p.mh < a.multi.length && p.t >= a.multi[p.mh]) { const last = p.mh === a.multi.length - 1; p.mh++; const hx = p.x + p.face * .9; this.ar.spark(hx, p.y + 1.2, '#9ff3ff', true); this.emit({ ev: 'spark', x: hx, y: p.y + 1.2, c: '#9ff3ff', big: true }); snd(500 + p.mh * 120, .08, 'triangle', .08);
             this.hurt(p, o, Object.assign({}, a, { air: false, down: last, launch: last })); if (!last) o.kb = p.face * 1.2; } }
         if (a.rise && p.t < .5 && (p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .035; const fx = p.x + p.face * .35, fy = p.y + 1.9; this.ar.spark(fx, fy, '#ff8a1a'); this.emit({ ev: 'spark', x: fx, y: fy, c: '#ff8a1a' }); }
@@ -945,6 +950,7 @@ export class Match {
     if (m.ev === 'st') this.snap = m;
     else if (m.ev === 'say') this.ui.say(m.t);
     else if (m.ev === 'spark') this.ar.spark(m.x, m.y, m.c, m.big);
+    else if (m.ev === 'fist') this.ar.fist(m.x, m.y, m.d);
     else if (m.ev === 'fx') this.fxAdd(m);
     else if (m.ev === 'combo') this.ui.combo(m.k, m.n);
     else if (m.ev === 'ctr') this.ui.banner(m.k, m.t);
