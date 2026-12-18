@@ -287,7 +287,8 @@ export class Arena {
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, color: '#7dff5a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .35 })); gl.scale.set(W * 1.2, .9, 1); gl.position.y = H * .86; g.add(gl);
     g.visible = false; this.S.add(g); return g;
   }
-  fxMesh(kind) {
+  fxMesh(kind) { this._fxT = this._fxT || {}; const T = this._fxT[kind] || (this._fxT[kind] = this.fxMake(kind)); const g = T.clone(); g.userData = { ...T.userData }; if (T.userData.tw) g.userData.tw = [g.children[0], g.children[1]]; if (T.userData.fl) g.userData.fl = g.children[T.children.indexOf(T.userData.fl)]; if (T.userData.petal) g.userData.petal = g.children[T.children.indexOf(T.userData.petal)]; return g; }
+  fxMake(kind) {
     const G = this._fxg || (this._fxg = { cyl: new THREE.CylinderGeometry(1, 1, 1, 8), cone: new THREE.ConeGeometry(1, 1, 8), ico: new THREE.IcosahedronGeometry(1, 0) });
     const B = (c) => new THREE.MeshBasicMaterial({ color: c }), S = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, metalness: .2 });
     const part = (geo, mat, sx, sy, sz, y) => { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.y = y; return m; };
@@ -916,7 +917,7 @@ export class Match {
     f.root.traverse(m => { if (m.isMesh) m.material.opacity = sh.op; }); f.update(dt);
   }
   // kompilasi shader di awal supaya tidak patah-patah saat jurus/super pertama kali keluar
-  warm() { const sh = this.P.filter(p => p.shadow); sh.forEach(p => p.shadow.f.root.visible = true); this.P.forEach(p => { p.drg?.d.forEach(d => d.visible = true); if (p.gar) p.gar.g.visible = true; }); const b = this.ar.ball('#ffffff'); this.ar.spark(0, -5, '#fff', true); try { this.ar.R.compile(this.ar.S, this.ar.cam); } catch (e) { } this.ar.S.remove(b); this.ar.hitLight.intensity = 0; sh.forEach(p => p.shadow.f.root.visible = false); this.P.forEach(p => { if (p.gar) p.gar.g.visible = false; }); this.P.forEach(p => p.drg?.d.forEach(d => d.visible = false)); }
+  warm() { const sh = this.P.filter(p => p.shadow); sh.forEach(p => p.shadow.f.root.visible = true); this.P.forEach(p => { p.drg?.d.forEach(d => d.visible = true); if (p.gar) p.gar.g.visible = true; }); const b = this.ar.ball('#ffffff'); this.ar.spark(0, -5, '#fff', true); this.ar.fist(0, -5, 1); const wf = ['arrow', 'rocket', 'rock', 'sakura', 'cannon', 'bot', 'tornado', 'fire'].map(k => { const m = this.ar.fxMesh(k); m.position.set(0, 1, 0); this.ar.S.add(m); return m; }); this.P.forEach(p => { if (p.kl) { p.kl.f.root.visible = true; if (p.kl.gun) p.kl.gun.visible = true; } }); try { this.ar.R.compile(this.ar.S, this.ar.cam); } catch (e) { } this.ar.S.remove(b); wf.forEach(m => this.ar.S.remove(m)); this.P.forEach(p => { if (p.kl) { p.kl.f.root.visible = false; if (p.kl.gun) p.kl.gun.visible = false; } }); this.ar.hitLight.intensity = 0; sh.forEach(p => p.shadow.f.root.visible = false); this.P.forEach(p => { if (p.gar) p.gar.g.visible = false; }); this.P.forEach(p => p.drg?.d.forEach(d => d.visible = false)); }
   // ---------- efek jurus & super lempar/hujan (panah, meriam, batu, roket, api) ----------
   fxShot(kind, p, o, T) { this.fxAdd({ kind, k: p.k, m: 'line', x0: p.x + p.face * .5, y0: p.y + 1.35, ox: 0, oy: 1.2, T: Math.max(.12, T), cnt: 0 }); }
   fxRain(kind, p, o) { const rx = (Math.random() - .5) * 1.6; this.fxAdd({ kind, k: p.k, m: 'line', x0: o.x + rx - p.face * 1.2, y0: 6.5 + Math.random(), ox: rx * .25, oy: .5 + Math.random() * 1.1, T: .32 + Math.random() * .1, cnt: 1 }); }
@@ -926,7 +927,7 @@ export class Match {
     const L = this.fx || []; for (let i = L.length - 1; i >= 0; i--) { const f = L[i]; f.t += dt; const d = this.P[1 - f.k]; let done = false, vx, vy;
       if (f.m === 'line') { const tx = (d ? d.x : f.x0) + f.ox, ty = (d ? d.y : 0) + f.oy, k = Math.min(1, f.t / f.T), nx = f.x0 + (tx - f.x0) * k, ny = f.y0 + (ty - f.y0) * k + (f.arc ? Math.sin(k * Math.PI) * f.arc : 0); vx = nx - f.x; vy = ny - f.y; f.x = nx; f.y = ny; done = k >= 1; }
       else { f.vy -= 14 * dt; f.x += f.vx * dt; f.y += f.vy * dt; vx = f.vx; vy = f.vy; done = f.y < 0 && f.vy < 0 || f.t > f.T; }
-      f.o.position.set(f.x, f.y, .25); if (f.kind === 'tornado') { f.o.userData.tw.forEach((m, j) => m.rotation.y += dt * (j ? -14 : 18)); f.o.rotation.z = Math.sin(f.t * 9) * .08; if (Math.random() < .5) this.ar.spark(f.x + (Math.random() - .5) * .8, Math.random() * 1.6, '#e8fbff'); } else if (f.kind === 'bot') { f.o.rotation.z = Math.sin(f.t * 30) * .3; f.o.rotation.y = vx > 0 ? .4 : Math.PI - .4; } else if (f.kind === 'rock') { f.o.rotation.x += dt * 7; f.o.rotation.y += dt * 5; } else if (vx || vy) f.o.rotation.z = Math.atan2(vy, vx) - Math.PI / 2;
+      f.o.position.set(f.x, f.y, .25); if (f.kind === 'tornado') { f.o.userData.tw.forEach((m, j) => m.rotation.y += dt * (j ? -14 : 18)); f.o.rotation.z = Math.sin(f.t * 9) * .08; if (Math.random() < .15) this.ar.spark(f.x + (Math.random() - .5) * .8, Math.random() * 1.6, '#e8fbff'); } else if (f.kind === 'bot') { f.o.rotation.z = Math.sin(f.t * 30) * .3; f.o.rotation.y = vx > 0 ? .4 : Math.PI - .4; } else if (f.kind === 'rock') { f.o.rotation.x += dt * 7; f.o.rotation.y += dt * 5; } else if (vx || vy) f.o.rotation.z = Math.atan2(vy, vx) - Math.PI / 2;
       if (f.o.userData.petal) f.o.userData.petal.rotation.x += dt * 9;
       if (f.o.userData.fl) f.o.userData.fl.scale.setScalar(f.o.userData.fs * (1 + Math.sin(f.t * 40) * .2));
       if (done || f.t > 3) { this.ar.S.remove(f.o); L.splice(i, 1);
