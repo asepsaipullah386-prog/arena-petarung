@@ -115,10 +115,13 @@ function tournAfter(win) {
 }
 
 // ---------- pertarungan ----------
+// suara penyiar (ElevenLabs) untuk ronde, mulai, K.O., menang
+const VO = {}; for (const n of ['round1', 'round2', 'final', 'fight', 'ko', 'perfect', 'youwin', 'draw']) { const a = new Audio('vo/' + n + '.mp3'); a.preload = 'auto'; VO[n] = a; }
+function voice(t) { if (!t || !audio.sfx) return; const n = t === 'RONDE 1' ? 'round1' : t === 'RONDE 2' ? 'round2' : t === 'RONDE TERAKHIR' || /^RONDE \d/.test(t) ? 'final' : t === 'MULAI!' ? 'fight' : t === 'K.O.!' ? 'ko' : t === 'SEMPURNA!' ? 'perfect' : t === 'SERI' ? 'draw' : / MENANG!?$/.test(t) && !(match && match.cfg.watch) && t.startsWith(me.name + ' ') ? 'youwin' : null; const a = n && VO[n]; if (!a) return; try { a.currentTime = 0; a.volume = .9; a.play().catch(() => { }); } catch (e) { } }
 const ui = {
   names(a, b) { $('n0').textContent = a; $('n1').textContent = b; },
   wins(a, b) { [a, b].forEach((n, k) => $('w' + k).querySelectorAll('i').forEach((i, j) => i.classList.toggle('on', j < n))); },
-  say(t) { const e = $('msg'); e.textContent = t; e.classList.remove('mpop'); if (t) { void e.offsetWidth; e.classList.add('mpop'); } },
+  say(t) { voice(t); const e = $('msg'); e.textContent = t; e.classList.remove('mpop'); if (t) { void e.offsetWidth; e.classList.add('mpop'); } },
   cap(k, n, c) { const e = $('cap'); if (k < 0) { e.className = ''; document.body.classList.remove('cine'); return; } document.body.classList.add('cine'); e.innerHTML = '<b>' + esc(n) + '</b><span>' + esc(c) + '</span>'; e.className = 'on ' + (k ? 'r' : 'l'); },
   banner(k, t) { const e = $('ctr' + k); e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
   combo(k, n) { const e = $('cmb' + k); e.innerHTML = '<b>' + n + '</b> HITS'; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 900); },
