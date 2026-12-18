@@ -31,7 +31,15 @@ const SCR = ['nameS', 'home', 'select', 'path', 'room', 'rank', 'shop', 'set'];
 let stack = [];
 function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if (push && stack.at(-1) !== id) stack.push(id); if (id === 'home') stack = ['home']; }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { snd(500, .05, 'triangle', .06); stack.pop(); if (stack.at(-1) === 'room' || stack.at(-1) === undefined) stack = ['home']; leaveRoom(); show(stack.at(-1) || 'home', false); });
-function paintMe() { $('meName').textContent = me.name || '-'; $('meCoin').textContent = me.coins; $('meRec').textContent = me.wins + ' M · ' + me.losses + ' K'; $('shopCoin').textContent = me.coins; }
+const RANKS = [['BRONZE', '#cd8a4a', '🥉'], ['SILVER', '#c8d2dc', '🥈'], ['GOLD', '#ffd23a', '🥇'], ['PLATINUM', '#7fe8e0', '💠'], ['DIAMOND', '#8ab8ff', '💎'], ['LEGEND', '#ff6ad8', '👑']];
+function rankOf(w) { const lv = Math.floor(w / 5), t = Math.min(RANKS.length - 1, Math.floor(lv / 3)), r = RANKS[t]; return t === RANKS.length - 1 ? [r[0], r[1], r[2]] : [r[0] + ' ' + ['III', 'II', 'I'][lv % 3], r[1], r[2]]; }
+function paintMe() { $('meName').textContent = me.name || '-'; $('meCoin').textContent = me.coins; $('meRec').textContent = me.wins + ' M · ' + me.losses + ' K'; $('shopCoin').textContent = me.coins; const [rn, rc, ri] = rankOf(me.wins || 0); $('meRank').textContent = rn; $('meRank').style.color = rc; $('meShield').textContent = ri; }
+const pop = (t, m) => { $('popT').textContent = t; $('popM').textContent = m; $('pop').hidden = false; }; $('popOk').onclick = () => $('pop').hidden = true;
+document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { snd(720, .05, 'triangle', .06); const x = b.dataset.x;
+  if (x === 'feedback') location.href = 'mailto:asepsaipullah386@gmail.com?subject=' + encodeURIComponent('Feedback Arena Bertanding') + '&body=' + encodeURIComponent('Nama: ' + (me.name || '') + '\n\nMasukan:\n');
+  else if (x === 'admin') pop('Chat Admin', 'Kirim pesan ke admin lewat email: asepsaipullah386@gmail.com');
+  else if (x === 'tokochar') pop('Toko Karakter', 'Semua 7 petarung sudah terbuka gratis. Petarung baru akan dijual di sini nanti.');
+  else if (x === 'iklan') pop('Iklan +10 Poin', 'Tonton iklan untuk dapat 10 poin. Fitur ini aktif di versi Play Store.'); });
 
 // ---------- nama wajib ----------
 const validName = v => { v = String(v || '').replace(/\s+/g, ' ').trim(); return v.length >= 3 && v.length <= 16 && /^[\p{L}\p{N} ._-]+$/u.test(v) ? v : ''; };

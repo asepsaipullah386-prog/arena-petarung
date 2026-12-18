@@ -93,7 +93,19 @@ body.watching #ctl{display:none!important}
 #home{background:linear-gradient(180deg,#2a0f3fcc 0%,#7a1f3ab0 38%,#e8642a90 70%,#2a0f1ff0 100%),url(bg/gunung.webp) center/cover}
 #home .wrap{max-width:980px}
 .hm{display:grid;grid-template-columns:1fr;gap:6px;align-items:center}
-@media (orientation:landscape) and (min-width:600px){.hm{grid-template-columns:1fr 1.1fr;gap:18px}}
+@media (orientation:landscape) and (min-width:600px){.hm{grid-template-columns:.85fr 1fr 1.1fr;gap:14px}.side{order:-1}}
+.prof{display:flex;align-items:center;gap:10px;background:#0b0818d9;border:2px solid #d9a441;border-radius:8px;padding:6px 10px;box-shadow:0 4px 0 #0008}
+.prof .sh{font-size:34px;filter:drop-shadow(0 2px 0 #0008)}.prof div{flex:1;min-width:0}
+.prof b{display:block;font:900 16px/1.1 "Baloo 2",system-ui;color:#fff;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prof .rkx{display:block;font:900 13px/1.1 "Baloo 2",system-ui;letter-spacing:.06em}.prof .pt{display:block;font:800 12px/1.2 system-ui;color:#ffd23a}
+.prof button{background:#ffffff1a;border:1px solid #ffffff33;border-radius:6px;padding:4px 7px;font-size:12px}
+.sbtn{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.sbtn .mode{height:40px;padding:0 10px;margin:0!important}.sbtn .mode b{font-size:clamp(13px,3.4vw,16px);white-space:nowrap}
+.sbtn .mode:nth-child(odd){margin-right:16px!important}.sbtn .mode:nth-child(even){margin-left:10px!important}
+@media (orientation:portrait){.sbtn{display:grid;grid-template-columns:1fr 1fr}.sbtn .mode{margin:0!important}.sbtn .mode:last-child{grid-column:1/-1}}
+@media (orientation:landscape) and (max-height:500px){.sbtn .mode{height:32px}.sbtn{gap:4px}.prof{padding:4px 8px}.prof .sh{font-size:26px}}
+#pop{position:fixed;inset:0;z-index:500;background:#0009;display:grid;place-items:center}#pop[hidden]{display:none}
+#pop .bx{background:#14213d;border:3px solid #ffd23a;border-radius:14px;padding:18px;max-width:340px;width:90%;text-align:center}#pop h3{font-size:22px;margin-bottom:6px}#pop p{font-size:14px;opacity:.9;margin-bottom:12px}
 #home .logo{text-align:center;margin:4px 0}
 #home .logo b{display:block;font:900 clamp(42px,10vw,78px)/.9 "Baloo 2",system-ui;font-style:italic;letter-spacing:.01em;transform:rotate(-4deg) skewX(-6deg);
  background:linear-gradient(180deg,#fff6a8 0%,#ffd23a 35%,#ff8a1a 65%,#d8261a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
@@ -117,9 +129,17 @@ body.watching #ctl{display:none!important}
 .load{text-align:center;margin-top:12px}
 .load i{display:block;height:6px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin:6px auto 0;max-width:280px}.load i u{display:block;height:100%;width:0;background:var(--c)}
 </style>
+<div id="pop" hidden><div class="bx"><h3 id="popT"></h3><p id="popM"></p><button class="btn" id="popOk" style="width:100%">OK</button></div></div>
 <div class="scr" id="home" hidden><div class="wrap"><div class="hm">
-  <div><div class="logo"><b>ARENA<br>BERTANDING</b><span>Adu jurus para petarung</span></div>
-  <div class="me"><span class="pill" id="meName">-</span><span class="pill">🪙 <b id="meCoin">0</b></span><span class="pill" id="meRec">0 M · 0 K</span><button class="pill" id="meEdit">Ganti nama</button></div></div>
+  <div class="side"><div class="prof"><span class="sh" id="meShield">🛡️</span><div><b id="meName">-</b><span class="rkx" id="meRank">BRONZE III</span><span class="pt">🪙 <span id="meCoin">0</span> POIN · <span id="meRec">0 M · 0 K</span></span></div><button id="meEdit" title="Ganti nama">✏️</button></div>
+  <div class="sbtn">
+    <button class="mode" data-x="feedback" style="--a:#7a5cff;--b:#3a1f9a"><b>Feedback</b></button>
+    <button class="mode" data-x="admin" style="--a:#e0457b;--b:#7a1038"><b>Chat Admin</b></button>
+    <button class="mode" data-x="tokochar" style="--a:#00b3a4;--b:#005a52"><b>Toko Karakter</b></button>
+    <button class="mode" data-go="shop" style="--a:#3d6bff;--b:#12308a"><b>Toko Skin</b></button>
+    <button class="mode" data-x="iklan" style="--a:#c98a1a;--b:#6a4200"><b>Iklan +10 Poin</b></button>
+  </div></div>
+  <div><div class="logo"><b>ARENA<br>BERTANDING</b><span>Adu jurus para petarung</span></div></div>
   <div><span class="pm">◂ PILIH MODE ▸</span>
   <div class="modes">
     <button class="mode" data-go="room" style="--a:#8a3ff0;--b:#3a138a"><i>🌐</i><b>Online</b><span class="live">LIVE</span></button>
