@@ -39,7 +39,8 @@ body.cine #hud,body.cine #ctl,body.cine #pauseB{visibility:hidden}
 .wrapseg{flex-wrap:wrap;margin-top:4px}.wrapseg button{flex:1 1 28%;min-height:40px}
 .sa.jb{margin-top:3px;border-color:#ff8a1a88}.sa.jb i{background:#ff8a1a}.sa.jb::after{content:'JURUS'}
 .k.off{visibility:hidden;pointer-events:none}.k:not(.off)#kJ,.k:not(.off)#kSA{animation:kPop .35s cubic-bezier(.2,1.6,.4,1)}#kJ:not(.off){box-shadow:0 0 16px #ff8a1a}#kSA:not(.off){background:var(--c);color:#062a30;box-shadow:0 0 16px var(--c)}@keyframes kPop{from{transform:scale(.3)}}
-.k.blk{grid-column:1/3;width:100%;height:46px;border-radius:16px;background:#6b7a8f99}
+.k.up{background:#3aa86b99;font-size:12px}.k.dn{width:100%;height:46px;border-radius:16px;background:#8a6a2f99;font-size:12px}
+.k.blk{grid-column:2/4;width:100%;height:46px;border-radius:16px;background:#6b7a8f99}
 .gpuTip{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;width:min(92vw,520px);background:#3a1010ee;border:2px solid #ff8a8a;border-radius:12px;padding:8px 12px;font-size:12px;text-align:center}
 body.watching #ctl{display:none!important}
 #msg.mpop{animation:mPop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes mPop{from{transform:scale(1.5);opacity:0}}
@@ -325,13 +326,13 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 #stick{width:150px;height:150px;border-radius:50%;background:#ffffff14;border:3px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0008}
 #stick .ar{position:absolute;font-size:14px;opacity:.6;font-weight:800}
-.pad{display:grid;grid-template-columns:repeat(2,78px);gap:8px;pointer-events:auto;justify-items:center}
+.pad{display:grid;grid-template-columns:repeat(3,78px);gap:8px;pointer-events:auto;justify-items:center}
 .k{width:78px;height:78px;border-radius:50%;border:3px solid #ffffffcc;font-weight:800;font-size:13px;line-height:1;display:grid;place-items:center;text-align:center;touch-action:none}
 .k.p{background:#e6394699}.k.kk{background:#2e7dd799}.k:active,.k.on{filter:brightness(1.6);transform:scale(.94)}
 .k small{display:block;font-size:10px;opacity:.85}
 .sprow{grid-column:1/4;display:flex;gap:8px;width:100%}.k.sp{background:#ff8a1a99}#kSA{background:#073a44;border-color:var(--c)}#kSA.ready{background:var(--c);color:#062a30;box-shadow:0 0 16px var(--c)}
-@media (max-width:420px){#stick{width:128px;height:128px}#knob{width:56px;height:56px;margin:-28px 0 0 -28px}.pad{grid-template-columns:repeat(2,70px);gap:8px}.k{width:70px;height:70px}}
-@media (max-height:430px){#stick{width:120px;height:120px}#knob{width:52px;height:52px;margin:-26px 0 0 -26px}.pad{grid-template-columns:repeat(2,64px)}.k{width:64px;height:64px}}
+@media (max-width:420px){#stick{width:128px;height:128px}#knob{width:56px;height:56px;margin:-28px 0 0 -28px}.pad{grid-template-columns:repeat(3,70px);gap:8px}.k{width:70px;height:70px}}
+@media (max-height:430px){#stick{width:120px;height:120px}#knob{width:52px;height:52px;margin:-26px 0 0 -26px}.pad{grid-template-columns:repeat(3,64px)}.k{width:64px;height:64px}}
 </style>
 <div id="vs" hidden><div class="vh l"><img id="vsI0" alt=""><div class="vn"><b id="vsN0"></b><span id="vsC0"></span></div></div><div class="vh r"><img id="vsI1" alt=""><div class="vn"><b id="vsN1"></b><span id="vsC1"></span></div></div><div class="vsT">VS</div><div class="vsS" id="vsS"></div></div>
 <div id="cap"></div>
@@ -343,11 +344,11 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 <div id="msg"></div><div class="cmb" id="cmb0"></div><div class="cmb" id="cmb1"></div><div class="ctr" id="ctr0"></div><div class="ctr" id="ctr1"></div>
 <button id="pauseB" hidden aria-label="Pengaturan">⚙</button>
 <div id="ctl" hidden>
-  <div id="stick"><div id="knob"></div><span class="ar" style="top:6px;left:50%;transform:translateX(-50%)">LOMPAT</span><span class="ar" style="bottom:6px;left:50%;transform:translateX(-50%)">JONGKOK</span></div>
+  <div id="stick"><div id="knob"></div><span class="ar" style="left:8px;top:50%;transform:translateY(-50%)">◀</span><span class="ar" style="right:8px;top:50%;transform:translateY(-50%)">▶</span></div>
   <div class="pad">
-    <button class="k sp off" id="kJ" data-b="J">JURUS</button><button class="k off" id="kSA" data-b="SA">SUPER</button>
-    <button class="k p" data-b="P">PUKUL</button><button class="k kk" data-b="K">TENDANG</button>
-    <button class="k blk" id="kBlk">TANGKIS</button>
+    <span></span><button class="k sp off" id="kJ" data-b="J">JURUS</button><button class="k off" id="kSA" data-b="SA">SUPER</button>
+    <button class="k up" id="kUp">LOMPAT</button><button class="k p" data-b="P">PUKUL</button><button class="k kk" data-b="K">TENDANG</button>
+    <button class="k dn" id="kDn">JONGKOK</button><button class="k blk" id="kBlk">TANGKIS</button>
   </div>
 </div>
 
