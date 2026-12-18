@@ -79,10 +79,11 @@ export const DIFF = {
 
 // ---------- loader ----------
 const loader = new GLTFLoader(); const cache = {};
+let towTex = null; const towP = () => towTex ? Promise.resolve(towTex) : new THREE.TextureLoader().loadAsync('menara.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return towTex = t; }).catch(() => null);
 let garTex = null; const garP = () => garTex ? Promise.resolve(garTex) : new THREE.TextureLoader().loadAsync('garuda.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return garTex = t; }).catch(() => null);
 let nagaGeo = null, nagaNM = null, nagaMap = null; const nagaP = () => nagaGeo ? Promise.resolve(nagaGeo) : loader.loadAsync('naga.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && !nagaGeo) { nagaGeo = o.geometry; nagaNM = o.material.normalMap; nagaMap = o.material.map; } }); return nagaGeo; }).catch(() => null);
 export function preload(onProg) {
-  nagaP(); garP(); const ap = loadAnims('anims.json').catch(() => null);
+  nagaP(); garP(); towP(); const ap = loadAnims('anims.json').catch(() => null);
   const prog = CHARS.map(() => 0);
   return Promise.all([ap, ...CHARS.map((c, i) => new Promise((res, rej) => loader.load(c.file, g => { cache[c.file] = true; res(); }, e => { if (e.total) { prog[i] = e.loaded / e.total; onProg && onProg(prog.reduce((a, b) => a + b, 0) / prog.length); } }, rej)))]);
 }
@@ -240,14 +241,10 @@ export class Arena {
     rings.visible = false; this.S.add(rings); return { line, rings };
   }
   towerMesh() {
-    const W = new THREE.MeshStandardMaterial({ color: '#6b4a2b', roughness: .9 }), D = new THREE.MeshStandardMaterial({ color: '#4a3220', roughness: .9 }), Rf = new THREE.MeshStandardMaterial({ color: '#3f6b2a', roughness: .8 });
-    const g = new THREE.Group(), box = (w, h, d, x, y, z, m = W) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = box(.09, 2.2, .09, sx * .4, 1.1, sz * .4); l.rotation.z = -sx * .06; l.rotation.x = sz * .06; }
-    for (const y of [.5, 1.2]) { box(.9, .06, .06, 0, y, .42, D); box(.9, .06, .06, 0, y, -.42, D); box(.06, .06, .9, .42, y, 0, D); box(.06, .06, .9, -.42, y, 0, D); }
-    box(1.05, .1, 1.05, 0, 2.2, 0, D); box(.9, .55, .9, 0, 2.5, 0); box(.5, .18, .05, 0, 2.55, .46, new THREE.MeshBasicMaterial({ color: '#111' }));
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(.82, .6, 4), Rf); roof.position.y = 3.07; roof.rotation.y = Math.PI / 4; g.add(roof);
-    const flag = box(.03, .5, .03, 0, 3.6, 0, D); box(.3, .18, .02, .16, 3.75, 0, Rf);
-    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, color: '#4dff3a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .6 })); gl.scale.setScalar(1.6); gl.position.y = 2.5; g.add(gl); g.scale.setScalar(.82);
+    const H = 2.7, W = H * 591 / 1000, g = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: towTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, color: new THREE.Color(1.1, 1.08, 1.05) }));
+    m.position.y = H / 2; m.renderOrder = 4; g.add(m);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, color: '#7dff5a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .35 })); gl.scale.set(W * 1.2, .9, 1); gl.position.y = H * .86; g.add(gl);
     g.visible = false; this.S.add(g); return g;
   }
   fxMesh(kind) {
@@ -415,6 +412,7 @@ export class Match {
       f.root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set('#140a26'); o.material.emissive = col.clone(); o.material.emissiveIntensity = .22; o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.castShadow = false; } });
       f.root.visible = false; this.ar.S.add(f.root); p.shadow = { f, op: 0 }; }));
     if (this.P.some(p => CHARS[p.ci].dragon)) await nagaP();
+    if (this.P.some(p => CHARS[p.ci].tower)) await towP();
     if (this.P.some(p => CHARS[p.ci].garuda)) { const t = await garP(); for (const p of this.P) if (CHARS[p.ci].garuda && t) p.gar = { g: this.ar.garuda(t), st: 0 }; }
     for (const p of this.P) if (CHARS[p.ci].dragon) p.drg = { d: [this.ar.dragon('#ffb020', 24, nagaGeo, nagaNM, nagaMap), this.ar.dragon('#ff3b2a', 24, nagaGeo, nagaNM, nagaMap, '#ff5a4a')], op: [0, 0], st: [null, null] };
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
@@ -673,10 +671,10 @@ export class Match {
     const T = p.tw || (p.tw = { g: this.ar.towerMesh(), st: 0 }); const t = p.t, on = p.act?.super;
     if (!on) { if (T.st) T.st = T.st[2] > .02 ? [T.st[0], T.st[1] - dt * 4, Math.max(0, T.st[2] - dt * 3)] : 0; this.placeTower(p); return; }
     if (t > .05 && t < .6) { const sd = Math.sign(o.x - p.x) || p.face; p.x = Math.max(-5, Math.min(5, p.x - sd * 4.2 * dt)); p.face = sd; }
-    if (t < .1) T.x = null; if (T.x == null && t > .2) T.x = p.x - p.face * .9;
+    if (t < .62 || T.x == null) T.x = Math.max(-5.6, Math.min(5.6, p.x - p.face * 1.1));
     const k = Math.min(1, Math.max(0, (t - .2) / .35)), e = 1 - Math.pow(1 - k, 3), tx = T.x ?? p.x;
     T.st = [tx, -3.2 * (1 - e), t > 1.9 ? Math.max(0, 1 - (t - 1.9) * 5) : (k > 0 ? 1 : 0)];
-    if (t > .6 && t < 1.68 && (T.cd = (T.cd || 0) - dt) <= 0) { T.cd = .045; const sy = 1.7 + Math.random() * .35, sx = tx + (Math.random() - .5) * .5;
+    if (t > .6 && t < 1.68 && (T.cd = (T.cd || 0) - dt) <= 0) { T.cd = .045; const sy = 2.1 + Math.random() * .25, sx = tx + (Math.random() - .5) * 1.2;
       this.fxAdd({ kind: 'arrow', k: p.k, m: 'line', x0: sx, y0: sy, ox: (Math.random() - .5) * .3, oy: .5 + Math.random() * 1.0, T: .22 + Math.random() * .08, cnt: 1 }); if (Math.random() < .3) snd(700, .03, 'triangle', .04); }
     this.placeTower(p);
   }
