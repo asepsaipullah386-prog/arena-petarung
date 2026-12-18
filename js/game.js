@@ -6,7 +6,7 @@ import { Fighter, loadAnims } from './fighter.js';
 export const CHARS = [
   { id: 'josh', name: 'Josh', file: 'josh.glb', img: 'p/josh.webp', spd: 3.6, pow: 1, hp: 1, desc: 'Petarung jalanan. Cepat dan lincah.', ulti: 'Tinju Bayangan', style: 'box', shadow: true, jurus: 'DP' },
   { id: 'xinn', name: 'Xinn', file: 'xinn.glb', img: 'p/xinn.webp', spd: 3.1, pow: 1.15, hp: 1.05, desc: 'Pendekar kungfu. Pukulan lebih berat.', ulti: 'Naga Kembar', style: 'kf', dragon: true, jurus: 'WK' },
-  { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di sapuan.', ulti: 'Garuda Sakti', style: 'silat', garuda: true, jurus: 'SW' },
+  { id: 'yush', name: 'Yush', file: 'yush.glb', img: 'p/yush.webp', spd: 3.4, pow: 1.08, hp: 1, desc: 'Pesilat Nusantara. Seimbang, kuat di udara.', ulti: 'Garuda Sakti', style: 'silat', garuda: true, jurus: 'GF' },
   { id: 'shadee', name: 'Shadee', file: 'shadee.glb', img: 'p/shadee.webp', spd: 3.7, pow: .95, hp: .95, desc: 'Pemanah goblin. Gesit, menyerang dari jauh.', ulti: 'Hujan Panah', style: 'box', atk: 'archer', rain: 'arrow', jurus: 'PA' },
   { id: 'kyra', name: 'Kyra', file: 'kyra.glb', img: 'p/kyra.webp', spd: 3.8, pow: .97, hp: .95, desc: 'Ratu tendangan. Paling cepat.', ulti: 'Tendangan Api', style: 'kf', atk: 'kyra', rain: 'fire', jurus: 'WK' },
   { id: 'basalt', name: 'Basalt', file: 'basalt.glb', img: 'p/basalt.webp', spd: 2.7, pow: 1.22, hp: 1.15, desc: 'Raksasa batu. Lambat tapi sangat keras.', ulti: 'Batu Langit', style: 'box', atk: 'brute', rain: 'rock', jurus: 'GP', noFix: true },
@@ -38,6 +38,7 @@ const A = {
   DP: { dur: .72, hit: .3, dmg: 14, reach: 1.25, h: 'high', p: [[0, 'windR', 26], [.2, 'cross', 34], [.5, 'idle', 10]], m: 0, dash: true, down: true, launch: true, sp: true },
   DR: { dur: .98, hit: .62, dmg: 13, reach: 99, h: 'high', p: [[0, 'windL', 24], [.12, 'palm', 30], [.82, 'idle', 10]], m: 0 },
   WK: { dur: 1.0, hit: 9, dmg: 5, reach: 1.45, h: 'mid', p: [[0, 'crouch', 30], [.1, 'flykick', 26], [.3, 'sidekick', 30], [.5, 'flykick', 30], [.62, 'sidekick', 34], [.85, 'idle', 10]], m: 0, multi: [.3, .5, .66], sp: true },
+  GF: { dur: .8, hit: .45, dmg: 14, reach: 1.4, h: 'high', p: [[0, 'crouch', 30], [.12, 'flykick', 26], [.7, 'idle', 10]], m: 0, sp: true, down: true, launch: true, leap: true },
   PA: { dur: .7, hit: .42, dmg: 12, reach: 1.2, h: 'high', p: [[0, 'windR', 24], [.18, 'palm', 30], [.55, 'idle', 10]], m: 0, sp: true, msl: 'arrow' },
   CN: { dur: .8, hit: .45, dmg: 14, reach: 1.2, h: 'high', p: [[0, 'windR', 22], [.2, 'cross', 30], [.6, 'idle', 10]], m: 0, sp: true, msl: 'cannon', down: true },
   GP: { dur: .9, hit: .5, dmg: 15, reach: 1.4, h: 'low', p: [[0, 'crouch', 24], [.25, 'ultiHit', 26], [.65, 'idle', 10]], m: 0, sp: true, down: true, dash: true, quake: true },
@@ -429,13 +430,14 @@ export class Match {
     }
     let key = btn;
     if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; }
-    else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR' || btn === 'WK' || btn === 'SW' || btn === 'PA' || btn === 'CN' || btn === 'GP') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
+    else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR' || btn === 'WK' || btn === 'SW' || btn === 'PA' || btn === 'CN' || btn === 'GP' || btn === 'GF') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
     else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
     const mv = MOVES[CHARS[p.ci].style]?.[key]; p.vi = (p.vi || 0) + 1; p.seq = mv ? mv[p.vi % mv.length] : a.p;
     p.act = a; p.actKey = key; p.t = 0; if (this.cfg.dummy) this.cfg.onEvent?.({ type: 'act', key, by: p.k }); p.hitDone = false; p.landed = false; p.msd = 0; p.rn = 0; p.rhits = 0;
     if (a.multi) { p.vy = 4.6; p.y = .001; p.vx = p.face * 3.4; p.f.grounded = false; p.mh = 0; snd(300, .3, 'sawtooth', .06); }
+    if (a.leap) { const o = this.P[1 - p.k]; p.vy = 5.2; p.y = .001; p.vx = Math.max(-8, Math.min(8, (o.x - p.face * .75 - p.x) / .69)); p.f.grounded = false; snd(330, .3, 'sawtooth', .07); }
     if (a.rise) { p.vy = 7; p.y = .001; p.vx = p.face * 1.3; p.f.grounded = false; snd(240, .25, 'sawtooth', .08); }
     if (a.super) { snd(180, .7, 'sawtooth', .12); this.say(CHARS[p.ci].ulti.toUpperCase() + '!', .9); }
     else snd(700 - a.dmg * 25, .05, 'triangle', .05);
@@ -564,6 +566,7 @@ export class Match {
           while (p.mh < a.multi.length && p.t >= a.multi[p.mh]) { const last = p.mh === a.multi.length - 1; p.mh++; const hx = p.x + p.face * .9; this.ar.spark(hx, p.y + 1.2, '#9ff3ff', true); this.emit({ ev: 'spark', x: hx, y: p.y + 1.2, c: '#9ff3ff', big: true }); snd(500 + p.mh * 120, .08, 'triangle', .08);
             this.hurt(p, o, Object.assign({}, a, { air: false, down: last, launch: last })); if (!last) o.kb = p.face * 1.2; } }
         if (a.rise && p.t < .5 && (p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .035; const fx = p.x + p.face * .35, fy = p.y + 1.9; this.ar.spark(fx, fy, '#ff8a1a'); this.emit({ ev: 'spark', x: fx, y: fy, c: '#ff8a1a' }); }
+        if (a.leap && p.t < a.hit + .1 && (p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .03; const fx = p.x - p.face * .3, fy = p.y + .9 + Math.random() * .6; this.ar.spark(fx, fy, '#ffc23a'); this.emit({ ev: 'spark', x: fx, y: fy, c: '#ffc23a' }); }
         if (a.msl && !p.msd) { p.msd = 1; this.fxShot(a.msl, p, o, a.hit - p.t); }
         if (a.super && CHARS[p.ci].rain && p.t > .35 && p.t < 1.55 && (p.rn = (p.rn || 0) - dt) <= 0) { p.rn = .085; this.fxRain(CHARS[p.ci].rain, p, o); }
         if (a.quake && !p.hitDone && p.t >= a.hit) this.fxQuake(p, o);
@@ -620,9 +623,10 @@ export class Match {
     const G = p.gar, t = p.t, on = p.act?.super;
     if (!on) { G.st = G.st && G.st[2] > .02 ? [G.st[0], G.st[1] + dt * 2.5, Math.max(0, G.st[2] - dt * 4), G.st[3], G.st[4], 6, 0, 0, 0] : 0; this.placeGaruda(p, dt); return; }
     if (t < .08) G.n = 0;
+    if (t > .05 && t < .6) { const sd = Math.sign(o.x - p.x) || p.face; p.x = Math.max(-5, Math.min(5, p.x - sd * 4.2 * dt)); p.face = sd; }
     // terbang di atas Yush, ikut ke mana pun Yush berada
     const k = Math.min(1, Math.max(0, (t - .05) / .45)), e = 1 - Math.pow(1 - k, 3), x = p.x - p.face * .15, y = .45 + e * .6 + Math.sin(t * 5) * .06;
-    const op = t > 1.95 ? Math.max(0, 1 - (t - 1.95) * 5) : Math.min(1, k * 2), sc = (.3 + .2 * e), shoot = t > .55 && t < 1.7 ? 1 : 0;
+    const op = t > 1.95 ? Math.max(0, 1 - (t - 1.95) * 5) : Math.min(1, k * 2), sc = (.3 + .2 * e), shoot = t > .5 && t < 1.72 ? 1 : 0;
     G.st = [x, y, op, sc, -.6, shoot ? 9 : 6, shoot, +o.x.toFixed(2), +(o.y + 1.1).toFixed(2)]; this.placeGaruda(p, dt);
   }
   placeGaruda(p, dt) {
@@ -639,7 +643,7 @@ export class Match {
     g.position.set(s[0], s[1] + u.H * s[3] / 2, s[4] ?? -.6); g.scale.setScalar(s[3]); u.parts[0].rotation.y = -.15 + fl * .55; u.parts[2].rotation.y = .15 - fl * .55; u.parts[1].position.y = Math.abs(fl) * .04;
     u.mats.forEach((m, i) => m.opacity = s[2] * (i === 3 ? .3 + fl * .08 : 1));
     const L = this.ar.ultiLight; L.color.set('#ffa21a'); L.position.set(s[0], s[1] + 1.2, .9); L.intensity = Math.max(L.intensity, 5 * s[2]);
-    if (s[6] && (G.cd = (G.cd || 0) - dt) <= 0) { G.cd = .06; const side = G.side = -(G.side || 1), W = u.H * .79 * s[3];
+    if (s[6] && (G.cd = (G.cd || 0) - dt) <= 0) { G.cd = .028; const side = G.side = -(G.side || 1), W = u.H * .79 * s[3];
       const fx = s[0] + side * W * (.25 + Math.random() * .2), fy = s[1] + u.H * s[3] * (.55 + Math.random() * .2);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.ar.featherTex(), transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(.16, .5, 1); sp.renderOrder = 7; this.ar.S.add(sp);
       G.f.push({ sp, x: fx, y: fy, vx: side * 4, vy: 3 + Math.random() * 2, tx: s[7], ty: s[8], ox: (Math.random() - .5) * .5, oy: (Math.random() - .5) * .9, life: 1.4 }); }

@@ -221,7 +221,7 @@ const TUT = [
   { t: 'Tahan joystick <b>ke depan</b> lalu tekan <b>TENDANG</b>: tendangan berat.', key: 'HK' },
   { t: 'Tahan joystick <b>ke bawah-depan</b> lalu tekan <b>TENDANG</b> untuk sapuan yang menjatuhkan lawan.', key: 'cHK' },
   { t: 'Geser joystick <b>ke atas</b> untuk lompat, lalu tekan <b>TENDANG</b> di udara.', key: 'jK' },
-  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR', 'WK', 'SW', 'PA', 'CN', 'GP'], fillJ: true },
+  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR', 'WK', 'SW', 'PA', 'CN', 'GP', 'GF'], fillJ: true },
   { t: 'Combo: tekan <b>PUKUL</b> beberapa kali dengan cepat. Dapatkan <b>2 HIT</b>!', combo: 2 },
   { t: 'Bar biru sudah penuh. Tekan <b>SUPER</b> untuk jurus pamungkas!', key: 'SA', fill: true },
   { t: 'Untuk <b>menangkis</b>, tahan tombol <b>TANGKIS</b> (atau joystick menjauhi lawan). <b>JURUS</b> dan <b>SUPER</b> lawan selalu kena, hanya bisa ditahan dengan tombol <b>TANGKIS</b>. Tahan ke bawah-belakang untuk menangkis serangan bawah. Latihan selesai, silakan coba bebas!', end: true },
