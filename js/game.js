@@ -426,7 +426,7 @@ export class Match {
       if (att.combo > 1) { dmg *= Math.max(.5, 1 - (att.combo - 1) * .1); this.ui.combo(att.k, att.combo); this.emit({ ev: 'combo', k: att.k, n: att.combo }); }
       def.spin = 0; def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; if (ctr) def.stun += .15; def.kb = att.face * (a.super ? 6 : a.dmg > 9 ? 3.2 : 1.8); this.hitstop = a.dmg > 9 ? .06 : .035;
       if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = a.launch ? 1.5 : 1.1; def.vy = a.launch ? 5 : a.super ? 4 : 2.2; if (a.launch) { def.kb = att.face * 8; this.shake = .4; this.hitstop = .1; } def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
-      else def.f.pose(def.crouch ? 'crouchBlock' : a.h === 'low' ? 'hitLow' : a.h === 'mid' ? 'hitMid' : (att.combo % 2 ? 'hit' : 'hitMid'), 30);
+      else { const hn = def.crouch ? 'crouchBlock' : a.h === 'low' ? 'hitLow' : a.h === 'mid' ? 'hitMid' : (att.combo % 2 ? 'hit' : 'hitMid'); if (def.f.hasClip(hn)) def.f.setClip(hn, 1); def.f.pose(hn, 30); }
       this.shake = a.super ? .5 : a.dmg > 9 ? .22 : .12;
       snd(a.h === 'low' ? 140 : 200 + a.dmg * 6, .12, 'square', .2);
       const y = a.h === 'low' ? .35 : a.h === 'mid' ? .95 : 1.35;

@@ -28,11 +28,17 @@ const CS = {
   getup: { c: 'Getting_Up', from: 4.3, to: 6.0, speed: 2.9, lies: 1 },
   ko: { c: 'Dying', from: .6, to: 2.7, speed: 1.3, lies: 1 },
   jump: { c: 'Jumping', from: 1.25, to: 2.3, speed: 1.4, noHip: 1 },
+  crouch: { c: 'Crouching_Idle', loop: 1, speed: .8 },
+  hit: { c: 'Head_Hit', from: .05, to: .95, speed: 1.7, re: 1 },
+  hitMid: { c: 'Stomach_Hit', from: .05, to: .9, speed: 1.6, re: 1 },
+  hitLow: { c: 'Big_Stomach_Hit', from: .1, to: 1.05, speed: 1.7, re: 1 },
+  win: { c: 'Victory', from: .3, to: 2.9 },
 };
 // klip serangan: [klip, detik saat kena, ancang-ancang, sisa setelah kena]
+const AIR = { jP: ['Jump_Attack', 1.89, .5, .35, 1], cHK: ['Leg_Sweep_1', 1.4, .5, .6] };
 const ATK = {
   box: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Hook_Punch', 1.15, .45, .5], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick_1', 1.1, .5, .55], DP: ['Cross_Punch', 1.1, .4, .5] },
-  silat: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Hook_Punch', 1.15, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Roundhouse_Kick_1', 1.1, .45, .5], HK: ['Side_Kick', .8, .5, .55] },
+  silat: { SW: ['Leg_Sweep_1', 1.4, .6, .6], LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Hook_Punch', 1.15, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Roundhouse_Kick_1', 1.1, .45, .5], HK: ['Side_Kick', .8, .5, .55] },
   kf: { LP: ['Uppercut_Jab', .8, .3, .35], MP: ['Cross_Punch', 1.1, .4, .5], HP: ['Uppercut_Jab', 2.55, .45, .6], LK: ['Kicking', .9, .4, .45], MK: ['Side_Kick', .8, .45, .5], HK: ['Roundhouse_Kick', .95, .5, .6], WK: { c: 'Hurricane_Kick', full: 1, noHip: 1 } },
 };
 
@@ -241,19 +247,19 @@ export class Fighter {
     for (const side of ['Left', 'Right']) { const t = this.b[side + 'HandThumb2']; if (t) { t.quaternion.copy(this.rest[side + 'HandThumb2']); t.rotateZ((side === 'Left' ? 1 : -1) * k * .6); } }
   }
   pose(name, speed = 14) { if (typeof name === 'string' && ANIM && CS[name] && ANIM.clips[CS[name].c]) { this.setClip(name); this.targetName = name; return; } if (this.cl) this.cl = null; if (typeof name === 'string') { const st = this.style && POSES[this.style + '_' + name] ? this.style + '_' + name : name; if (!POSES[st]) return; this.targetName = name; this.target = POSES[st]; } else this.target = name; this.speed = speed; }
-  setClip(k) { if (this.cl && this.cl.k === k) return; const s = CS[k]; this.cl = { k, s, t: s.from || 0, dir: 1 }; }
+  setClip(k, force) { if (this.cl && this.cl.k === k && !force) return; const s = CS[k]; this.cl = { k, s, t: s.from || 0, dir: 1 }; }
   walk(dir) { if (ANIM && ANIM.clips[CS.walk.c]) { this.setClip('walk'); this.cl.dir = dir < 0 ? -1 : 1; this.targetName = 'idle'; return true; } this.pose('idle', 10); return false; }
   clipLies() { return !!(this.cl && this.cl.s.lies); }
   hasClip(k) { return !!(ANIM && CS[k] && ANIM.clips[CS[k].c]); }
   // serangan memakai klip: waktu klip dipetakan supaya detik "kena" klip jatuh tepat di detik kena serangan
   attackClip(style, key, t, hit, dur) {
-    const a = ANIM && ATK[style]?.[key]; if (!a) return false; const k = style + ':' + key;
+    const a = ANIM && (ATK[style]?.[key] || AIR[key]); if (!a) return false; const k = style + ':' + key;
     if (a.full) { const c = ANIM.clips[a.c]; if (!c) return false; this.cl = { k, s: { c: a.c, noHip: a.noHip }, t: Math.min(1, t / dur) * c.dur * .98, manual: 1 }; this.targetName = 'atk'; return true; }
     const c = ANIM.clips[a[0]]; if (!c) return false; const [cn, hc, pre, post] = a;
     const ct = t < hit ? hc - pre + pre * (t / hit) : hc + Math.min(post, c.dur - hc - .01) * Math.min(1, (t - hit) / Math.max(.05, dur - hit));
-    this.cl = { k, s: { c: cn }, t: Math.max(0, ct), manual: 1 }; this.targetName = 'atk'; return true;
+    this.cl = { k, s: { c: cn, noHip: a[4] }, t: Math.max(0, ct), manual: 1 }; this.targetName = 'atk'; return true;
   }
-  syncClip(k, t) { if (!ANIM || !k) return; if (CS[k]) { this.setClip(k); this.cl.t = t; this.cl.manual = 1; return; } const [st, key] = k.split(':'), a = ATK[st]?.[key]; if (!a) return; this.cl = { k, s: a.full ? { c: a.c, noHip: a.noHip } : { c: a[0] }, t, manual: 1 }; }
+  syncClip(k, t) { if (!ANIM || !k) return; if (CS[k]) { this.setClip(k); this.cl.t = t; this.cl.manual = 1; return; } const [st, key] = k.split(':'), a = ATK[st]?.[key] || AIR[key]; if (!a) return; this.cl = { k, s: a.full ? { c: a.c, noHip: a.noHip } : { c: a[0], noHip: a[4] }, t, manual: 1 }; }
   clipTarget(n, out, sInv) {
     const c = ANIM.clips[this.cl.s.c], bi = ANIM.bi[n]; if (bi === undefined || !this.align[n]) return false;
     const f = Math.max(0, Math.min(c.n - 1.001, this.cl.t * 20)), i0 = f | 0, fr = f - i0, NB = ANIM.bones.length, Q = c.Q;
