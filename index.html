@@ -24,6 +24,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn{min-height:48px;padding:10px 18px;border-radius:14px;border:0;background:var(--y);color:#1a1a1a;font-weight:800;font-size:18px}
 .btn.ghost{background:#ffffff14;color:#fff;border:2px solid #ffffff33}
 .note{opacity:.8;font-size:14px}
+#vs{position:fixed;inset:0;z-index:8;background:#07060f;overflow:hidden}#vs.out{animation:vsOut .45s forwards}@keyframes vsOut{0%{filter:brightness(3)}100%{opacity:0;filter:brightness(1)}}
+#vs .vh{position:absolute;top:0;bottom:0;width:60%;overflow:hidden}#vs .l{left:0;clip-path:polygon(0 0,100% 0,70% 100%,0 100%);background:radial-gradient(circle at 40% 40%,#ff3d8b,#4a0630 70%)}#vs .r{right:0;clip-path:polygon(30% 0,100% 0,100% 100%,0 100%);background:radial-gradient(circle at 60% 40%,#2f8dff,#081a52 70%)}
+#vs .vh img{position:absolute;bottom:-4%;height:118%;width:auto;filter:drop-shadow(0 0 24px #000a)}#vs .l img{left:2%}#vs .r img{right:2%;transform:scaleX(-1)}
+#vs .vn{position:absolute;bottom:7%;display:flex;flex-direction:column;font-style:italic;text-shadow:0 3px 10px #000}#vs .l .vn{left:5%}#vs .r .vn{right:5%;text-align:right}#vs .vn b{font-size:clamp(28px,7vw,64px);font-weight:900;line-height:1}#vs .vn span{font-size:clamp(12px,2.4vw,18px);font-weight:700;opacity:.85;letter-spacing:1px}
+#vs .vsT{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-weight:900;font-style:italic;font-size:clamp(90px,24vw,220px);color:transparent;-webkit-text-stroke:4px #ff7be5;text-shadow:0 0 18px #ff2fd0,0 0 50px #8a2bff;letter-spacing:-6px}
+#vs .vsS{position:absolute;left:0;right:0;top:6%;text-align:center;font-weight:800;letter-spacing:4px;font-size:13px;color:#ffffffaa}
+#vs.go .l img{animation:sL .7s cubic-bezier(.2,.9,.2,1)}#vs.go .r img{animation:sR .7s cubic-bezier(.2,.9,.2,1)}#vs.go .vn{animation:fIn .9s ease-out}#vs.go .vsT{animation:vsIn .9s cubic-bezier(.2,1.4,.4,1)}#vs.go .vh{animation:flash .9s}
+@keyframes sL{from{transform:translateX(-60%)}}@keyframes sR{from{transform:translateX(60%) scaleX(-1)}}@keyframes fIn{0%,40%{opacity:0;transform:translateY(20px)}}@keyframes vsIn{0%,35%{opacity:0;transform:translate(-50%,-50%) scale(3)}60%{opacity:1}}@keyframes flash{0%{filter:brightness(2.4)}}
+@media (orientation:portrait){#vs .vh{width:100%;height:58%;left:0;right:0}#vs .l{top:0;bottom:auto;clip-path:polygon(0 0,100% 0,100% 72%,0 100%)}#vs .r{bottom:0;top:auto;clip-path:polygon(0 28%,100% 0,100% 100%,0 100%)}#vs .vh img{height:100%;bottom:0}#vs .l .vn{bottom:24%}#vs .vsT{top:50%}#vs .vsS{display:none}#vs .r .vn{bottom:5%}}
+#cap{position:fixed;bottom:18%;z-index:4;pointer-events:none;opacity:0;font-style:italic;display:flex;flex-direction:column;padding:6px 26px;background:linear-gradient(90deg,#ff3d8bdd,#ff3d8b00);transition:opacity .2s}#cap.r{right:0;align-items:flex-end;background:linear-gradient(270deg,#2f8dffdd,#2f8dff00)}#cap.l{left:0}#cap.on{opacity:1;animation:capIn .5s cubic-bezier(.2,.9,.2,1)}#cap b{font-size:clamp(30px,7vw,58px);font-weight:900;line-height:1;text-shadow:0 3px 10px #000}#cap span{font-weight:700;letter-spacing:2px;font-size:14px}
+@keyframes capIn{from{transform:translateX(var(--dx,-80px));opacity:0}}#cap.r{--dx:80px}
+body.cine #hud,body.cine #ctl,body.cine #pauseB{visibility:hidden}
+#msg.pop{animation:mPop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes mPop{from{transform:scale(2.6);opacity:0;letter-spacing:20px}}
 </style>
 </head>
 <body>
@@ -167,6 +180,8 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 @media (max-width:420px){#stick{width:128px;height:128px}#knob{width:56px;height:56px;margin:-28px 0 0 -28px}.pad{grid-template-columns:repeat(3,56px);gap:7px}.k{width:56px;height:56px}}
 @media (max-height:430px){#stick{width:120px;height:120px}#knob{width:52px;height:52px;margin:-26px 0 0 -26px}.pad{grid-template-columns:repeat(3,52px)}.k{width:52px;height:52px}#kSA{height:38px}.k.sp{height:32px}}
 </style>
+<div id="vs" hidden><div class="vh l"><img id="vsI0" alt=""><div class="vn"><b id="vsN0"></b><span id="vsC0"></span></div></div><div class="vh r"><img id="vsI1" alt=""><div class="vn"><b id="vsN1"></b><span id="vsC1"></span></div></div><div class="vsT">VS</div><div class="vsS">GANG WARUNG · MALAM</div></div>
+<div id="cap"></div>
 <div id="hud" hidden>
   <div class="pl"><div class="nm"><span id="n0">-</span><span class="st" id="w0"><i></i><i></i></span></div><div class="bar"><i id="h0"></i><b id="g0"></b></div><div class="sa" id="sa0"><i id="u0"></i></div></div>
   <div><div id="time">60</div><div id="rnd">RONDE 1</div></div>

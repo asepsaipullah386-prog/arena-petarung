@@ -105,13 +105,18 @@ function tournAfter(win) {
 const ui = {
   names(a, b) { $('n0').textContent = a; $('n1').textContent = b; },
   wins(a, b) { [a, b].forEach((n, k) => $('w' + k).querySelectorAll('i').forEach((i, j) => i.classList.toggle('on', j < n))); },
-  say(t) { $('msg').textContent = t; },
+  say(t) { const e = $('msg'); e.textContent = t; e.classList.remove('pop'); if (t) { void e.offsetWidth; e.classList.add('pop'); } },
+  cap(k, n, c) { const e = $('cap'); if (k < 0) { e.className = ''; document.body.classList.remove('cine'); return; } document.body.classList.add('cine'); e.innerHTML = '<b>' + esc(n) + '</b><span>' + esc(c) + '</span>'; e.className = 'on ' + (k ? 'r' : 'l'); },
   banner(k, t) { const e = $('ctr' + k); e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
   combo(k, n) { const e = $('cmb' + k); e.innerHTML = '<b>' + n + '</b> HITS'; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 900); },
   hud(P, t, r) { for (let k = 0; k < 2; k++) { const hp = Math.max(0, P[k].hp); $('h' + k).style.width = Math.min(100, hp) + '%'; $('g' + k).style.width = Math.max(0, hp - 100) + '%'; $('u' + k).style.width = P[k].ul + '%'; $('sa' + k).classList.toggle('full', P[k].ul >= 100); } $('time').textContent = t === Infinity ? '∞' : Math.ceil(t); $('rnd').textContent = 'RONDE ' + r; const mine = P[net && net.role === 'guest' ? 1 : 0]; $('kSA').classList.toggle('ready', mine.ul >= 100); },
 };
 let paused = false, ticket = null;
 function fightUI(on) { $('hud').hidden = $('ctl').hidden = $('pauseB').hidden = !on; for (const s of SCR) if (on) $(s).hidden = true; $('msg').textContent = ''; }
+function showVS(cfg) {
+  for (let k = 0; k < 2; k++) { const c = CHARS[k ? cfg.p2 : cfg.p1]; $('vsI' + k).src = c.img; $('vsN' + k).textContent = cfg.names[k]; $('vsC' + k).textContent = c.name + ' · ' + c.ulti; }
+  const v = $('vs'); v.hidden = false; v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); snd(140, .6, 'sawtooth', .1); setTimeout(() => snd(90, .5, 'square', .12), 450);
+}
 async function fight(o) {
   if (match) { match.dispose(); match = null; }
   const names = [me.name, o.oppName || CHARS[o.p2].name];
@@ -119,7 +124,11 @@ async function fight(o) {
   fightUI(true); ui.say('MEMUAT...'); stack = ['home'];
   music(true);
   if (!o.dummy) startTicket();
-  match = new Match(arena, ui, cfg); match.input = input; await match.start();
+  const intro = !o.dummy;
+  if (intro) { cfg.hold = true; showVS(cfg); }
+  match = new Match(arena, ui, cfg); match.input = input;
+  await Promise.all([match.start(), intro ? new Promise(r => setTimeout(r, 3000)) : 0]);
+  if (intro && match) { ui.say(''); $('vs').classList.add('out'); setTimeout(() => { $('vs').hidden = true; $('vs').classList.remove('out'); }, 450); match.cinema(); }
   if (o.dummy) startTut();
 }
 function endFight(res, o) {

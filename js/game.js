@@ -130,9 +130,19 @@ export class Match {
       return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 200, ul: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
     });
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
-    this.beginRound(); return this;
+    if (!this.cfg.hold) this.beginRound(); return this;
   }
   dispose() { this.clearBalls(); for (const p of this.P) this.ar.S.remove(p.f.root); this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
+  // sinematik pembuka: kamera dekat ke tiap petarung, lalu ronde dimulai
+  cinema() {
+    this.state = 'intro'; this.cine = { t: 0, who: -1 };
+    for (const p of this.P) { p.f.pose('idle', 30); }
+  }
+  stepCine(dt) {
+    const c = this.cine; if (!c) return; c.t += dt; const who = c.t < 1.5 ? 0 : 1;
+    if (who !== c.who) { c.who = who; const p = this.P[who]; if (this.cfg.net?.role !== 'guest') p.f.pose(CHARS[p.ci].style === 'kf' ? 'win' : 'taunt', 7); this.ui.cap?.(who, p.name, CHARS[p.ci].name); snd(who ? 520 : 400, .18, 'sawtooth', .05); }
+    if (c.t > 3) { this.cine = null; this.ui.cap?.(-1); if (this.cfg.net?.role !== 'guest') this.beginRound(); }
+  }
   beginRound() {
     this.clearBalls();
     for (const p of this.P) { p.x = p.k ? 1.6 : -1.6; p.y = 0; p.vy = 0; p.hp = 200; p.act = null; p.stun = 0; p.ko = false; p.down = 0; p.combo = 0; p.dash = 0; p.kb = 0; p.seq = null; p.f.body.rotation.x = 0; p.f.grounded = true; p.f.pose('idle', 30); }
@@ -281,7 +291,7 @@ export class Match {
       const gap = .55; if (Math.abs(o.x - p.x) < gap && !o.ko && !p.ko && p.y < 1 && o.y < 1) { const c = (p.x + o.x) / 2, s = Math.sign(p.x - o.x) || (k ? 1 : -1); p.x = c + s * gap / 2; }
       p.x = Math.max(-6.5, Math.min(6.5, p.x));
       if (p.y > 0 || p.vy > 0) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.f.grounded = true; if (p.act?.air) p.act = null; } }
-      if (!p.act && p.stun <= 0 && p.down <= 0 && !p.ko && this.state !== 'over' && !(this.state === 'roundEnd')) {
+      if (!p.act && p.stun <= 0 && p.down <= 0 && !p.ko && !this.cine && this.state !== 'over' && !(this.state === 'roundEnd')) {
         if (p.y > 0) p.f.pose('jump', 14);
         else if (p.crouch) p.f.pose(p.blockHold ? 'crouchBlock' : 'crouch', 18);
         else if (p.blockHold && Math.abs(o.x - p.x) < 2.2 && o.act) p.f.pose('block', 22);
@@ -292,7 +302,7 @@ export class Match {
       p.f.layer(calm && !mx ? (st === 'box' ? 1.3 : .7) : 0, calm && mx ? 1 : 0, p.walk);
       this.place(p, dt, now);
     }
-    this.stepBalls(dt);
+    this.stepBalls(dt); this.stepCine(dt);
     this.camera(dt);
     this.ui.hud(P, this.timer, this.round);
     if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
@@ -324,6 +334,8 @@ export class Match {
   }
   camera(dt) {
     const P = this.P, cam = this.ar.cam, c = cam.aspect, port = c < 1;
+    if (this.cine) { const ci = this.cine, p = P[ci.who < 0 ? 0 : ci.who], ph = ci.who ? (ci.t - 1.5) / 1.5 : ci.t / 1.5, d = (port ? 3.2 : 2.3) - Math.min(1, ph) * .7;
+      cam.position.set(p.x + p.face * d * .8, 1.5 + (1 - ph) * .35, d * .75 + .3); cam.lookAt(p.x, 1.35, 0); return; }
     const mid = (P[0].x + P[1].x) / 2, span = Math.abs(P[0].x - P[1].x);
     const dist = (port ? 7.4 : 4.7) + span * (port ? 1.1 : .55);
     cam.position.set(mid + (this.shake > 0 ? (Math.random() - .5) * this.shake * .3 : 0), 1.55 + (port ? .6 : 0), dist); cam.lookAt(mid, 1.05 + (port ? .1 : 0), 0);
@@ -345,6 +357,6 @@ export class Match {
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; this.place(p, dt, now); }
     if (s) { this.gb = this.gb || []; const B = s.b || []; while (this.gb.length > B.length) this.ar.S.remove(this.gb.pop()); while (this.gb.length < B.length) this.gb.push(this.ar.ball(B[this.gb.length][2] ? '#ff9f43' : '#4df3ff')); B.forEach((q, i) => { this.gb[i].position.set(q[0], q[1], 0); this.gb[i].rotation.z += dt * 9; }); }
     if (now - (this._snd || 0) > 50) { this._snd = now; const b = this.input.press.splice(0); this.cfg.net.send({ ev: 'in', x: this.input.x, y: this.input.y, b: b.length ? b : undefined }); }
-    this.camera(dt); this.ui.hud(P, s ? s.t : 60, s ? s.r : 1);
+    this.stepCine(dt); this.camera(dt); this.ui.hud(P, s ? s.t : 60, s ? s.r : 1);
   }
 }
