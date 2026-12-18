@@ -65,7 +65,9 @@ export const DIFF = {
 
 // ---------- loader ----------
 const loader = new GLTFLoader(); const cache = {};
+let nagaGeo = null, nagaNM = null; const nagaP = () => nagaGeo ? Promise.resolve(nagaGeo) : loader.loadAsync('naga.glb').then(g => { g.scene.traverse(o => { if (o.isMesh && !nagaGeo) { nagaGeo = o.geometry; nagaNM = o.material.normalMap; } }); return nagaGeo; }).catch(() => null);
 export function preload(onProg) {
+  nagaP();
   const prog = CHARS.map(() => 0);
   return Promise.all(CHARS.map((c, i) => new Promise((res, rej) => loader.load(c.file, g => { cache[c.file] = true; res(); }, e => { if (e.total) { prog[i] = e.loaded / e.total; onProg && onProg(prog.reduce((a, b) => a + b, 0) / prog.length); } }, rej))));
 }
@@ -165,7 +167,8 @@ export class Arena {
     }
   }
   // naga cahaya: badan bersisik yang meliuk, surai, sirip punggung, kepala bermoncong dengan rahang terbuka
-  dragon(col = '#ffb020', n = 24) {
+  dragon(col = '#ffb020', n = 24, geo = null, nm = null) {
+    if (geo) return this.dragonGLB(col, geo, nm);
     const g = new THREE.Group(), segs = [], c = new THREE.Color(col);
     const skin = new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(.85), emissive: c, emissiveIntensity: .38, roughness: .35, metalness: .45 });
     const dark = new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(.35), emissive: c, emissiveIntensity: .15, roughness: .5, metalness: .3 });
@@ -205,8 +208,36 @@ export class Arena {
   fadeDragon(d, op) { d.visible = op > .02; for (const m of d.userData.mats) m.opacity = m.userData.base * op; }
   // semburan api dari mulut naga ke arah dir
   fire(x, y, dir) { for (let i = 0; i < 2; i++) { const k = Math.random(); this.spark(x + dir * (.25 + k * 1.1), y - k * .25 + (Math.random() - .5) * .25 * (1 + k), ['#ff4a00', '#ff9a00', '#ffd23a', '#fff3b0'][Math.floor(Math.random() * 4)]); } }
+  // naga dari model Tripo: badan dibengkokkan mengikuti jalur meliuk (deformasi di CPU)
+  dragonGLB(col, geo, nm) {
+    const c = new THREE.Color(col), g = new THREE.Group(), geom = geo.clone(); geom.deleteAttribute('tangent');
+    const base = geo.attributes.position.array, N = base.length / 3, sIdx = new Float32Array(N);
+    for (let i = 0; i < N; i++) sIdx[i] = base[i * 3] + .5; // 0 = kepala, 1 = ekor
+    const mat = new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(.95), emissive: c, emissiveIntensity: .5, roughness: .3, metalness: .55, normalMap: nm || null, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geom, mat); mesh.frustumCulled = false; g.add(mesh);
+    const glowM = new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col, opacity: .35 });
+    const glows = []; for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(glowM); sp.scale.setScalar(1.3 - i * .1); g.add(sp); glows.push(sp); }
+    mat.userData.base = .78; glowM.userData.base = .35;
+    const head = new THREE.Object3D(); g.add(head);
+    g.userData = { glb: true, base, sIdx, mesh, glows, head, mats: [mat, glowM], S: 3.2, K: 64 }; g.visible = false; this.S.add(g); return g;
+  }
+  moveDragonGLB(d, x, y, dir, t, amp) {
+    const U = d.userData, S = U.S, K = U.K, pos = U.mesh.geometry.attributes.position, A = pos.array, B = U.base;
+    if (!U.px) { U.px = new Float32Array(K + 1); U.py = new Float32Array(K + 1); U.pz = new Float32Array(K + 1); U.nx = new Float32Array(K + 1); U.ny = new Float32Array(K + 1); }
+    const yc = .15 * S, w1 = 7, w2 = 5.5, k1 = 2.2, k2 = 1.7, a1 = amp * 1.6, a2 = amp * 1.2;
+    for (let j = 0; j <= K; j++) { const sl = j / K * S; U.px[j] = x - dir * sl; U.py[j] = y - yc + Math.sin(t * w1 - sl * k1) * a1 * (.35 + j / K); U.pz[j] = Math.cos(t * w2 - sl * k2) * a2 * (j / K);
+      const dy = -a1 * (.35 + j / K) * k1 * Math.cos(t * w1 - sl * k1), nl = Math.hypot(dy, 1); U.nx[j] = dy * dir / nl; U.ny[j] = 1 / nl; }
+    const fz = dir > 0 ? -1 : 1;
+    for (let i = 0; i < A.length / 3; i++) { const f = U.sIdx[i] * K, j = Math.min(K - 1, f | 0), r = f - j, i3 = i * 3;
+      const px = U.px[j] + (U.px[j + 1] - U.px[j]) * r, py = U.py[j] + (U.py[j + 1] - U.py[j]) * r, pz = U.pz[j] + (U.pz[j + 1] - U.pz[j]) * r, nx = U.nx[j], ny = U.ny[j], oy = B[i3 + 1] * S;
+      A[i3] = px + nx * oy; A[i3 + 1] = py + ny * oy; A[i3 + 2] = pz + B[i3 + 2] * S * fz; }
+    pos.needsUpdate = true;
+    U.glows.forEach((g, i) => { const j = Math.round(i / 6 * K * .9); g.position.set(U.px[j], U.py[j] + yc, U.pz[j]); });
+    U.head.position.set(U.px[0] + dir * .15, U.py[0] + yc * .8, U.pz[0]);
+  }
   // gerakkan naga: kepala di (x,y) menghadap dir, badan mengikuti gelombang
   moveDragon(d, x, y, dir, t, amp = .28) {
+    if (d.userData.glb) return this.moveDragonGLB(d, x, y, dir, t, amp);
     const { segs, head } = d.userData; const sp = .2;
     head.position.set(x, y + Math.sin(t * 9) * amp * .5, 0); head.rotation.y = dir > 0 ? 0 : Math.PI; head.rotation.z = Math.cos(t * 9) * .2; head.userData.jaw.rotation.z = -.25 - Math.abs(Math.sin(t * 6)) * .3;
     let px = x - dir * .12, py = head.position.y, pz = 0; segs.forEach((sg, i) => { const k = i + 1; const nx = x - dir * (.12 + k * sp), ny = y + Math.sin(t * 9 - k * .38) * amp * (1 + k * .025), nz = Math.cos(t * 7 - k * .32) * amp * .7; sg.position.set(nx, ny, nz); sg.rotation.set(0, Math.atan2(-(pz - nz), dir * (px - nx)) * dir + (dir > 0 ? 0 : Math.PI), Math.atan2(py - ny, Math.abs(px - nx))); px = nx; py = ny; pz = nz; });
@@ -252,7 +283,8 @@ export class Match {
     await Promise.all(this.P.map(async p => { if (!CHARS[p.ci].shadow) return; const g = await loadFresh(p.ci); const f = new Fighter(g); f.style = CHARS[p.ci].style; const col = new THREE.Color(this.cfg.aura?.[p.k] || '#8a4dff');
       f.root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set('#140a26'); o.material.emissive = col.clone(); o.material.emissiveIntensity = .22; o.material.transparent = true; o.material.opacity = 0; o.material.depthWrite = false; o.castShadow = false; } });
       f.root.visible = false; this.ar.S.add(f.root); p.shadow = { f, op: 0 }; }));
-    for (const p of this.P) if (CHARS[p.ci].dragon) p.drg = { d: [this.ar.dragon('#ffb020'), this.ar.dragon('#ff3b2a')], op: [0, 0], st: [null, null] };
+    if (this.P.some(p => CHARS[p.ci].dragon)) await nagaP();
+    for (const p of this.P) if (CHARS[p.ci].dragon) p.drg = { d: [this.ar.dragon('#ffb020', 24, nagaGeo, nagaNM), this.ar.dragon('#ff3b2a', 24, nagaGeo, nagaNM)], op: [0, 0], st: [null, null] };
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     if (!this.cfg.hold) this.beginRound(); return this;
   }
