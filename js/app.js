@@ -18,7 +18,7 @@ const arena = new Arena($('c')); arena.gfx(me.set.gfx);
 let match = null, last = performance.now();
 let fpsT = 0, fpsN = 0, autoOK = true;
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
-  if (match && match.state === 'fight' && !paused && autoOK && raw < .5) { fpsT += raw; fpsN++; if (fpsT > 2.5) { if (fpsN / fpsT < 42) autoOK = arena.autoDown(); fpsT = 0; fpsN = 0; } } if (match && !paused) match.step(dt, now); arena.frame(dt, now, match && match.state === 'fight'); }
+  if (match && match.state === 'fight' && !paused && autoOK && raw < .5) { fpsT += raw; fpsN++; if (fpsT > 2.5) { if (fpsN / fpsT < 50) autoOK = arena.autoDown(); fpsT = 0; fpsN = 0; } } if (match && !paused) match.step(dt, now); arena.frame(dt, now, match && match.state === 'fight'); }
 requestAnimationFrame(loop);
 let ready = false;
 preload(p => $('loadBar').style.width = Math.round(p * 100) + '%').then(() => { ready = true; $('loadTx').textContent = 'Siap bertarung!'; setTimeout(() => $('loadBox').hidden = true, 900); }).catch(() => $('loadTx').textContent = 'Gagal memuat petarung. Periksa internet lalu muat ulang.');
@@ -187,7 +187,7 @@ const TUT = [
   { t: 'Tahan joystick <b>ke depan</b> lalu tekan <b>TENDANG</b>: tendangan berat.', key: 'HK' },
   { t: 'Tahan joystick <b>ke bawah-depan</b> lalu tekan <b>TENDANG</b> untuk sapuan yang menjatuhkan lawan.', key: 'cHK' },
   { t: 'Geser joystick <b>ke atas</b> untuk lompat, lalu tekan <b>TENDANG</b> di udara.', key: 'jK' },
-  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR'], fillJ: true },
+  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR', 'WK'], fillJ: true },
   { t: 'Combo: tekan <b>PUKUL</b> beberapa kali dengan cepat. Dapatkan <b>2 HIT</b>!', combo: 2 },
   { t: 'Bar biru sudah penuh. Tekan <b>SUPER</b> untuk jurus pamungkas!', key: 'SA', fill: true },
   { t: 'Untuk <b>menangkis</b>, tahan tombol <b>TANGKIS</b> (atau joystick menjauhi lawan). Tahan ke bawah-belakang untuk menangkis serangan bawah. Latihan selesai, silakan coba bebas!', end: true },
