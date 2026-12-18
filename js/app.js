@@ -40,7 +40,7 @@ $('nameIn').onkeydown = e => { if (e.key === 'Enter') $('nameOk').click(); };
 $('meEdit').onclick = askName;
 
 // ---------- menu utama ----------
-let mode = 'versus', diff = 'sedang', pick = me.char || 0, run = null;
+let mode = 'versus', diff = 'sedang', pick = me.char || 0, run = null, wStep = 0, wPick = [0, 1];
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
   snd(660, .06, 'triangle', .07); const g = b.dataset.go;
   if (!ready && ['arcade', 'versus', 'train', 'tourn', 'room', 'watch'].includes(g)) { $('loadTx').textContent = 'Tunggu sebentar, petarung masih dimuat...'; return; }
@@ -52,12 +52,14 @@ document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
 function openSelect() {
   $('selTitle').textContent = { arcade: 'Arcade: pilih petarung', versus: 'Versus: pilih petarung', room: 'Lawan Teman: pilih petarung', train: 'Latihan: pilih petarung', tourn: 'Turnamen: pilih petarung', watch: 'Komputer vs Komputer: pilih petarung kiri' }[mode];
   $('diffSeg').hidden = mode !== 'versus' && mode !== 'watch';
-  $('selNote').textContent = { arcade: 'Kalahkan 3 lawan berturut-turut. Lawan makin kuat di tiap tahap.', versus: 'Satu pertandingan, menang 2 ronde.', room: 'Setelah memilih, buat room atau gabung ke room teman.', train: 'Belajar semua tombol bersama boneka latihan.', tourn: '8 petarung. Menang 3 kali untuk jadi juara.', watch: 'Tonton dua komputer bertarung. Lawannya dipilih acak. Tidak mengubah koin & peringkat.' }[mode];
+  $('selNote').textContent = { arcade: 'Kalahkan 3 lawan berturut-turut. Lawan makin kuat di tiap tahap.', versus: 'Satu pertandingan, menang 2 ronde.', room: 'Setelah memilih, buat room atau gabung ke room teman.', train: 'Belajar semua tombol bersama boneka latihan.', tourn: '8 petarung. Menang 3 kali untuk jadi juara.', watch: 'Pilih petarung untuk Komputer 1, lalu Komputer 2. Tidak mengubah koin & peringkat.' }[mode];
+  if (mode === 'watch') { wStep = 0; wPick = [pick, 1 - pick]; $('selTitle').textContent = 'Komputer 1 (kiri): pilih petarung'; $('selGo').textContent = 'Lanjut'; } else $('selGo').textContent = 'Mulai';
   paintChars(); show('select');
 }
 function paintChars() {
-  $('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === pick ? ' sel' : ''}" data-i="${i}"><img src="${c.img}" alt=""><b>${esc(c.name)}</b><span>${esc(c.desc)}</span><span style="color:var(--c);margin-top:2px">SUPER: ${esc(c.ulti)}</span></button>`).join('');
-  $('chars').querySelectorAll('.ch').forEach(b => b.onclick = () => { pick = +b.dataset.i; me.char = pick; save(); snd(720, .05, 'triangle', .06); paintChars(); });
+  const cur = mode === 'watch' ? wPick[wStep] : pick;
+  $('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === cur ? ' sel' : ''}" data-i="${i}"><img src="${c.img}" alt=""><b>${esc(c.name)}</b><span>${esc(c.desc)}</span><span style="color:var(--c);margin-top:2px">SUPER: ${esc(c.ulti)}</span></button>`).join('');
+  $('chars').querySelectorAll('.ch').forEach(b => b.onclick = () => { if (mode === 'watch') wPick[wStep] = +b.dataset.i; else { pick = +b.dataset.i; me.char = pick; save(); } snd(720, .05, 'triangle', .06); paintChars(); });
 }
 $('arenaSeg').innerHTML = '<button data-a="acak">Acak</button>' + ARENAS.map(a => `<button data-a="${a.id}">${esc(a.name)}</button>`).join('');
 const paintArena = () => $('arenaSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.a === (me.arena || 'acak')));
@@ -68,7 +70,9 @@ $('selGo').onclick = () => {
   snd(880, .08, 'triangle', .08);
   if (mode === 'versus') return fight({ p2: Math.floor(Math.random() * CHARS.length), ai: diff });
   if (mode === 'train') return fight({ p2: 1 - pick, dummy: 'diam' });
-  if (mode === 'watch') return fight({ p2: Math.floor(Math.random() * CHARS.length), ai: diff, watch: true, names: ['Komputer 1', 'Komputer 2'] });
+  if (mode === 'watch') {
+    if (wStep === 0) { wStep = 1; $('selTitle').textContent = 'Komputer 2 (kanan): pilih petarung'; $('selGo').textContent = 'Mulai'; paintChars(); return; }
+    return fight({ p1: wPick[0], p2: wPick[1], ai: diff, watch: true, names: ['Komputer 1', 'Komputer 2'] }); }
   if (mode === 'arcade') { run = { kind: 'arcade', stage: 0, list: [{ ci: 1 - pick, d: 'mudah' }, { ci: pick, d: 'sedang' }, { ci: 1 - pick, d: 'sulit' }] }; return paintPath(); }
   if (mode === 'tourn') return newTourn();
   if (mode === 'room') { $('roomMenu').hidden = false; $('roomHost').hidden = $('roomJoin').hidden = true; show('room'); }
@@ -152,7 +156,7 @@ function endFight(res, o) {
   if (o.watch) { // tontonan: tanpa koin & peringkat
     $('resT').textContent = (res.win ? 'Komputer 1' : 'Komputer 2') + ' MENANG'; $('resT').style.color = 'var(--y)';
     $('resSub').textContent = `Ronde ${res.myRounds}–${res.oppRounds}`; $('resCoin').textContent = '0'; $('resPt').textContent = '-';
-    $('resNext').textContent = 'Tonton lagi'; $('resNext').onclick = () => { $('result').hidden = true; fight(Object.assign({}, o, { p2: Math.floor(Math.random() * CHARS.length), arena: null })); };
+    $('resNext').textContent = 'Tonton lagi'; $('resNext').onclick = () => { $('result').hidden = true; fight(Object.assign({}, o, { arena: null })); };
     $('result').hidden = false; return; }
   const coin = (res.win ? (o.net ? 50 : 30) : 10) + (res.perfect ? 20 : 0);
   let extra = '', bonus = {};
