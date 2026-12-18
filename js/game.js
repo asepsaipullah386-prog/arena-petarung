@@ -109,7 +109,7 @@ export class Arena {
       for (const [x, w] of [[-7, 1.6], [-2.6, 1.1], [2.4, 1.6], [7.2, 1.1]]) { box(w + .16, 1.16, .06, M('#4a3a28'), x, 1.7, -4.05, false); box(w, 1, .05, glow, x, 1.7, -4.03, false); }
       sign('WARUNG ARENA', '#c21d1d', '#ffe9a8', -4.8, 2.75, -4);
       const roof = box(30, .2, 1.6, M('#6b3b2a'), 0, 3.25, -3.6, false); roof.rotation.x = .25;
-      for (const x0 of [-5.5, 5.8]) { const g = new THREE.Group(); const blk = M('#1b1b1b', { roughness: .5 }); for (const z of [-.55, .55]) { const w = new THREE.Mesh(new THREE.TorusGeometry(.26, .08, 10, 22), blk); w.position.set(z, .3, 0); g.add(w); } const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, .35, .32), M('#1f5fbf', { roughness: .4, metalness: .3 })); body.position.y = .62; g.add(body); g.position.set(x0, 0, -2.9); g.rotation.y = .2; G.add(g); }
+      for (const x0 of [-7.6, 7.8]) { const g = new THREE.Group(); const blk = M('#1b1b1b', { roughness: .5 }); for (const z of [-.55, .55]) { const w = new THREE.Mesh(new THREE.TorusGeometry(.26, .08, 10, 22), blk); w.position.set(z, .3, 0); g.add(w); } const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, .35, .32), M('#1f5fbf', { roughness: .4, metalness: .3 })); body.position.y = .62; g.add(body); g.position.set(x0, 0, -2.9); g.rotation.y = .2; G.add(g); }
       for (const x of [-6, 6]) { box(.12, 4.2, .12, M('#555c66', { metalness: .5, roughness: .4 }), x, 2.1, -3.2); lamp(x, 4, -2.7, '#ffd590'); }
     } else if (theme === 'pantai') {
       env('#f7a26b', 14, 40, '#ffd2a8', '#8a5a3a', 1.3, '#ffb36b', 2.2, ['#e8495f', '#2fa4c9', '#f2c94c', '#6fcf97']);
@@ -271,7 +271,7 @@ export class Match {
       att.combo = (att.lastHit && performance.now() - att.lastHit < 900) ? att.combo + 1 : 1; att.lastHit = performance.now(); att.stats.hits++; att.stats.maxCombo = Math.max(att.stats.maxCombo, att.combo);
       if (att.combo > 1) { dmg *= Math.max(.5, 1 - (att.combo - 1) * .1); this.ui.combo(att.k, att.combo); this.emit({ ev: 'combo', k: att.k, n: att.combo }); }
       def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; if (ctr) def.stun += .15; def.kb = att.face * (a.super ? 6 : a.dmg > 9 ? 3.2 : 1.8); this.hitstop = a.dmg > 9 ? .09 : .05;
-      if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = a.launch ? 1.5 : 1.1; def.vy = a.launch ? 5 : a.super ? 4 : 2.2; if (a.launch) { def.kb = att.face * 13; this.shake = .4; this.hitstop = .14; } def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
+      if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = a.launch ? 1.5 : 1.1; def.vy = a.launch ? 5 : a.super ? 4 : 2.2; if (a.launch) { def.kb = att.face * 8; this.shake = .4; this.hitstop = .14; } def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
       else def.f.pose(def.crouch ? 'crouchBlock' : a.h === 'low' ? 'hitLow' : a.h === 'mid' ? 'hitMid' : (att.combo % 2 ? 'hit' : 'hitMid'), 30);
       this.shake = a.super ? .5 : a.dmg > 9 ? .22 : .12;
       snd(a.h === 'low' ? 140 : 200 + a.dmg * 6, .12, 'square', .2);
@@ -352,7 +352,7 @@ export class Match {
       if (live && dirNow && !p.lastDir && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { if (p.tapDir === dirNow && now - p.tapT < 260) { p.dash = .22; p.dashDir = dirNow; p.tapDir = 0; snd(260, .05, 'triangle', .05); } else { p.tapDir = dirNow; p.tapT = now; } }
       p.lastDir = dirNow;
       if (p.kb) { p.x += p.kb * dt; p.kb *= Math.pow(.002, dt); if (Math.abs(p.kb) < .05) p.kb = 0; }
-      if (p.dash > 0) { p.dash -= dt; const fw = p.dashDir * p.face > 0; p.x += p.dashDir * (fw ? 8 : 6.5) * dt * Math.min(1, p.dash * 8); mx = 0; const g2 = .55; if (Math.abs(o.x - p.x) < g2) p.x = o.x - Math.sign(o.x - p.x || -p.face) * g2; p.x = Math.max(-6.5, Math.min(6.5, p.x)); p.f.layer(0, 0, 0); p.f.pose(fw ? 'body' : 'block', 26); this.place(p, dt, now); continue; }
+      if (p.dash > 0) { p.dash -= dt; const fw = p.dashDir * p.face > 0; p.x += p.dashDir * (fw ? 8 : 6.5) * dt * Math.min(1, p.dash * 8); mx = 0; const g2 = .55; if (Math.abs(o.x - p.x) < g2) p.x = o.x - Math.sign(o.x - p.x || -p.face) * g2; p.x = Math.max(-5, Math.min(5, p.x)); p.f.layer(0, 0, 0); p.f.pose(fw ? 'body' : 'block', 26); this.place(p, dt, now); continue; }
       const btnBlk = live && this.blkOf(p); if (btnBlk) mx = 0;
       p.blockHold = live && (mx * p.face < 0 || btnBlk);
       p.crouch = live && my < -.5 && p.y <= 0 && p.down <= 0;
@@ -376,7 +376,7 @@ export class Match {
       const spd = CHARS[p.ci].spd * (mx * p.face < 0 ? .65 : 1);
       if (onGround && !p.crouch && p.down <= 0) p.x += mx * spd * dt; else if (!onGround) p.x += p.vx * dt;
       const gap = .55; if (Math.abs(o.x - p.x) < gap && !o.ko && !p.ko && p.y < 1 && o.y < 1) { const c = (p.x + o.x) / 2, s = Math.sign(p.x - o.x) || (k ? 1 : -1); p.x = c + s * gap / 2; }
-      p.x = Math.max(-6.5, Math.min(6.5, p.x));
+      p.x = Math.max(-5, Math.min(5, p.x)); if (Math.abs(o.x - p.x) > 5) p.x = o.x + Math.sign(p.x - o.x) * 5; // batas layar: tidak bisa keluar dari kamera
       if (p.y > 0 || p.vy > 0) { p.vy -= 15 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.f.grounded = true; if (p.act?.air) p.act = null; } }
       if (!p.act && p.stun <= 0 && p.down <= 0 && !p.ko && !this.cine && this.state !== 'over' && !(this.state === 'roundEnd')) {
         if (p.y > 0) p.f.pose('jump', 14);
