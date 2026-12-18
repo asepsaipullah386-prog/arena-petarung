@@ -48,7 +48,7 @@ body.watching #ctl{display:none!important}
 <body>
 <!-- ===== intro studio ===== -->
 <style>
-#intro{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at center,#0d3a40 0%,#03100f 72%);display:grid;place-items:center;overflow:hidden;transition:opacity 1.8s}
+#intro{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at center,#0d3a40 0%,#03100f 72%);display:grid;place-items:center;overflow:hidden;transition:opacity 4.5s}
 #intro.out{opacity:0;pointer-events:none}
 #intro .bo{width:min(30vmin,170px);aspect-ratio:1;margin:0 auto;animation:bounce 2.6s linear .2s both}
 #intro .sp{width:100%;height:100%;animation:roll 2.6s linear .2s both,coin 1.1s ease-in-out 3s both,coin 3s ease-in-out 5s both}
@@ -77,8 +77,8 @@ body.watching #ctl{display:none!important}
 <script>
 (() => { const el = document.getElementById('intro'); for (let k = 0; k < 24; k++) { const i = document.createElement('i'); const a = Math.random() * 6.28, r = 120 + Math.random() * 220; i.style.left = '50%'; i.style.top = '40%'; i.style.setProperty('--x', Math.cos(a) * r + 'px'); i.style.setProperty('--y', Math.sin(a) * r + 'px'); i.style.animationDelay = (2.9 + Math.random() * 3) + 's'; el.appendChild(i); }
   ['josh', 'xinn', 'yush', 'shadee', 'kyra', 'basalt', 'krant'].forEach((n, k) => { const im = new Image(); im.src = 'p/' + n + '.webp'; im.style.animationDelay = (k * .15) + 's'; document.getElementById('introCr').appendChild(im); });
-  let done = false, pct = 0; const t0 = Date.now(); const end = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 1900); };
-  window.introProg = p => { pct = Math.max(pct, p); document.getElementById('introBar').style.width = Math.round(pct * 100) + '%'; document.getElementById('introPct').textContent = 'MEMUAT ' + Math.round(pct * 100) + '%'; if (pct >= 1) setTimeout(end, Math.max(400, 8200 - (Date.now() - t0))); };
+  let done = false, pct = 0; const t0 = Date.now(); const end = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 4600); };
+  window.introProg = p => { pct = Math.max(pct, p); document.getElementById('introBar').style.width = Math.round(pct * 100) + '%'; document.getElementById('introPct').textContent = 'MEMUAT ' + Math.round(pct * 100) + '%'; if (pct >= 1) setTimeout(end, Math.max(400, 8500 - (Date.now() - t0))); };
   el.addEventListener('pointerdown', () => { if (pct >= 1) end(); }); setTimeout(end, 30000); })();
 </script>
 
