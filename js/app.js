@@ -60,8 +60,9 @@ document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { snd(720, 
 
 // ---------- nama wajib ----------
 const validName = v => { v = String(v || '').replace(/\s+/g, ' ').trim(); return v.length >= 3 && v.length <= 16 && /^[\p{L}\p{N} ._-]+$/u.test(v) ? v : ''; };
-function askName() { $('nameIn').value = me.name || ''; $('nameEr').textContent = ''; show('nameS', false); setTimeout(() => $('nameIn').focus(), 80); }
-$('nameOk').onclick = () => { const v = validName($('nameIn').value); if (!v) { $('nameEr').textContent = 'Minimal 3 huruf. Pakai huruf, angka, spasi, titik atau strip.'; return; } me.name = v; save(); show('home'); };
+function askName() { $('nameIn').value = me.name || ''; $('nameEr').textContent = ''; const nc = me.nameCh || 0; $('nameNo').hidden = !me.name; $('nameInfo').textContent = !me.name ? '' : nc < 2 ? `Ganti nama gratis tersisa ${2 - nc} kali. Setelah itu setiap ganti nama dipotong 200 poin.` : `Ganti nama gratis sudah habis. Ganti nama sekarang dipotong 200 poin (poin kamu ${me.coins}).`; show('nameS', false); setTimeout(() => $('nameIn').focus(), 80); }
+$('nameOk').onclick = () => { const v = validName($('nameIn').value); if (!v) { $('nameEr').textContent = 'Minimal 3 huruf. Pakai huruf, angka, spasi, titik atau strip.'; return; } if (me.name && v !== me.name) { const nc = me.nameCh || 0; if (nc >= 2) { if (me.coins < 200) { $('nameEr').textContent = 'Poin tidak cukup. Ganti nama butuh 200 poin.'; return; } me.coins -= 200; } me.nameCh = nc + 1; } me.name = v; save(); paintMe(); show('home'); };
+$('nameNo').onclick = () => show('home');
 $('nameIn').onkeydown = e => { if (e.key === 'Enter') $('nameOk').click(); };
 $('meEdit').onclick = askName;
 
