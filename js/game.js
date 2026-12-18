@@ -933,7 +933,7 @@ export class Showcase {
   async init() {
     if (this.R) return; const R = this.R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(300, 360); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1; R.setClearColor(0, 0);
     const S = this.S = new THREE.Scene(); S.add(new THREE.HemisphereLight('#fff', '#556', 1.5)); const d = new THREE.DirectionalLight('#fff', 2.6); d.position.set(2, 3, 4); S.add(d); const d2 = new THREE.DirectionalLight('#9cf', 1.2); d2.position.set(-3, 2, -2); S.add(d2);
-    this.cam = new THREE.PerspectiveCamera(28, 300 / 360, .1, 50); this.cam.position.set(0, 1.0, 3.75); this.cam.lookAt(0, .93, 0);
+    this.cam = new THREE.PerspectiveCamera(28, 300 / 360, .1, 50); this.cam.position.set(0, 1.05, 5.2); this.cam.lookAt(0, 1.0, 0);
     await loadAnims('anims.json');
     await Promise.all(CHARS.map(async (c, i) => { try { const g = await loadFresh(i); if (c.bz) g.scene.traverse(o => { if (o.isSkinnedMesh) o.geometry.setDrawRange(0, c.bz.n * 3); }); const f = new Fighter(g, { fix: !c.noFix }); f.style = c.style; f.root.rotation.y = .3; f.root.visible = false; S.add(f.root); f.pose('idle'); this.F[i] = f; } catch (e) { } }));
   }
