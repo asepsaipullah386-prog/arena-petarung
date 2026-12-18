@@ -111,6 +111,8 @@ function fixArmWeights(scene) {
           }
           continue;
         }
+        // lengan baju (di luar bahu, sepanjang lengan atas) tetap ikut lengan supaya tidak sobek saat lengan diangkat
+        if (n.s === 0 && (v.x - c.pts[0].x) * c.sgn > unit * .01 && v.y > ySp) continue;
         const to = v.y < yHip + unit * .06 ? hips : v.y < ySp ? spine : spine2;
         let slot = -1;
         for (let k = 0; k < 4; k++) { const bi = SI.getComponent(i, k); if (c.set.has(bi)) SW.setComponent(i, k, 0); if (bi === to) slot = k; }
