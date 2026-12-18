@@ -29,9 +29,9 @@ const A = {
   jK: { dur: .5, hit: .16, dmg: 9, reach: 1.2, h: 'over', p: [[0, 'jkick', 22]], m: 7, air: true },
   FB: { dur: .62, hit: .2, dmg: 8, reach: 99, h: 'high', p: [[0, 'windR', 22], [.16, 'palm', 30], [.46, 'idle', 10]], m: 6, proj: true },
   UP: { dur: .78, hit: .14, dmg: 12, reach: 1.1, h: 'high', p: [[0, 'crouch', 34], [.06, 'upper', 32], [.6, 'idle', 8]], m: 8, rise: true, down: true },
-  DP: { dur: .72, hit: .3, dmg: 14, reach: 1.25, h: 'high', p: [[0, 'windR', 26], [.2, 'cross', 34], [.5, 'idle', 10]], m: 0, dash: true, down: true, launch: true },
+  DP: { dur: .72, hit: .3, dmg: 14, reach: 1.25, h: 'high', p: [[0, 'windR', 26], [.2, 'cross', 34], [.5, 'idle', 10]], m: 0, dash: true, down: true, launch: true, sp: true },
   DR: { dur: .98, hit: .62, dmg: 13, reach: 99, h: 'high', p: [[0, 'windL', 24], [.12, 'palm', 30], [.82, 'idle', 10]], m: 0 },
-  WK: { dur: 1.0, hit: 9, dmg: 5, reach: 1.45, h: 'mid', p: [[0, 'crouch', 30], [.1, 'flykick', 26], [.3, 'sidekick', 30], [.5, 'flykick', 30], [.62, 'sidekick', 34], [.85, 'idle', 10]], m: 0, multi: [.3, .5, .66] },
+  WK: { dur: 1.0, hit: 9, dmg: 5, reach: 1.45, h: 'mid', p: [[0, 'crouch', 30], [.1, 'flykick', 26], [.3, 'sidekick', 30], [.5, 'flykick', 30], [.62, 'sidekick', 34], [.85, 'idle', 10]], m: 0, multi: [.3, .5, .66], sp: true },
   SA: { dur: 2.2, hit: 1.75, dmg: 28, reach: 1.9, h: 'high', p: [[0, 'ultiCharge', 10], [.74, 'ultiHit', 24]], m: 0, super: true, down: true },
 };
 // gerakan per gaya: tiap tombol punya beberapa variasi yang dipakai bergantian (ancang-ancang -> pukul -> kembali)
@@ -362,15 +362,18 @@ export class Match {
   }
   hurt(att, def, a, proj) {
     const dx = def.x - att.x; if (def.ko || def.down > 0) return false;
-    if (!proj && !a.far && (Math.abs(dx) > a.reach || Math.sign(dx) !== att.face)) return false;
-    if (def.act?.rise && def.t < .3) return false; // pukulan naik kebal di awal
-    if (a.air && Math.abs(att.y - def.y) > 1.2) return;
-    if (!a.air && def.y > .8 && a.h === 'low') return;
+    const sp = a.sp || a.super; // jurus & super: selalu kena di mana pun, hanya bisa ditahan dengan tombol TANGKIS
+    if (!sp) {
+      if (!proj && !a.far && (Math.abs(dx) > a.reach || Math.sign(dx) !== att.face)) return false;
+      if (def.act?.rise && def.t < .3) return false; // pukulan naik kebal di awal
+      if (a.air && Math.abs(att.y - def.y) > 1.2) return;
+      if (!a.air && def.y > .8 && a.h === 'low') return;
+    }
     att.landed = true;
     const back = (this.dirOf(def) * -att.face) > 0 || this.blkOf(def); // def menahan arah menjauhi penyerang
-    let blocked = def.blockHold && back && !def.act && def.stun <= 0 && def.y <= 0 && !a.super;
-    if (blocked && a.h === 'low' && !def.crouch) blocked = false;
-    if (blocked && a.h === 'over' && def.crouch) blocked = false;
+    let blocked = sp ? (this.blkOf(def) && def.stun <= 0 && !(def.act && !def.act.sp)) : (def.blockHold && back && !def.act && def.stun <= 0 && def.y <= 0);
+    if (blocked && !sp && a.h === 'low' && !def.crouch) blocked = false;
+    if (blocked && !sp && a.h === 'over' && def.crouch) blocked = false;
     let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp;
     const col = this.cfg.aura?.[att.k] || '#ffe066';
     if (blocked) { dmg *= .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); def.jm = Math.min(100, (def.jm || 0) + 3); }
@@ -394,7 +397,7 @@ export class Match {
     this.cfg.onEvent?.({ type: 'hit', key: proj ? 'FB' : att.actKey, blocked, combo: att.combo, by: att.k });
     if (def.hp <= 0) this.ko(def, att);
   }
-  blkOf(p) { const inp = p.k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? null : this.remote); return !!inp?.block; }
+  blkOf(p) { const inp = p.k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); return !!inp?.block; }
   dirOf(p) { const inp = p.k === 0 ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); return inp?.x || 0; }
   ko(def, win) {
     def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'roundEnd'; snd(110, .5, 'sawtooth', .2);
@@ -417,6 +420,8 @@ export class Match {
     const d = DIFF[this.cfg.ai] || DIFF.sedang, inp = p.aiIn || (p.aiIn = { x: 0, y: 0 }); p.ai.next -= dt;
     const dist = Math.abs(o.x - p.x), toward = Math.sign(o.x - p.x) || 1;
     if (this.cfg.dummy) { inp.x = 0; inp.y = this.cfg.dummy === 'jongkok' ? -1 : 0; return; }
+    // jurus/super lawan hanya bisa ditahan dengan TANGKIS: komputer kadang berhasil menangkis
+    if (o.act && (o.act.sp || o.act.super)) { if (p.ai.spb === undefined) p.ai.spb = Math.random() < d.block * .8; inp.block = p.ai.spb && !p.act; if (inp.block) { inp.x = 0; inp.y = 0; return; } } else { p.ai.spb = undefined; inp.block = false; }
     // menangkis saat lawan menyerang dekat
     if (o.act && dist < 1.7 && !p.act) { if (p.ai.blk === undefined) p.ai.blk = Math.random() < d.block; if (p.ai.blk) { inp.x = -toward; inp.y = o.act.h === 'low' ? -1 : 0; return; } } else p.ai.blk = undefined;
     inp.y = 0;
@@ -471,8 +476,8 @@ export class Match {
       if (p.act) {
         mx = 0; p.t += dt; const a = p.act; const sq = p.seq || a.p; let pose = sq[0]; for (const q of sq) if (p.t >= q[0]) pose = q; p.f.pose(pose[1], pose[2]);
         if (a.super) { const L = this.ar.ultiLight; L.color.set(this.cfg.aura?.[k] || '#4df3ff'); L.position.set(p.x + p.face * .4, 1.3, .6); L.intensity = 9 * Math.sin(Math.min(1, p.t / a.dur) * Math.PI); }
-        if (a.dash && p.t > .08 && p.t < a.hit) { const nx = p.x + p.face * 9 * dt; if (Math.abs(o.x - nx) > .7) p.x = nx; if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .04; this.ar.spark(p.x + p.face * .5, 1.35, '#ffcf4a'); } }
-        if (a.multi) { p.spin = p.t < .72 ? (p.t / .72) * Math.PI * 4 : 0;
+        if (a.dash && p.t > .08 && p.t < a.hit) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; p.x += (o.x - sd * .75 - p.x) * Math.min(1, dt * 16); if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .04; this.ar.spark(p.x + p.face * .5, 1.35, '#ffcf4a'); } }
+        if (a.multi) { const sd = Math.sign(o.x - p.x) || p.face; p.face = sd; if (p.t < .7) { p.x += (o.x - sd * .85 - p.x) * Math.min(1, dt * 9); p.vx = 0; } p.spin = p.t < .72 ? (p.t / .72) * Math.PI * 4 : 0;
           if ((p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .03; for (let i = 0; i < 2; i++) { const an = Math.random() * 6.28, wx = p.x + Math.cos(an) * .7, wy = p.y + .7 + Math.random() * 1.1; this.ar.spark(wx, wy, i ? '#bff6ff' : '#ffffff'); } }
           while (p.mh < a.multi.length && p.t >= a.multi[p.mh]) { const last = p.mh === a.multi.length - 1; p.mh++; const hx = p.x + p.face * .9; this.ar.spark(hx, p.y + 1.2, '#9ff3ff', true); this.emit({ ev: 'spark', x: hx, y: p.y + 1.2, c: '#9ff3ff', big: true }); snd(500 + p.mh * 120, .08, 'triangle', .08);
             this.hurt(p, o, Object.assign({}, a, { air: false, down: last, launch: last })); if (!last) o.kb = p.face * 1.2; } }
