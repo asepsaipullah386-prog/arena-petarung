@@ -32,7 +32,7 @@ const A = {
   DP: { dur: .72, hit: .3, dmg: 14, reach: 1.25, h: 'high', p: [[0, 'windR', 26], [.2, 'cross', 34], [.5, 'idle', 10]], m: 0, dash: true, down: true, launch: true },
   DR: { dur: .98, hit: .62, dmg: 13, reach: 99, h: 'high', p: [[0, 'windL', 24], [.12, 'palm', 30], [.82, 'idle', 10]], m: 0 },
   WK: { dur: 1.0, hit: 9, dmg: 5, reach: 1.45, h: 'mid', p: [[0, 'crouch', 30], [.1, 'flykick', 26], [.3, 'sidekick', 30], [.5, 'flykick', 30], [.62, 'sidekick', 34], [.85, 'idle', 10]], m: 0, multi: [.3, .5, .66] },
-  SA: { dur: 1.3, hit: .82, dmg: 28, reach: 1.9, h: 'high', p: [[0, 'ultiCharge', 10], [.74, 'ultiHit', 24]], m: 0, super: true, down: true },
+  SA: { dur: 2.2, hit: 1.75, dmg: 28, reach: 1.9, h: 'high', p: [[0, 'ultiCharge', 10], [.74, 'ultiHit', 24]], m: 0, super: true, down: true },
 };
 // gerakan per gaya: tiap tombol punya beberapa variasi yang dipakai bergantian (ancang-ancang -> pukul -> kembali)
 const MOVES = {
@@ -44,7 +44,7 @@ const MOVES = {
     MK: [[[0, 'kickPrep', 20], [.12, 'mkick', 24], [.36, 'idle', 12]]],
     HK: [[[0, 'kickPrep', 16], [.2, 'hkick', 22], [.5, 'idle', 10]], [[0, 'windL', 16], [.18, 'sidekick', 22], [.5, 'idle', 10]]],
     jK: [[[0, 'flykick', 22]]],
-    SA: [[[0, 'ultiCharge', 12], [.95, 'taunt', 10]]],
+    SA: [[[0, 'ultiCharge', 12], [.9, 'taunt', 10], [1.9, 'idle', 8]]],
   },
   kf: {
     LP: [[[0, 'jab', 30], [.16, 'idle', 16]], [[0, 'windR', 30], [.05, 'palm', 30], [.18, 'idle', 16]]],
@@ -54,7 +54,7 @@ const MOVES = {
     MK: [[[0, 'kickPrep', 20], [.12, 'sidekick', 24], [.36, 'idle', 12]]],
     HK: [[[0, 'kickPrep', 16], [.2, 'hkick', 22], [.5, 'idle', 10]], [[0, 'windL', 16], [.18, 'sidekick', 22], [.5, 'idle', 10]]],
     jK: [[[0, 'flykick', 22]]],
-    SA: [[[0, 'ultiCharge', 12], [.14, 'palm', 24], [1.05, 'idle', 8]]],
+    SA: [[[0, 'ultiCharge', 12], [.14, 'palm', 24], [1.95, 'idle', 8]]],
   },
 };
 export const DIFF = {
@@ -308,7 +308,7 @@ export class Match {
   }
   hurt(att, def, a, proj) {
     const dx = def.x - att.x; if (def.ko || def.down > 0) return false;
-    if (!proj && (Math.abs(dx) > a.reach || Math.sign(dx) !== att.face)) return false;
+    if (!proj && !a.far && (Math.abs(dx) > a.reach || Math.sign(dx) !== att.face)) return false;
     if (def.act?.rise && def.t < .3) return false; // pukulan naik kebal di awal
     if (a.air && Math.abs(att.y - def.y) > 1.2) return;
     if (!a.air && def.y > .8 && a.h === 'low') return;
@@ -425,7 +425,7 @@ export class Match {
         if (a.rise && p.t < .5 && (p._fx = (p._fx || 0) - dt) <= 0) { p._fx = .035; const fx = p.x + p.face * .35, fy = p.y + 1.9; this.ar.spark(fx, fy, '#ff8a1a'); this.emit({ ev: 'spark', x: fx, y: fy, c: '#ff8a1a' }); }
         if (!p.hitDone && p.t >= a.hit) { p.hitDone = true;
           if (a.proj) this.shoot(p);
-          else { p.x += p.face * (a.super ? .5 : .1); if (a.dmg > 9 && !a.super) { const gx = p.x + p.face * a.reach * .75, gy = a.crouch ? .5 : 1.35; this.ar.spark(gx, gy, '#ffb347'); this.emit({ ev: 'spark', x: gx, y: gy, c: '#ffb347' }); } this.hurt(p, o, a.super && (p.shadow || p.drg) ? Object.assign({}, a, { reach: 99 }) : a); } }
+          else { p.x += p.face * (a.super ? .5 : .1); if (a.dmg > 9 && !a.super) { const gx = p.x + p.face * a.reach * .75, gy = a.crouch ? .5 : 1.35; this.ar.spark(gx, gy, '#ffb347'); this.emit({ ev: 'spark', x: gx, y: gy, c: '#ffb347' }); } this.hurt(p, o, a.super && (p.shadow || p.drg) ? Object.assign({}, a, { reach: 99, far: true }) : a); } }
         if (p.t >= a.dur) { p.act = null; p.spin = 0; if (p.buf && now - p.buf.t < 350) { const b = p.buf.b; p.buf = null; this.press(p, b); } else p.buf = null; }
       }
       if (this.state === 'fight' && !this.cfg.dummy) p.jm = Math.min(100, (p.jm || 0) + dt * 5);
@@ -455,18 +455,18 @@ export class Match {
     this.camera(dt);
     this.ui.hud(P, this.timer, this.round);
     if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
-    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0), +(p.spin || 0).toFixed(2)]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), dg: P.map(p => p.drg ? p.drg.st.map(s => s ? s.map(v => +(+v).toFixed(2)) : 0) : 0), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2)] : 0) }); }
+    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0), +(p.spin || 0).toFixed(2)]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), dg: P.map(p => p.drg ? p.drg.st.map(s => s ? s.map(v => +(+v).toFixed(2)) : 0) : 0), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2), +(p.shadow.y || 0).toFixed(2), p.shadow.side || p.face] : 0) }); }
   }
   // ---------- bayangan Josh: keluar dari badan, menerjang, memukul bertubi-tubi ----------
   stepShadow(p, o, dt) {
-    const sh = p.shadow, f = sh.f, t = p.t, on = p.act?.super;
+    const sh = p.shadow, f = sh.f, t = p.t, on = p.act?.super, side = Math.sign(o.x - p.x) || p.face;
     if (!on) { sh.op = Math.max(0, sh.op - dt * 4); } else {
-      if (t < .12) { sh.op = 0; sh.x = p.x; }
-      else if (t < .38) { const k = (t - .12) / .26; sh.op = Math.min(.8, k * 2); sh.x = p.x + (o.x - p.face * .8 - p.x) * k * k; f.pose('body', 30); }
-      else if (t < 1.05) { sh.op = .8; sh.x = o.x - p.face * .8; const seq = [[.38, 'jab'], [.5, 'hook'], [.62, 'jab'], [.72, 'body'], [.8, 'upper']]; let ps = 'jab'; for (const q of seq) if (t >= q[0]) ps = q[1]; f.pose(ps, 34);
-        for (const ht of [.42, .54, .66, .75]) if (t >= ht && (sh.last || 0) < ht) { sh.last = ht; const hx = o.x - p.face * .3, hy = 1.2 + Math.random() * .4; this.ar.spark(hx, hy, '#c08bff', ht === .75); this.emit({ ev: 'spark', x: hx, y: hy, c: '#c08bff' }); this.shake = .15; snd(260 + ht * 200, .05, 'square', .08); this.ui.combo(p.k, Math.round((ht - .3) / .12)); } }
+      if (t < .12) { sh.op = 0; sh.x = p.x; sh.y = 0; sh.last = -1; sh.n = 0; }
+      else if (t < .38) { const k = (t - .12) / .26; sh.op = Math.min(.8, k * 2); sh.x = p.x + (o.x - side * .8 - p.x) * k * k; sh.y = o.y * k; sh.side = side; f.pose('body', 30); }
+      else if (t < 1.95) { sh.op = .8; sh.x += (o.x - side * .8 - sh.x) * Math.min(1, dt * 14); sh.y = o.y; sh.side = side; // selalu mengejar lawan di mana pun
+        const cyc = ['jab', 'hook', 'jab', 'body', 'hook', 'upper'], ph = Math.floor((t - .38) / .13); f.pose(t > 1.62 ? 'upper' : cyc[ph % cyc.length], 34);
+        if (ph > sh.last && t < 1.75) { sh.last = ph; sh.n++; const hx = o.x - side * .3, hy = o.y + 1.1 + Math.random() * .5; this.ar.spark(hx, hy, '#c08bff', sh.n % 4 === 0); this.emit({ ev: 'spark', x: hx, y: hy, c: '#c08bff' }); this.shake = .12; snd(240 + (sh.n % 5) * 60, .05, 'square', .07); this.ui.combo(p.k, sh.n); } }
       else sh.op = Math.max(0, sh.op - dt * 3);
-      if (t < .12) sh.last = 0;
     }
     this.placeShadow(p, dt);
   }
@@ -474,27 +474,28 @@ export class Match {
   stepDragon(p, o, dt) {
     const D = p.drg, t = p.t, key = p.act ? p.actKey : null; D.tt = (D.tt || 0) + dt;
     const st = [null, null], f = p.face, ex = o.x - f * .75;
-    if (key === 'DR') {
+    if (key === 'DR') { D.side = f;
       if (t > .1 && t < .98) { const k = Math.min(1, (t - .1) / .4), e = 1 - Math.pow(1 - k, 2);
         const x = t < .78 ? p.x + f * .5 + (ex - p.x - f * .5) * e : ex + f * (t - .78) * 3, y = t < .78 ? 1.2 + e * .35 : 1.55 + (t - .78) * 4;
         st[0] = [x, y, Math.min(.75, (t - .1) * 4) * (t > .8 ? Math.max(0, 1 - (t - .8) * 6) : 1), t > .42 && t < .78 ? 1 : 0]; } }
     else if (p.act?.super) {
-      if (t > .12 && t < 1.25) for (let i = 0; i < 2; i++) { const k = Math.min(1, (t - .12) / .45), e = 1 - Math.pow(1 - k, 2), a = D.tt * 5 + i * Math.PI;
-        const x = p.x + f * .4 + (ex + Math.cos(a) * .35 * k - p.x - f * .4) * e, y = (i ? .95 : 2.05) + Math.sin(a) * .2 * k;
-        st[i] = [x, y, Math.min(.75, (t - .12) * 3.5) * (t > 1.02 ? Math.max(0, 1 - (t - 1.02) * 5) : 1), t > .52 && t < 1 ? 1 : 0]; } }
+      const sd = Math.sign(o.x - p.x) || f; D.side = sd;
+      if (t > .12 && t < 2.15) for (let i = 0; i < 2; i++) { const k = Math.min(1, (t - .12) / .45), e = 1 - Math.pow(1 - k, 2), a = D.tt * 4 + i * Math.PI, tx = o.x - sd * .75 + Math.cos(a) * .4 * k;
+        const x = p.x + sd * .4 + (tx - p.x - sd * .4) * e, y = o.y + (i ? .95 : 2.05) + Math.sin(a) * .25 * k;
+        st[i] = [x, y, Math.min(.75, (t - .12) * 3.5) * (t > 1.9 ? Math.max(0, 1 - (t - 1.9) * 4) : 1), t > .5 && t < 1.85 ? 1 : 0]; } }
     D.st = st; this.placeDragon(p, dt);
   }
   placeDragon(p, dt) {
     const D = p.drg; D.tt = (D.tt || 0) + (this.cfg.net?.role === 'guest' ? dt : 0);
     for (let i = 0; i < 2; i++) { const s = D.st[i], d = D.d[i];
-      if (s) { D.op[i] = s[2]; this.ar.moveDragon(d, s[0], s[1], p.face, D.tt * (i ? 1.1 : 1) + i); D.last = D.last || [];  D.last[i] = s;
-        if (s[3] && ((D.fx = (D.fx || 0) - dt) <= 0 || i)) { D.fx = .03; const h = d.userData.head.position; this.ar.fire(h.x + p.face * .45, h.y - .05, p.face); if (!i) { this.ar.hitLight.color.set('#ff7a1a'); this.ar.hitLight.position.set(h.x + p.face, h.y, .8); this.ar.hitLight.intensity = Math.max(this.ar.hitLight.intensity, 4); } } }
+      if (s) { D.op[i] = s[2]; this.ar.moveDragon(d, s[0], s[1], D.side || p.face, D.tt * (i ? 1.1 : 1) + i); D.last = D.last || [];  D.last[i] = s;
+        if (s[3] && ((D.fx = (D.fx || 0) - dt) <= 0 || i)) { D.fx = .03; const h = d.userData.head.position; const fd = D.side || p.face; this.ar.fire(h.x + fd * .45, h.y - .05, fd); if (!i) { this.ar.hitLight.color.set('#ff7a1a'); this.ar.hitLight.position.set(h.x + fd, h.y, .8); this.ar.hitLight.intensity = Math.max(this.ar.hitLight.intensity, 4); } } }
       else D.op[i] = Math.max(0, D.op[i] - dt * 4);
       this.ar.fadeDragon(d, D.op[i]); }
   }
   placeShadow(p, dt) {
     const sh = p.shadow, f = sh.f; f.root.visible = sh.op > .02; if (!f.root.visible) return;
-    f.root.position.set(sh.x ?? p.x, 0, -.05); f.root.rotation.y = p.face > 0 ? Math.PI / 2 - .45 : -Math.PI / 2 + .45;
+    const sd = sh.side || p.face; f.root.position.set(sh.x ?? p.x, sh.y || 0, -.05); f.root.rotation.y = sd > 0 ? Math.PI / 2 - .45 : -Math.PI / 2 + .45;
     f.root.traverse(m => { if (m.isMesh) m.material.opacity = sh.op; }); f.update(dt);
   }
   // kompilasi shader di awal supaya tidak patah-patah saat jurus/super pertama kali keluar
@@ -547,7 +548,7 @@ export class Match {
   stepGuest(dt, now) {
     const s = this.snap; const P = this.P;
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; p.jm = q[8] || 0; p.spin = q[9] || 0; this.place(p, dt, now); }
-    if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.sh?.[k]; if (!p.shadow) continue; if (q) { p.shadow.x = q[0]; p.shadow.op = q[2]; if (p.shadow.f.targetName !== q[1]) p.shadow.f.pose(q[1], 30); } else p.shadow.op = 0; this.placeShadow(p, dt); }
+    if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.sh?.[k]; if (!p.shadow) continue; if (q) { p.shadow.x = q[0]; p.shadow.op = q[2]; p.shadow.y = q[3] || 0; p.shadow.side = q[4]; if (p.shadow.f.targetName !== q[1]) p.shadow.f.pose(q[1], 30); } else p.shadow.op = 0; this.placeShadow(p, dt); }
     if (s) for (let k = 0; k < 2; k++) { const p = P[k]; if (!p.drg) continue; const q = s.dg?.[k]; p.drg.st = q ? q.map(v => v || null) : [null, null]; this.placeDragon(p, dt); }
     if (s) { this.gb = this.gb || []; const B = s.b || []; while (this.gb.length > B.length) this.ar.S.remove(this.gb.pop()); while (this.gb.length < B.length) this.gb.push(this.ar.ball(B[this.gb.length][2] ? '#ff9f43' : '#4df3ff')); B.forEach((q, i) => { this.gb[i].position.set(q[0], q[1], 0); this.gb[i].rotation.z += dt * 9; }); }
     if (now - (this._snd || 0) > 50) { this._snd = now; const b = this.input.press.splice(0); this.cfg.net.send({ ev: 'in', x: this.input.x, y: this.input.y, k: this.input.block ? 1 : 0, b: b.length ? b : undefined }); }
