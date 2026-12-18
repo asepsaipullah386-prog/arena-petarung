@@ -46,6 +46,34 @@ body.watching #ctl{display:none!important}
 </style>
 </head>
 <body>
+<!-- ===== intro studio ===== -->
+<style>
+#intro{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at center,#1a1030 0%,#05030a 70%);display:grid;place-items:center;overflow:hidden;transition:opacity .6s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .em{width:min(34vmin,180px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;
+ background:radial-gradient(circle at 35% 30%,#3a2a10,#120a02 70%);border:4px solid #f5c542;box-shadow:0 0 30px #f5c54288,inset 0 0 24px #f5c54255;
+ transform:scale(.2) rotate(-200deg);opacity:0;animation:emIn 1.1s cubic-bezier(.2,1.4,.4,1) .25s forwards}
+#intro .em b{font:900 min(15vmin,80px)/1 "Baloo 2",system-ui;background:linear-gradient(180deg,#fff6c0,#f5c542 50%,#c8861a);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.04em}
+#intro .em:after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid #f5c54266;animation:ring 1.6s ease-out 1.1s infinite}
+#intro .nm{margin-top:18px;text-align:center;opacity:0;animation:nmIn .8s ease-out 1.15s forwards}
+#intro .nm b{display:block;font:900 clamp(26px,7vw,48px)/1 "Baloo 2",system-ui;letter-spacing:.04em;color:#fff;text-shadow:0 0 18px #f5c54299;position:relative;overflow:hidden}
+#intro .nm b:after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#fff9,transparent);animation:sweep 1s ease-in-out 1.8s forwards}
+#intro .nm span{display:block;margin-top:8px;font-weight:700;letter-spacing:.35em;font-size:clamp(11px,2.6vw,15px);color:#f5c542cc}
+#intro .sk{position:absolute;bottom:18px;right:20px;font-size:12px;color:#ffffff66;font-weight:700}
+#intro i{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffd87a;box-shadow:0 0 8px #ffd87a;opacity:0;animation:spark 2.4s ease-out infinite}
+@keyframes emIn{to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes nmIn{from{opacity:0;transform:translateY(14px);letter-spacing:.4em}to{opacity:1;transform:none}}
+@keyframes sweep{to{left:120%}}
+@keyframes ring{from{transform:scale(1);opacity:1}to{transform:scale(1.5);opacity:0}}
+@keyframes spark{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+</style>
+<div id="intro"><div><div class="em" style="margin:0 auto"><b>AS</b></div><div class="nm"><b>A. SAIPULLAH APPS</b><span>MEMPERSEMBAHKAN</span></div></div><span class="sk">Ketuk untuk lewati</span></div>
+<script>
+(() => { const el = document.getElementById('intro'); for (let k = 0; k < 26; k++) { const i = document.createElement('i'); const a = Math.random() * 6.28, r = 120 + Math.random() * 220; i.style.left = '50%'; i.style.top = '42%'; i.style.setProperty('--x', Math.cos(a) * r + 'px'); i.style.setProperty('--y', Math.sin(a) * r + 'px'); i.style.animationDelay = (1.2 + Math.random() * 1.6) + 's'; el.appendChild(i); }
+  let done = false; const end = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 700); };
+  el.addEventListener('pointerdown', end); setTimeout(end, 3600); })();
+</script>
+
 <canvas id="c"></canvas>
 
 <!-- ===== nama wajib ===== -->
