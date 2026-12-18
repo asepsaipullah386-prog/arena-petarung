@@ -36,6 +36,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #cap{position:fixed;bottom:18%;z-index:4;pointer-events:none;opacity:0;font-style:italic;display:flex;flex-direction:column;padding:6px 26px;background:linear-gradient(90deg,#ff3d8bdd,#ff3d8b00);transition:opacity .2s}#cap.r{right:0;align-items:flex-end;background:linear-gradient(270deg,#2f8dffdd,#2f8dff00)}#cap.l{left:0}#cap.on{opacity:1;animation:capIn .5s cubic-bezier(.2,.9,.2,1)}#cap b{font-size:clamp(30px,7vw,58px);font-weight:900;line-height:1;text-shadow:0 3px 10px #000}#cap span{font-weight:700;letter-spacing:2px;font-size:14px}
 @keyframes capIn{from{transform:translateX(var(--dx,-80px));opacity:0}}#cap.r{--dx:80px}
 body.cine #hud,body.cine #ctl,body.cine #pauseB{visibility:hidden}
+.wrapseg{flex-wrap:wrap;margin-top:4px}.wrapseg button{flex:1 1 28%;min-height:40px}
 #msg.pop{animation:mPop .5s cubic-bezier(.2,1.5,.4,1)}@keyframes mPop{from{transform:scale(2.6);opacity:0;letter-spacing:20px}}
 </style>
 </head>
@@ -89,6 +90,7 @@ body.cine #hud,body.cine #ctl,body.cine #pauseB{visibility:hidden}
 <div class="scr" id="select" hidden><div class="wrap">
   <div class="top"><button class="back" data-back>←</button><h2 id="selTitle">Pilih petarung</h2></div>
   <div class="chars" id="chars"></div>
+  <p class="note" style="margin:6px 0 4px">Arena</p><div class="seg wrapseg" id="arenaSeg"></div>
   <div class="seg" id="diffSeg"><button data-d="mudah">Mudah</button><button data-d="sedang" class="on">Sedang</button><button data-d="sulit">Sulit</button></div>
   <button class="btn" id="selGo" style="width:100%">Mulai</button>
   <p class="note" id="selNote" style="margin-top:10px"></p>
@@ -180,7 +182,7 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 @media (max-width:420px){#stick{width:128px;height:128px}#knob{width:56px;height:56px;margin:-28px 0 0 -28px}.pad{grid-template-columns:repeat(2,70px);gap:8px}.k{width:70px;height:70px}}
 @media (max-height:430px){#stick{width:120px;height:120px}#knob{width:52px;height:52px;margin:-26px 0 0 -26px}.pad{grid-template-columns:repeat(2,64px)}.k{width:64px;height:64px}}
 </style>
-<div id="vs" hidden><div class="vh l"><img id="vsI0" alt=""><div class="vn"><b id="vsN0"></b><span id="vsC0"></span></div></div><div class="vh r"><img id="vsI1" alt=""><div class="vn"><b id="vsN1"></b><span id="vsC1"></span></div></div><div class="vsT">VS</div><div class="vsS">GANG WARUNG · MALAM</div></div>
+<div id="vs" hidden><div class="vh l"><img id="vsI0" alt=""><div class="vn"><b id="vsN0"></b><span id="vsC0"></span></div></div><div class="vh r"><img id="vsI1" alt=""><div class="vn"><b id="vsN1"></b><span id="vsC1"></span></div></div><div class="vsT">VS</div><div class="vsS" id="vsS"></div></div>
 <div id="cap"></div>
 <div id="hud" hidden>
   <div class="pl"><div class="nm"><span id="n0">-</span><span class="st" id="w0"><i></i><i></i></span></div><div class="bar"><i id="h0"></i><b id="g0"></b></div><div class="sa" id="sa0"><i id="u0"></i></div></div>

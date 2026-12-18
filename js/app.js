@@ -1,5 +1,5 @@
 // Arena Bertanding: menu, mode permainan, kontrol, koin, toko, peringkat online, lawan teman.
-import { Arena, Match, CHARS, DIFF, preload, snd, music, audio } from './game.js';
+import { Arena, Match, CHARS, ARENAS, DIFF, preload, snd, music, audio } from './game.js';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -55,6 +55,10 @@ function paintChars() {
   $('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === pick ? ' sel' : ''}" data-i="${i}"><img src="${c.img}" alt=""><b>${esc(c.name)}</b><span>${esc(c.desc)}</span><span style="color:var(--c);margin-top:2px">SUPER: ${esc(c.ulti)}</span></button>`).join('');
   $('chars').querySelectorAll('.ch').forEach(b => b.onclick = () => { pick = +b.dataset.i; me.char = pick; save(); snd(720, .05, 'triangle', .06); paintChars(); });
 }
+$('arenaSeg').innerHTML = '<button data-a="acak">Acak</button>' + ARENAS.map(a => `<button data-a="${a.id}">${esc(a.name)}</button>`).join('');
+const paintArena = () => $('arenaSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.a === (me.arena || 'acak')));
+$('arenaSeg').querySelectorAll('button').forEach(b => b.onclick = () => { me.arena = b.dataset.a; save(); paintArena(); arena.build(me.arena === 'acak' ? 'gang' : me.arena); snd(720, .05, 'triangle', .06); }); paintArena();
+const pickArena = () => !me.arena || me.arena === 'acak' ? ARENAS[Math.floor(Math.random() * ARENAS.length)].id : me.arena;
 $('diffSeg').querySelectorAll('button').forEach(b => b.onclick = () => { diff = b.dataset.d; $('diffSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 $('selGo').onclick = () => {
   snd(880, .08, 'triangle', .08);
@@ -88,7 +92,7 @@ function paintPath() {
   show('path');
 }
 $('pathGo').onclick = () => {
-  if (run.kind === 'arcade') { const s = run.list[run.stage]; return fight({ p2: s.ci, ai: s.d }); }
+  if (run.kind === 'arcade') { const s = run.list[run.stage]; return fight({ p2: s.ci, ai: s.d, arena: ['gang', 'pasar', 'atap'][run.stage] }); }
   if (run.out || run.champ) return newTourn();
   const ents = run.rounds[run.stage], i = ents.findIndex(e => e.me), opp = ents[i ^ 1];
   fight({ p2: opp.ci, ai: ['mudah', 'sedang', 'sulit'][run.stage], oppName: opp.name });
@@ -115,12 +119,14 @@ let paused = false, ticket = null;
 function fightUI(on) { $('hud').hidden = $('ctl').hidden = $('pauseB').hidden = !on; for (const s of SCR) if (on) $(s).hidden = true; $('msg').textContent = ''; }
 function showVS(cfg) {
   for (let k = 0; k < 2; k++) { const c = CHARS[k ? cfg.p2 : cfg.p1]; $('vsI' + k).src = c.img; $('vsN' + k).textContent = cfg.names[k]; $('vsC' + k).textContent = c.name + ' · ' + c.ulti; }
+  $('vsS').textContent = (ARENAS.find(a => a.id === cfg.arena)?.name || '').toUpperCase();
   const v = $('vs'); v.hidden = false; v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); snd(140, .6, 'sawtooth', .1); setTimeout(() => snd(90, .5, 'square', .12), 450);
 }
 async function fight(o) {
   if (match) { match.dispose(); match = null; }
   const names = [me.name, o.oppName || CHARS[o.p2].name];
-  const cfg = { p1: o.p1 ?? pick, p2: o.p2, names: o.names || names, ai: o.ai || null, dummy: o.dummy || null, net: o.net || null, aura: o.aura || [auraCol(), '#ff9f43'], onEnd: res => endFight(res, o), onEvent: ev => tutEvent(ev) };
+  const th = o.arena || pickArena(); arena.build(th);
+  const cfg = { arena: th, p1: o.p1 ?? pick, p2: o.p2, names: o.names || names, ai: o.ai || null, dummy: o.dummy || null, net: o.net || null, aura: o.aura || [auraCol(), '#ff9f43'], onEnd: res => endFight(res, o), onEvent: ev => tutEvent(ev) };
   fightUI(true); ui.say('MEMUAT...'); stack = ['home'];
   music(true);
   if (!o.dummy) startTicket();
@@ -230,7 +236,7 @@ $('mkRoom').onclick = async () => {
   const code = code5(); peer = PO() ? new Peer('arenabt-' + code, PO()) : new Peer('arenabt-' + code);
   peer.on('open', () => { $('roomCode').textContent = code; $('hostSt').textContent = 'Menunggu teman bergabung...'; $('waShare').href = 'https://wa.me/?text=' + encodeURIComponent(`Ayo lawan aku di Arena Bertanding! Buka ${location.origin}/?room=${code} atau masukkan kode ${code} di menu Lawan Teman.`); });
   peer.on('error', e => $('hostSt').textContent = 'Gagal: ' + (e.type || 'koneksi') + '. Coba buat room lagi.');
-  peer.on('connection', c => { conn = c; c.on('data', m => { if (m.ev === 'hello') { $('hostSt').textContent = m.name + ' bergabung! Memulai...'; net = { role: 'host', send: x => { try { c.open && c.send(x); } catch (e) { } } }; c.send({ ev: 'go', host: pick, name: me.name }); setTimeout(() => fight({ p2: m.ci, oppName: m.name, net }), 600); } else match?.netMsg(m); }); c.on('close', () => { if (match && net) { ui.say('TEMAN KELUAR'); setTimeout(() => { closeFight(); openRoomAgain(); }, 1500); } }); });
+  peer.on('connection', c => { conn = c; c.on('data', m => { if (m.ev === 'hello') { $('hostSt').textContent = m.name + ' bergabung! Memulai...'; net = { role: 'host', send: x => { try { c.open && c.send(x); } catch (e) { } } }; const ar = pickArena(); c.send({ ev: 'go', host: pick, name: me.name, arena: ar }); setTimeout(() => fight({ p2: m.ci, oppName: m.name, net, arena: ar }), 600); } else match?.netMsg(m); }); c.on('close', () => { if (match && net) { ui.say('TEMAN KELUAR'); setTimeout(() => { closeFight(); openRoomAgain(); }, 1500); } }); });
 };
 $('copyCode').onclick = () => { navigator.clipboard?.writeText($('roomCode').textContent).then(() => $('copyCode').textContent = 'Tersalin!').catch(() => { }); };
 $('jnRoom').onclick = () => { $('roomMenu').hidden = true; $('roomJoin').hidden = false; $('joinSt').textContent = ''; setTimeout(() => $('joinIn').focus(), 50); };
@@ -239,7 +245,7 @@ $('joinGo').onclick = async () => {
   $('joinSt').textContent = 'Menyambung...';
   try { await loadPeer(); } catch (e) { $('joinSt').textContent = 'Gagal memuat fitur online.'; return; }
   peer = PO() ? new Peer(PO()) : new Peer(); peer.on('error', e => $('joinSt').textContent = e.type === 'peer-unavailable' ? 'Room tidak ditemukan. Cek kodenya.' : 'Gagal tersambung. Coba lagi.');
-  peer.on('open', () => { conn = peer.connect('arenabt-' + code, { reliable: false }); conn.on('open', () => { $('joinSt').textContent = 'Tersambung! Menunggu tuan rumah...'; conn.send({ ev: 'hello', ci: pick, name: me.name }); }); conn.on('data', m => { if (m.ev === 'go') { net = { role: 'guest', send: x => { try { conn.open && conn.send(x); } catch (e) { } } }; fight({ p1: m.host, p2: pick, names: [m.name, me.name], net, aura: ['#ff9f43', auraCol()] }); } else match?.netMsg(m); }); conn.on('close', () => { if (match && net) { ui.say('TEMAN KELUAR'); setTimeout(() => { closeFight(); openRoomAgain(); }, 1500); } }); });
+  peer.on('open', () => { conn = peer.connect('arenabt-' + code, { reliable: false }); conn.on('open', () => { $('joinSt').textContent = 'Tersambung! Menunggu tuan rumah...'; conn.send({ ev: 'hello', ci: pick, name: me.name }); }); conn.on('data', m => { if (m.ev === 'go') { net = { role: 'guest', send: x => { try { conn.open && conn.send(x); } catch (e) { } } }; fight({ p1: m.host, p2: pick, names: [m.name, me.name], net, arena: m.arena, aura: ['#ff9f43', auraCol()] }); } else match?.netMsg(m); }); conn.on('close', () => { if (match && net) { ui.say('TEMAN KELUAR'); setTimeout(() => { closeFight(); openRoomAgain(); }, 1500); } }); });
 };
 
 // ---------- mulai ----------
