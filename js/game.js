@@ -607,6 +607,7 @@ export class Match {
     return true;
   }
   hurt(att, def, a, proj) {
+    if (this.cfg.adv && att === this.P[0] && !proj && !this._spr && this.E) { this._spr = 1; try { for (const e of this.E) if (e !== def && !e.out && !e.ko) this.hurt(att, e, a.sp || a.super ? a : Object.assign({}, a, { reach: (a.reach || 1) + .45 })); } finally { this._spr = 0; } } // pemain bisa memukul anak buah mana saja dalam jangkauan
     const dx = def.x - att.x; if (def.ko || def.down > 0) return false;
     const sp = a.sp || a.super; // jurus & super: selalu kena di mana pun, hanya bisa ditahan dengan tombol TANGKIS
     if (!sp) {
@@ -819,7 +820,9 @@ export class Match {
   stepAdv(dt, now) { const P = this.P, pl = P[0], A = this.adv; if (!A || !this.E) return;
     if (this.hitstop > 0) { this.hitstop -= dt; dt *= .15; }
     const act = this.E.filter(e => !e.out), live = act.filter(e => !e.ko);
-    let tg = live.length ? live.reduce((a, e) => Math.abs(e.x - pl.x) < Math.abs(a.x - pl.x) ? e : a) : (P[1] && !P[1].out ? P[1] : act[0]);
+    const jd = Math.abs(this.input.x) > .5 ? Math.sign(this.input.x) : 0, side = jd ? live.filter(e => Math.sign(e.x - pl.x) === jd) : [];
+    const pool = side.length ? side : live; // arahkan joystick ke anak buah yang mau diserang
+    let tg = pool.length ? pool.reduce((a, e) => Math.abs(e.x - pl.x) < Math.abs(a.x - pl.x) ? e : a) : (P[1] && !P[1].out ? P[1] : act[0]);
     if (!tg) tg = P[1]; if (tg !== this._tg) { this._tg = tg; this.ui.names(pl.name, tg.name); }
     // giliran menyerang: yang paling dekat menyerang, sisanya menunggu di sekitar
     live.sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x)).forEach((e, i) => e.wait = false); // semua anak buah aktif menyerang
