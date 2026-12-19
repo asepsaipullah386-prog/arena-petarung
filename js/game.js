@@ -25,6 +25,7 @@ const BGS = {
 };
 // model anak buah khusus mode petualangan (per bos). Bos tanpa model memakai versi bayangan dirinya.
 export const MINI = { xinn: { file: 'm_kungfu.glb', name: 'Murid Kungfu', ht: 1.72 } };
+MINI._ = MINI.xinn; // bos yang belum punya model anak buah sendiri memakai anak buah umum dulu
 export const ARENAS = [{ id: 'gang', name: 'Gang Warung' }, { id: 'pantai', name: 'Pantai Senja' }, { id: 'atap', name: 'Atap Kota' }, { id: 'pasar', name: 'Pasar Pagi' }, { id: 'dojo', name: 'Dojo Kayu' }, { id: 'gunung', name: 'Puncak Gunung' }, { id: 'karang', name: 'Pantai Karang' }, { id: 'hutan', name: 'Hutan Reruntuhan' }, { id: 'padang', name: 'Padang Kincir' }, { id: 'gua', name: 'Gua Kristal' }];
 
 // ---------- serangan (LP MP HP LK MK HK + versi jongkok & lompat) ----------
@@ -529,6 +530,7 @@ export class Match {
       const f = new Fighter(g, { fix: !CHARS[k ? c.p2 : c.p1].noFix, height: CHARS[k ? c.p2 : c.p1].ht || 1.8 }); const bzc = CHARS[k ? c.p2 : c.p1].bz; if (bzc) f.bzT = this.ar.bazookaFrom(f.root, bzc); f.style = CHARS[k ? c.p2 : c.p1].style; this.ar.S.add(f.root); f.blob = this.ar.blob();
       return { k, ci: k ? c.p2 : c.p1, name: c.names?.[k] || CHARS[k ? c.p2 : c.p1].name, f, x: k ? 1.6 : -1.6, y: 0, vy: 0, vx: 0, face: k ? -1 : 1, hp: 200, ul: 0, jm: 0, act: null, t: 0, stun: 0, block: false, crouch: false, ko: false, down: 0, walk: 0, wins: 0, combo: 0, ai: { next: 1 }, stats: { hits: 0, maxCombo: 0 } };
     });
+    if (c.adv) { this.P[1].f.root.visible = false; if (this.P[1].f.blob) this.P[1].f.blob.visible = false; } // bos disembunyikan sampai anak buah habis
     // pertandingan karakter sama: petarung kanan memakai warna alternatif (merah -> biru) supaya mudah dibedakan
     if (c.p1 === c.p2) this.P[1].f.root.traverse(o => { if (o.isMesh && o.material) { const m = o.material = o.material.clone(); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 cc = diffuseColor.rgb; if (cc.r > .12 && cc.g < cc.r * .22 && cc.b < cc.r * .3) diffuseColor.rgb = vec3(cc.b * .8, cc.g + cc.r * .25, cc.r * 1.1); else if (max(cc.r, max(cc.g, cc.b)) < .16) diffuseColor.rgb = cc * vec3(.7, .85, 1.5); }'); }; m.customProgramCacheKey = () => 'alt'; m.needsUpdate = true; } });
     // bayangan untuk jurus super (Josh)
@@ -801,7 +803,7 @@ export class Match {
   // ---------- MODE PETUALANGAN: anak buah (bisa beberapa sekaligus) lalu bos ----------
   async advSetup() { const A = this.cfg.adv, boss = this.P[1]; this.E = [];
     boss.out = true; boss.f.root.visible = false; if (boss.f.blob) boss.f.blob.visible = false; boss.dif = A.bossDif; boss.boss = true;
-    const mi = this.cfg.p2, M = MINI[CHARS[mi].id], gs = await Promise.all(Array.from({ length: A.on }, () => M ? loader.loadAsync(M.file) : loadFresh(mi)));
+    const mi = this.cfg.p2, M = MINI[CHARS[mi].id] || MINI._, gs = await Promise.all(Array.from({ length: A.on }, () => M ? loader.loadAsync(M.file) : loadFresh(mi)));
     gs.forEach((g, i) => { const f = new Fighter(g, { fix: M ? !M.noFix && false : !CHARS[mi].noFix, height: M ? M.ht || 1.75 : (CHARS[mi].ht || 1.8) * .94 }); f.style = CHARS[mi].style;
       if (!M) { const col = new THREE.Color('#7a3dff'); f.root.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiplyScalar(.42); o.material.emissive = col; o.material.emissiveIntensity = .05; } }); }
       f.root.visible = false; this.ar.S.add(f.root); f.blob = this.ar.blob(); f.blob.visible = false;
@@ -820,7 +822,7 @@ export class Match {
     let tg = live.length ? live.reduce((a, e) => Math.abs(e.x - pl.x) < Math.abs(a.x - pl.x) ? e : a) : (P[1] && !P[1].out ? P[1] : act[0]);
     if (!tg) tg = P[1]; if (tg !== this._tg) { this._tg = tg; this.ui.names(pl.name, tg.name); }
     // giliran menyerang: yang paling dekat menyerang, sisanya menunggu di sekitar
-    live.sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x)).forEach((e, i) => e.wait = !e.boss && i >= this.cfg.adv.atk);
+    live.sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x)).forEach((e, i) => e.wait = false); // semua anak buah aktif menyerang
     P[1] = tg; this.stepOne(0, dt, now);
     for (const e of act) { P[1] = e; this.stepOne(1, dt, now); this.stepGrab(e, pl, dt); this.stepRope(e, pl, dt); this.holdOnRock(e, pl, dt); this.holdFrozen(e, pl, dt);
       if (e.ko && e.mini) { e.goneT = (e.goneT || 0) + dt; if (e.goneT > 1.4) { e.out = true; e.f.root.visible = false; e.f.blob.visible = false; if (!this.advSpawn(e) && !A.bossIn && !this.E.some(q => q.mini && !q.out)) this.advBoss(); } } }
