@@ -431,7 +431,8 @@ function pickVoices() { const L = speechSynthesis.getVoices().filter(v => /^id|i
 try { speechSynthesis.onvoiceschanged = pickVoices; pickVoices(); } catch (e) { }
 // rekaman suara asli (ElevenLabs) dipakai kalau ada, selain itu suara bawaan HP
 const VOXF = new Set(['josh_jurus']), vAud = {};
-export function voice(id, kind, ulti) { if (!audio.voice || !audio.sfx) return; const key = id + '_' + kind;
+export function voice(id, kind, ulti) { return; // suara karakter dimatikan sementara
+  if (!audio.voice || !audio.sfx) return; const key = id + '_' + kind;
   if (VOXF.has(key)) { try { const A = vAud[key] || (vAud[key] = new Audio('vox/' + key + '.mp3')); A.currentTime = 0; A.volume = 1; A.play().catch(() => { }); } catch (e) { } return; }
   if (!window.speechSynthesis) return; const V = VOX[id]; if (!V) return;
   const t = kind === 'jurus' ? V.j : kind === 'super' ? ulti + '!' : kind === 'ko' ? 'Aaaargh!' : kind === 'win' ? V.w : ''; if (!t) return;
