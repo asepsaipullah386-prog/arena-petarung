@@ -621,7 +621,7 @@ export class Match {
     let blocked = sp ? (this.blkOf(def) && (a.super || def.stun <= 0) && !(def.act && !def.act.sp)) : (def.blockHold && back && !def.act && def.stun <= 0 && def.y <= 0);
     if (blocked && !sp && a.h === 'low' && !def.crouch) blocked = false;
     if (blocked && !sp && a.h === 'over' && def.crouch) blocked = false;
-    let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp * (att.mini ? .55 : 1);
+    let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp * (att.mini ? .8 + (this.cfg.adv?.n || 1) * .03 : def.mini ? 1 - (this.cfg.adv?.n || 1) * .035 : 1); // anak buah makin kuat & tahan pukul di tahap lanjut
     if (sp) dmg = a.fixDmg ?? (a.super ? 30 : a.multi ? 15 / a.multi.length : 15); // jurus & super: damage sama untuk semua karakter
     const col = this.cfg.aura?.[att.k] || '#ffe066';
     if (blocked) { dmg = this.blkOf(def) ? 0 : dmg * .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); def.jm = Math.min(100, (def.jm || 0) + 3); }
