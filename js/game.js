@@ -429,7 +429,11 @@ const VOX = { josh: { p: 1.35, r: 1.15, j: 'Tinju Tornado!', w: 'Ayo lagi!' }, x
 let vIdV = null, vFem = null;
 function pickVoices() { const L = speechSynthesis.getVoices().filter(v => /^id|in[-_]ID/i.test(v.lang)); vIdV = L[0] || null; vFem = L.find(v => /female|wanita|perempuan|-idc-|-idd-/i.test(v.name)) || vIdV; }
 try { speechSynthesis.onvoiceschanged = pickVoices; pickVoices(); } catch (e) { }
-export function voice(id, kind, ulti) { if (!audio.voice || !audio.sfx || !window.speechSynthesis) return; const V = VOX[id]; if (!V) return;
+// rekaman suara asli (ElevenLabs) dipakai kalau ada, selain itu suara bawaan HP
+const VOXF = new Set(['josh_jurus']), vAud = {};
+export function voice(id, kind, ulti) { if (!audio.voice || !audio.sfx) return; const key = id + '_' + kind;
+  if (VOXF.has(key)) { try { const A = vAud[key] || (vAud[key] = new Audio('vox/' + key + '.mp3')); A.currentTime = 0; A.volume = 1; A.play().catch(() => { }); } catch (e) { } return; }
+  if (!window.speechSynthesis) return; const V = VOX[id]; if (!V) return;
   const t = kind === 'jurus' ? V.j : kind === 'super' ? ulti + '!' : kind === 'ko' ? 'Aaaargh!' : kind === 'win' ? V.w : ''; if (!t) return;
   try { if (kind !== 'ko') speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'id-ID'; const vv = V.f ? vFem : vIdV; if (vv) u.voice = vv; u.pitch = V.p; u.rate = V.r; u.volume = 1; speechSynthesis.speak(u); } catch (e) { } }
 export function snd(f, d = .08, type = 'square', v = .15) { if (!audio.sfx) return; try { AC = AC || new AudioContext(); const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, AC.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(40, f * .4), AC.currentTime + d); g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) { } }
