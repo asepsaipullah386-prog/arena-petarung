@@ -27,9 +27,9 @@ let ready = false;
 preload(p => { $('loadBar').style.width = Math.round(p * 100) + '%'; window.introProg?.(p); }).then(() => { ready = true; window.introProg?.(1); $('loadTx').textContent = 'Siap bertarung!'; setTimeout(() => $('loadBox').hidden = true, 900); }).catch(() => { $('loadTx').textContent = 'Gagal memuat petarung. Periksa internet lalu muat ulang.'; window.introProg?.(1); });
 
 // ---------- layar ----------
-const SCR = ['nameS', 'home', 'select', 'path', 'room', 'rank', 'shop', 'charShop', 'set'];
+const SCR = ['nameS', 'home', 'select', 'advS', 'path', 'room', 'rank', 'shop', 'charShop', 'set'];
 let stack = [];
-function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if (id === 'home' && !me.tourDone) setTimeout(startTour, 600); if (['home', 'select', 'rank', 'shop', 'charShop', 'set', 'path', 'room', 'nameS'].includes(id)) menuMusic(); if (push && stack.at(-1) !== id) stack.push(id); if (id === 'home') stack = ['home']; }
+function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if (id === 'home' && !me.tourDone) setTimeout(startTour, 600); if (['home', 'select', 'rank', 'shop', 'charShop', 'set', 'path', 'room', 'nameS', 'advS'].includes(id)) menuMusic(); if (push && stack.at(-1) !== id) stack.push(id); if (id === 'home') stack = ['home']; }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { snd(500, .05, 'triangle', .06); stack.pop(); if (stack.at(-1) === 'room' || stack.at(-1) === undefined) stack = ['home']; leaveRoom(); show(stack.at(-1) || 'home', false); });
 const RANKS = [['BRONZE', '#d08a4c', 0], ['SILVER', '#cfd8e2', 300], ['GOLD', '#ffd23a', 600], ['PLATINUM', '#6ff0d8', 900], ['DIAMOND', '#7ec4ff', 1200], ['MASTER', '#c58cff', 1500], ['IMMORTAL', '#ff5a4a', 1800], ['LEGEND', '#ffcf3a', 2100]];
 const rpOf = () => (me.rp ??= Math.max(0, (me.wins || 0) * 25 - (me.losses || 0) * 10));
@@ -82,16 +82,17 @@ function buyChar(i, after) { const c = CHARS[i], pr = PRICE[c.id] || 500;
 let mode = 'versus', diff = 'sedang', pick = me.char || 0, run = null, wStep = 0, wPick = [0, 1];
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
   snd(660, .06, 'triangle', .07); const g = b.dataset.go;
-  if (!ready && ['arcade', 'versus', 'train', 'tourn', 'room', 'watch'].includes(g)) { $('loadTx').textContent = 'Tunggu sebentar, petarung masih dimuat...'; return; }
+  if (!ready && ['adv', 'arcade', 'versus', 'train', 'tourn', 'room', 'watch'].includes(g)) { $('loadTx').textContent = 'Tunggu sebentar, petarung masih dimuat...'; return; }
+  if (g === 'adv') { mode = 'adv'; if (!owns(pick)) pick = ownedIdx()[0]; return paintAdv(); }
   if (g === 'rank') return openRank();
   if (g === 'shop') { paintShop(); return show('shop'); }
   if (g === 'set') { paintSet(); return show('set'); }
   mode = g; openSelect();
 });
 function openSelect() {
-  $('selTitle').textContent = { arcade: 'Arcade: pilih petarung', versus: 'Versus: pilih petarung', room: 'Lawan Teman: pilih petarung', train: 'Latihan: pilih petarung', tourn: 'Turnamen: pilih petarung', watch: 'Komputer vs Komputer: pilih petarung kiri' }[mode];
+  $('selTitle').textContent = { adv: 'Petualangan: pilih petarung', arcade: 'Arcade: pilih petarung', versus: 'Versus: pilih petarung', room: 'Lawan Teman: pilih petarung', train: 'Latihan: pilih petarung', tourn: 'Turnamen: pilih petarung', watch: 'Komputer vs Komputer: pilih petarung kiri' }[mode];
   $('diffSeg').hidden = mode !== 'versus' && mode !== 'watch';
-  $('selNote').textContent = { arcade: 'Kalahkan 3 lawan berturut-turut. Lawan makin kuat di tiap tahap.', versus: 'Satu pertandingan, menang 2 ronde.', room: 'Setelah memilih, buat room atau gabung ke room teman.', train: 'Belajar semua tombol bersama boneka latihan.', tourn: '8 petarung. Menang 3 kali untuk jadi juara.', watch: 'Pilih petarung untuk Komputer 1, lalu Komputer 2. Tidak mengubah koin & peringkat.' }[mode];
+  $('selNote').textContent = { adv: 'Petarung ini yang kamu pakai di semua tahap petualangan.', arcade: 'Kalahkan 3 lawan berturut-turut. Lawan makin kuat di tiap tahap.', versus: 'Satu pertandingan, menang 2 ronde.', room: 'Setelah memilih, buat room atau gabung ke room teman.', train: 'Belajar semua tombol bersama boneka latihan.', tourn: '8 petarung. Menang 3 kali untuk jadi juara.', watch: 'Pilih petarung untuk Komputer 1, lalu Komputer 2. Tidak mengubah koin & peringkat.' }[mode];
   if (!owns(pick)) pick = ownedIdx()[0];
   if (mode === 'watch') { const oi = ownedIdx(); wStep = 0; wPick = [pick, oi.find(i => i !== pick) ?? pick]; $('selTitle').textContent = 'Komputer 1 (kiri): pilih petarung'; $('selGo').textContent = 'Lanjut'; } else $('selGo').textContent = 'Mulai';
   paintChars(); selTab('c'); show('select');
@@ -128,6 +129,7 @@ const pickArena = () => { if (me.arena && me.arena !== 'acak' && ownsAr(me.arena
 $('diffSeg').querySelectorAll('button').forEach(b => b.onclick = () => { diff = b.dataset.d; $('diffSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 $('selGo').onclick = () => {
   snd(880, .08, 'triangle', .08);
+  if (mode === 'adv') return paintAdv();
   if (mode === 'versus') return fight({ p2: Math.floor(Math.random() * CHARS.length), ai: diff });
   if (mode === 'train') return fight({ p2: (pick + 1) % CHARS.length, dummy: 'diam' });
   if (mode === 'watch') {
@@ -138,6 +140,43 @@ $('selGo').onclick = () => {
   if (mode === 'room') { $('roomMenu').hidden = false; $('roomHost').hidden = $('roomJoin').hidden = true; show('room'); }
 };
 
+// ---------- MODE PETUALANGAN ----------
+// tiap tahap: arena berurutan, anak buah datang (beberapa sekaligus), lalu bos muncul setelah semua anak buah kalah
+const ADV = [['josh', 'gang'], ['xinn', 'pantai'], ['yush', 'atap'], ['shadee', 'pasar'], ['kyra', 'dojo'], ['darius', 'gunung'], ['krant', 'karang'], ['basalt', 'hutan'], ['zora', 'padang']].map(([b, a], i) => ({ n: i + 1, boss: CHARS.findIndex(c => c.id === b), arena: a, total: 4 + Math.floor(i * .75), on: i < 3 ? 2 : 3, atk: i < 3 ? 1 : 2, miDif: i < 4 ? 'mudah' : 'sedang', bossDif: i < 3 ? 'mudah' : i < 6 ? 'sedang' : 'sulit', reward: 50 + i * 25 }));
+let advSel = null;
+const advDone = () => (me.adv || {}).done || 0, advStars = i => ((me.adv || {}).stars || {})[i] || 0;
+function paintAdv() {
+  const done = advDone(), W = Math.min(440, innerWidth - 40), gap = 118, pos = i => [[.2, .5, .8, .5][i % 4] * W, 60 + i * gap];
+  if (advSel == null || advSel > done) advSel = Math.min(done, ADV.length - 1);
+  const c = CHARS[pick]; $('advMeI').src = c.img; $('advMeN').textContent = c.name;
+  $('advStar').textContent = '⭐ ' + ADV.reduce((s, _, i) => s + advStars(i), 0) + '/' + ADV.length * 3;
+  const pts = ADV.map((_, i) => pos(i)), H = 60 + (ADV.length - 1) * gap + 70;
+  $('advMap').style.height = H + 'px'; $('advMap').style.width = W + 'px'; $('advMap').style.margin = '4px auto 10px';
+  $('advMap').innerHTML = `<svg width="${W}" height="${H}"><path d="M${pts.map(p => p.join(' ')).join(' L')}" fill="none" stroke="#ffd21f" stroke-width="5" stroke-dasharray="10 10" opacity=".55"/></svg>` +
+    ADV.map((s, i) => { const [x, y] = pts[i], lock = i > done, st = advStars(i), b = CHARS[s.boss], an = ARENAS.find(a => a.id === s.arena)?.name || '';
+      return `<button class="nd${lock ? ' lock' : ''}${i === done && i < ADV.length ? ' now' : ''}${i === advSel ? ' sel' : ''}" data-s="${i}" style="left:${x}px;top:${y}px"><div class="c" style="background-image:url(ar/${s.arena}.webp)"><i>${i + 1}</i>${lock ? '' : `<img src="${b.img}" alt="">`}</div><small>${esc(an)}</small><u>${lock ? '' : '★'.repeat(st) + '☆'.repeat(3 - st)}</u></button>`; }).join('');
+  $('advMap').querySelectorAll('.nd').forEach(b => b.onclick = () => { const i = +b.dataset.s; if (i > done) return pop('Tahap terkunci', 'Selesaikan tahap ' + i + ' dulu untuk membuka tahap ini.'); advSel = i; snd(720, .05, 'triangle', .06); paintAdv(); });
+  const s = ADV[advSel], b = CHARS[s.boss], an = ARENAS.find(a => a.id === s.arena)?.name || '', st = advStars(advSel);
+  $('advInfo').innerHTML = `<img src="${b.img}" alt=""><div class="tx"><b>Tahap ${s.n} · ${esc(an)}</b><span>Bos: <b style="display:inline;font-size:13px;color:var(--y)">${esc(b.name)}</b> · ${s.total} anak buah</span><span>Darahmu 3 lapis · ${st ? 'Bintang ' + '★'.repeat(st) + '☆'.repeat(3 - st) : 'Hadiah 🪙 ' + s.reward}</span></div><button class="btn" id="advGo">Mulai tahap ${s.n}</button>`;
+  $('advGo').onclick = () => advStart(advSel);
+  show('advS');
+  const nd = $('advMap').querySelector('.nd.sel'); if (nd) setTimeout(() => nd.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+}
+$('advCh').onclick = () => { mode = 'adv'; openSelect(); };
+function advStart(i) { const s = ADV[i], b = CHARS[s.boss]; run = { kind: 'adv', stage: i };
+  fight({ p2: s.boss, ai: s.bossDif, arena: s.arena, oppName: b.name, adv: { n: s.n, total: s.total, on: s.on, atk: s.atk, miDif: s.miDif, bossDif: s.bossDif, miName: 'Bayang ' + b.name } }); }
+function advEnd(res, o) {
+  music(false); const i = run?.stage ?? 0, s = ADV[i]; me.adv = me.adv || { done: 0, stars: {} }; me.adv.stars = me.adv.stars || {};
+  let coin = 0, first = false, st = 0;
+  if (res.win) { st = Math.max(1, Math.min(3, res.lay)); first = i >= advDone(); if (first) me.adv.done = i + 1; coin = first ? s.reward : 10; me.adv.stars[i] = Math.max(advStars(i), st); me.coins += coin; me.wins++; } else me.losses++;
+  save();
+  $('resT').textContent = res.win ? (i === ADV.length - 1 && first ? 'PETUALANGAN TAMAT!' : 'TAHAP ' + s.n + ' SELESAI!') : 'KALAH'; $('resT').style.color = res.win ? 'var(--y)' : '#ff8a8a';
+  $('resSub').textContent = res.win ? `${'★'.repeat(st)}${'☆'.repeat(3 - st)} · sisa darah ${res.lay} lapis · ${res.killed} anak buah dikalahkan` + (first && i < ADV.length - 1 ? ' · Tahap ' + (s.n + 1) + ' terbuka!' : '') : `Darahmu habis. ${res.killed} anak buah sempat kamu kalahkan.`;
+  $('resCoin').textContent = coin; $('resPt').textContent = '-';
+  $('resNext').textContent = res.win ? 'Ke peta' : 'Coba lagi';
+  $('resNext').onclick = () => { $('result').hidden = true; if (res.win) { closeFight(); advSel = Math.min(advDone(), ADV.length - 1); paintAdv(); } else fight(o); };
+  $('result').hidden = false; snd(res.win ? 880 : 220, .4, 'triangle', .12);
+}
 // ---------- arcade & turnamen ----------
 const CPU = ['Bang Jago', 'Si Kilat', 'Mas Tono', 'Kang Ujang', 'Bung Rio', 'Cak Dul', 'Om Bewok', 'Mbak Sri', 'Ucok Baba', 'Daeng Ali'];
 function newTourn() {
@@ -190,8 +229,8 @@ const ui = {
   combo(k, n) { const e = $('cmb' + k); e.innerHTML = '<b>' + n + '</b> HITS'; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 900); },
   hud(P, t, r) { // hanya ubah tampilan yang berubah (hemat untuk laptop/HP lemah)
     const set = (id, prop, v) => { const e = $(id), key = '_' + prop; if (e[key] === v) return; e[key] = v; if (prop === 'w') e.style.width = v; else if (prop === 't') e.textContent = v; else e.classList.toggle(prop, v); };
-    for (let k = 0; k < 2; k++) { const hp = Math.max(0, P[k].hp); set('h' + k, 'w', Math.min(100, hp).toFixed(1) + '%'); set('g' + k, 'w', Math.max(0, hp - 100).toFixed(1) + '%'); set('u' + k, 'w', Math.round(P[k].ul) + '%'); set('j' + k, 'w', Math.round(P[k].jm || 0) + '%'); set('sa' + k, 'full', P[k].ul >= 100); }
-    set('time', 't', t === Infinity ? '∞' : String(Math.ceil(t))); set('rnd', 't', 'RONDE ' + r); const mine = P[net && net.role === 'guest' ? 1 : 0]; set('kSA', 'off', mine.ul < 100); set('kJ', 'off', (mine.jm || 0) < 100); },
+    for (let k = 0; k < 2; k++) { const hp = Math.max(0, P[k].hp); set('h' + k, 'w', Math.min(100, hp).toFixed(1) + '%'); set('g' + k, 'w', Math.min(100, Math.max(0, hp - 100)).toFixed(1) + '%'); set('x' + k, 'w', Math.min(100, Math.max(0, hp - 200)).toFixed(1) + '%'); set('u' + k, 'w', Math.round(P[k].ul) + '%'); set('j' + k, 'w', Math.round(P[k].jm || 0) + '%'); set('sa' + k, 'full', P[k].ul >= 100); }
+    set('time', 't', t === Infinity ? '∞' : String(Math.ceil(t))); set('rnd', 't', typeof r === 'string' ? r : 'RONDE ' + r); const mine = P[net && net.role === 'guest' ? 1 : 0]; set('kSA', 'off', mine.ul < 100); set('kJ', 'off', (mine.jm || 0) < 100); },
 };
 let paused = false, ticket = null;
 function fightUI(on) { $('hud').hidden = $('ctl').hidden = $('pauseB').hidden = !on; for (const s of SCR) if (on) $(s).hidden = true; $('msg').textContent = ''; }
@@ -206,7 +245,7 @@ async function fight(o) {
   if (me.set.orient && curOrient() !== me.set.orient) setOrient(me.set.orient);
   const th = o.arena || pickArena(); arena.build(th);
   music(true, th);
-  const cfg = { watch: !!o.watch, arena: th, p1: o.p1 ?? pick, p2: o.p2, names: o.names || names, ai: o.ai || null, dummy: o.dummy || null, net: o.net || null, aura: o.aura || [auraCol(), '#ff9f43'], onEnd: res => endFight(res, o), onEvent: ev => tutEvent(ev) };
+  const cfg = { watch: !!o.watch, arena: th, p1: o.p1 ?? pick, p2: o.p2, names: o.names || names, ai: o.ai || null, dummy: o.dummy || null, adv: o.adv || null, net: o.net || null, aura: o.aura || [auraCol(), '#ff9f43'], onEnd: res => endFight(res, o), onEvent: ev => tutEvent(ev) };
   fightUI(true); ui.say('MEMUAT...'); stack = ['home'];
   if (!o.dummy && !o.watch) startTicket();
   document.body.classList.toggle('watching', !!o.watch);
@@ -225,6 +264,7 @@ function endFight(res, o) {
     $('resSub').textContent = `Ronde ${res.myRounds}–${res.oppRounds}`; $('resCoin').textContent = '0'; $('resPt').textContent = '-';
     $('resNext').textContent = 'Tonton lagi'; $('resNext').onclick = () => { $('result').hidden = true; fight(Object.assign({}, o, { arena: null })); };
     $('result').hidden = false; return; }
+  if (res.adv) return advEnd(res, o);
   const coin = (res.win ? (o.net ? 50 : 30) : 10) + (res.perfect ? 20 : 0);
   let extra = '', bonus = {};
   if (run?.kind === 'arcade' && mode === 'arcade') { if (res.win) { run.stage++; if (run.stage >= run.list.length) { extra = 'Kamu menamatkan Arcade!'; bonus.stageClear = true; me.coins += 100; } } }

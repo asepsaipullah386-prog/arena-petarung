@@ -541,12 +541,13 @@ export class Match {
     if (this.P.some(p => CHARS[p.ci].tower)) await towP();
     if (this.P.some(p => CHARS[p.ci].garuda)) { const t = await garP(); for (const p of this.P) if (CHARS[p.ci].garuda && t) p.gar = { g: this.ar.garuda(t), st: 0 }; }
     for (const p of this.P) if (CHARS[p.ci].dragon) p.drg = { d: [this.ar.dragon('#ffb020', 24, nagaGeo, nagaNM, nagaMap), this.ar.dragon('#ff3b2a', 24, nagaGeo, nagaNM, nagaMap, '#ff5a4a')], op: [0, 0], st: [null, null] };
+    if (c.adv) { this.bossObj = this.P[1]; await this.advSetup(); }
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     if (!this.cfg.hold) this.beginRound(); return this;
   }
-  dispose() { this.clearBalls(); (this.fx || []).forEach(f => this.ar.S.remove(f.o)); this.fx = []; for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.f.blob) this.ar.S.remove(p.f.blob); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.orb) p.orb.g.forEach(g => this.ar.S.remove(g)); if (p.kl) { this.ar.S.remove(p.kl.f.root); if (p.kl.gun) this.ar.S.remove(p.kl.gun); } if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); if (p.bzk) p.bzk.g.forEach(g => this.ar.S.remove(g)); if (p.tw) this.ar.S.remove(p.tw.g); if (p.brk) this.ar.S.remove(p.brk.g); if (p.frz) this.ar.S.remove(p.frz.g); if (p.rope) { this.ar.S.remove(p.rope.line); this.ar.S.remove(p.rope.rings); } if (p.gar) { this.ar.S.remove(p.gar.g); (p.gar.f || []).forEach(f => this.ar.S.remove(f.sp)); } } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
+  dispose() { (this.E || []).filter(e => e.mini).forEach(e => { this.ar.S.remove(e.f.root); this.ar.S.remove(e.f.blob); }); this.E = []; if (this.bossObj && !this.P.includes(this.bossObj)) this.P[1] = this.bossObj; this.clearBalls(); (this.fx || []).forEach(f => this.ar.S.remove(f.o)); this.fx = []; for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.f.blob) this.ar.S.remove(p.f.blob); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.orb) p.orb.g.forEach(g => this.ar.S.remove(g)); if (p.kl) { this.ar.S.remove(p.kl.f.root); if (p.kl.gun) this.ar.S.remove(p.kl.gun); } if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); if (p.bzk) p.bzk.g.forEach(g => this.ar.S.remove(g)); if (p.tw) this.ar.S.remove(p.tw.g); if (p.brk) this.ar.S.remove(p.brk.g); if (p.frz) this.ar.S.remove(p.frz.g); if (p.rope) { this.ar.S.remove(p.rope.line); this.ar.S.remove(p.rope.rings); } if (p.gar) { this.ar.S.remove(p.gar.g); (p.gar.f || []).forEach(f => this.ar.S.remove(f.sp)); } } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
   // sinematik pembuka: kamera dekat ke tiap petarung, lalu ronde dimulai
-  cinema() {
+  cinema() { if (this.cfg.adv) return this.beginRound();
     this.state = 'intro'; this.cine = { t: 0, who: -1 };
     for (const p of this.P) { p.f.pose('idle', 30); }
   }
@@ -557,6 +558,10 @@ export class Match {
   }
   beginRound() {
     this.clearBalls();
+    if (this.cfg.adv) { const pl = this.P[0]; Object.assign(pl, { x: -2.5, y: 0, vy: 0, hp: 300, hpMax: 300, act: null, stun: 0, ko: false, down: 0, combo: 0, spin: 0, dash: 0, kb: 0, seq: null }); pl.f.pose('idle', 30);
+      const b = this.bossObj; b.out = true; b.f.root.visible = false; if (b.f.blob) b.f.blob.visible = false; this.E = this.E.filter(e => e.mini); this.E.forEach(e => { e.out = true; e.f.root.visible = false; e.f.blob.visible = false; }); this.adv = { left: this.cfg.adv.total, killed: 0, bossIn: false };
+      this.E.slice(0, Math.min(this.cfg.adv.on, 2)).forEach(e => this.advSpawn(e)); this.P[1] = this.E[0]; this.timer = Infinity; this.state = 'intro';
+      this.say('TAHAP ' + this.cfg.adv.n, 1.1, () => this.say('MULAI!', .7, () => this.state = 'fight')); return; }
     for (const p of this.P) { p.x = p.k ? 1.6 : -1.6; p.y = 0; p.vy = 0; p.hp = 200; p.act = null; p.stun = 0; p.ko = false; p.down = 0; p.combo = 0; p.spin = 0; p.dash = 0; p.kb = 0; p.seq = null; p.f.body.rotation.x = 0; p.f.grounded = true; p.f.pose('idle', 30); }
     this.timer = this.cfg.dummy ? Infinity : this.cfg.timer; this.state = 'intro';
     if (this.cfg.dummy) { this.state = 'fight'; this.ui.say(''); return; }
@@ -611,7 +616,7 @@ export class Match {
     let blocked = sp ? (this.blkOf(def) && (a.super || def.stun <= 0) && !(def.act && !def.act.sp)) : (def.blockHold && back && !def.act && def.stun <= 0 && def.y <= 0);
     if (blocked && !sp && a.h === 'low' && !def.crouch) blocked = false;
     if (blocked && !sp && a.h === 'over' && def.crouch) blocked = false;
-    let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp;
+    let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp * (att.mini ? .55 : 1);
     if (sp) dmg = a.fixDmg ?? (a.super ? 30 : a.multi ? 15 / a.multi.length : 15); // jurus & super: damage sama untuk semua karakter
     const col = this.cfg.aura?.[att.k] || '#ffe066';
     if (blocked) { dmg = this.blkOf(def) ? 0 : dmg * .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); def.jm = Math.min(100, (def.jm || 0) + 3); }
@@ -638,7 +643,7 @@ export class Match {
   blkOf(p) { return !!this.inpOf(p)?.block; }
   inpOf(p) { return p.k === 0 && !this.cfg.watch ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); }
   dirOf(p) { return this.inpOf(p)?.x || 0; }
-  ko(def, win) {
+  ko(def, win) { if (this.cfg.adv) return this.advKO(def, win);
     def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'roundEnd'; snd(110, .5, 'sawtooth', .2);
     win.wins++; this.ui.wins(this.P[0].wins, this.P[1].wins); this.emit({ ev: 'wins', a: this.P[0].wins, b: this.P[1].wins });
     const perfect = win.hp >= 200;
@@ -657,7 +662,7 @@ export class Match {
     this.cfg.onEnd?.({ win: win === me, myRounds: me.wins, oppRounds: op.wins, perfect: me.wins >= this.cfg.rounds && op.wins === 0, secs: (performance.now() - this.t0) / 1000, maxCombo: me.stats.maxCombo }); }
   // ---------- AI ----------
   think(p, o, dt) {
-    const d = DIFF[this.cfg.ai] || DIFF.sedang, A = AIP[CHARS[p.ci].id] || AIP._, inp = p.aiIn || (p.aiIn = { x: 0, y: 0 }); p.ai.next -= dt;
+    const d = DIFF[p.dif || this.cfg.ai] || DIFF.sedang, A = AIP[CHARS[p.ci].id] || AIP._, inp = p.aiIn || (p.aiIn = { x: 0, y: 0 }); p.ai.next -= dt;
     const dist = Math.abs(o.x - p.x), toward = Math.sign(o.x - p.x) || 1;
     if (this.cfg.dummy) { inp.x = 0; inp.y = this.cfg.dummy === 'jongkok' ? -1 : 0; return; }
     // jurus/super lawan hanya bisa ditahan dengan TANGKIS: komputer kadang berhasil menangkis
@@ -667,6 +672,7 @@ export class Match {
     if (p.ai.wb && !o.act) { p.ai.wb = 0; if (A.counter && dist < 1.6) p.ai.next = 0; } // Xinn: balas setelah menangkis
     inp.y = 0;
     if (p.act || p.stun > 0) { inp.x = 0; return; }
+    if (p.wait) { const w = 2.4 + (p.ai.wd ?? (p.ai.wd = Math.random() * .9)); inp.x = dist > w + .4 ? toward : dist < w - .4 ? -toward : 0; return; } // anak buah menunggu giliran
     // jarak favorit tiap karakter (penyerang jarak jauh sesekali menerjang maju)
     p.ai.rt = (p.ai.rt ?? 3 + Math.random() * 3) - dt; if (p.ai.rt <= 0) { p.ai.rt = 3 + Math.random() * 3; p.ai.rush = A.pref > 1.6 ? 1.4 : 0; } p.ai.rush = Math.max(0, (p.ai.rush || 0) - dt);
     const pref = p.ai.rush > 0 ? 1.0 : A.pref; p.ai.back = Math.max(0, (p.ai.back || 0) - dt);
@@ -677,14 +683,15 @@ export class Match {
     if (A.jump > .15 && p.y <= 0 && !p.act && Math.random() < dt * A.jump * 1.5) { p.vy = 5.6; p.y = .001; p.vx = (Math.random() < .5 ? toward : -toward) * 2; }
     p.ai.sp = (p.ai.sp ?? 1.5) - dt;
     if (p.ai.sp <= 0 && this.state === 'fight' && p.y <= 0) { p.ai.sp = .8 + Math.random() * 1.6;
-      if ((p.jm || 0) >= 100 && CHARS[p.ci].jurus) { if (dist >= A.jr[0] && dist <= A.jr[1] && Math.random() < d.aggr) return this.press(p, CHARS[p.ci].jurus); }
+      if (p.mini) { /* anak buah: tanpa jurus & super */ }
+      else if ((p.jm || 0) >= 100 && CHARS[p.ci].jurus) { if (dist >= A.jr[0] && dist <= A.jr[1] && Math.random() < d.aggr) return this.press(p, CHARS[p.ci].jurus); }
       else if (dist > 2.3 && !p.fb && (p.jm || 0) >= 100 && Math.random() < d.aggr) { inp.x = 0; return this.press(p, 'FB'); }
       if (!CHARS[p.ci].jurus && (p.jm || 0) >= 100 && dist < 1.4 && (o.y > .3 || o.act) && Math.random() < d.aggr * .7) return this.press(p, 'UP'); }
     if (p.ai.next <= 0 && dist < 1.55) {
       p.ai.next = d.think[0] + Math.random() * (d.think[1] - d.think[0]);
       if (Math.random() > Math.min(.98, d.aggr * A.aggr)) return;
       const r = Math.random();
-      if (p.ul >= 100 && r < .45) return this.press(p, 'SA');
+      if (p.ul >= 100 && r < .45 && !p.mini) return this.press(p, 'SA');
       if (r < A.jump && p.y <= 0) { p.vy = 5.6; p.y = .001; p.vx = toward * 2; setTimeout(() => this.press(p, Math.random() < .5 ? 'HK' : 'HP'), 220); return; }
       const opts = dist > 1.25 ? ['HK', 'MK', 'cHK'] : ['LP', 'MP', 'HP', 'LK', 'MK', 'cLK', 'cMK', 'cHK'];
       let b = opts[Math.floor(Math.random() * opts.length)];
@@ -700,9 +707,18 @@ export class Match {
     const P = this.P; if (P.length < 2) return;
     const guest = this.cfg.net?.role === 'guest';
     if (guest) return this.stepGuest(dt, now);
+    if (this.cfg.adv) return this.stepAdv(dt, now);
     if (this.hitstop > 0) { this.hitstop -= dt; dt *= .15; }
     if (this.state === 'fight') { this.timer -= dt; if (this.timer <= 0) { this.timer = 0; this.timeUp(); } }
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < 2; k++) this.stepOne(k, dt, now);
+    for (let k = 0; k < 2; k++) { this.stepGrab(P[k], P[1 - k], dt); this.stepRope(P[k], P[1 - k], dt); this.holdOnRock(P[k], P[1 - k], dt); this.holdFrozen(P[k], P[1 - k], dt); }
+    this.stepBalls(dt); this.stepFx(dt); this.stepCine(dt);
+    this.camera(dt);
+    this.ui.hud(P, this.timer, this.round);
+    if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
+    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0), +(p.spin || 0).toFixed(2), p.f.cl ? p.f.cl.k : 0, p.f.cl ? +p.f.cl.t.toFixed(2) : 0]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), dg: P.map(p => p.drg ? p.drg.st.map(s => s ? s.map(v => +(+v).toFixed(2)) : 0) : 0), bz: P.map(p => p.bzk && p.bzk.st ? p.bzk.st : 0), br: P.map(p => p.brk && p.brk.st ? p.brk.st.map(v => +(+v).toFixed(2)) : 0), tw: P.map(p => p.tw && p.tw.st ? p.tw.st.map(v => +(+v).toFixed(2)) : 0), fz: P.map(p => p.frz && p.frz.st ? p.frz.st : 0), zr: P.map(p => p.zr ? p.zr.st : 0), rp: P.map(p => p.ropeSt ? p.ropeSt.map(v => +(+v).toFixed(2)) : 0), gr: P.map(p => p.gar && p.gar.st ? p.gar.st.map(v => +(+v).toFixed(2)) : 0), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2), +(p.shadow.y || 0).toFixed(2), p.shadow.side || p.face] : 0) }); }
+  }
+  stepOne(k, dt, now) { const P = this.P;
       const p = P[k], o = P[1 - k];
       let inp = k === 0 && !this.cfg.watch ? this.input : (this.cfg.ai || this.cfg.dummy ? null : this.remote);
       if (!inp) { this.think(p, o, dt); inp = p.aiIn; }
@@ -715,7 +731,7 @@ export class Match {
       if (live && dirNow && !p.lastDir && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { if (p.tapDir === dirNow && now - p.tapT < 260) { p.dash = .22; p.dashDir = dirNow; p.tapDir = 0; snd(260, .05, 'triangle', .05); } else { p.tapDir = dirNow; p.tapT = now; } }
       p.lastDir = dirNow;
       if (p.kb) { p.x += p.kb * dt; p.kb *= Math.pow(.002, dt); if (Math.abs(p.kb) < .05) p.kb = 0; }
-      if (p.dash > 0) { p.dash -= dt; const fw = p.dashDir * p.face > 0; p.x += p.dashDir * (fw ? 8 : 6.5) * dt * Math.min(1, p.dash * 8); mx = 0; const g2 = .55; if (Math.abs(o.x - p.x) < g2) p.x = o.x - Math.sign(o.x - p.x || -p.face) * g2; p.x = Math.max(-5, Math.min(5, p.x)); p.f.layer(0, 0, 0); p.f.pose(fw ? 'body' : 'block', 26); this.place(p, dt, now); continue; }
+      if (p.dash > 0) { p.dash -= dt; const fw = p.dashDir * p.face > 0; p.x += p.dashDir * (fw ? 8 : 6.5) * dt * Math.min(1, p.dash * 8); mx = 0; const g2 = .55; if (Math.abs(o.x - p.x) < g2) p.x = o.x - Math.sign(o.x - p.x || -p.face) * g2; p.x = Math.max(-5, Math.min(5, p.x)); p.f.layer(0, 0, 0); p.f.pose(fw ? 'body' : 'block', 26); this.place(p, dt, now); return; }
       const btnBlk = live && this.blkOf(p); if (btnBlk) mx = 0;
       p.blockHold = live && (mx * p.face < 0 || btnBlk);
       p.crouch = live && my < -.5 && p.y <= 0 && p.down <= 0;
@@ -778,14 +794,44 @@ export class Match {
       const walking = calm || (p.blockHold && !p.act && p.stun <= 0 && p.down <= 0 && !p.ko && p.y <= 0 && !p.crouch && !(o.act && Math.abs(o.x - p.x) < 2.2));
       p.f.layer(calm && !mx ? (st === 'box' ? 1.3 : .7) : 0, walking && mx ? 1 : 0, p.walk);
       this.place(p, dt, now);
-    }
-    for (let k = 0; k < 2; k++) { this.stepGrab(P[k], P[1 - k], dt); this.stepRope(P[k], P[1 - k], dt); this.holdOnRock(P[k], P[1 - k], dt); this.holdFrozen(P[k], P[1 - k], dt); }
-    this.stepBalls(dt); this.stepFx(dt); this.stepCine(dt);
-    this.camera(dt);
-    this.ui.hud(P, this.timer, this.round);
-    if (!P.some(p => p.act?.super)) this.ar.ultiLight.intensity *= .9;
-    if (this.cfg.net?.role === 'host' && now - (this._snd || 0) > 50) { this._snd = now; this.cfg.net.send({ ev: 'st', t: Math.ceil(this.timer), r: this.round, p: P.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), p.face, p.f.targetName || 'idle', Math.round(p.hp), Math.round(p.ul), p.ko ? 1 : 0, p.down > 0 ? 1 : 0, Math.round(p.jm || 0), +(p.spin || 0).toFixed(2), p.f.cl ? p.f.cl.k : 0, p.f.cl ? +p.f.cl.t.toFixed(2) : 0]), b: (this.fbs || []).map(f => [+f.x.toFixed(2), +f.y.toFixed(2), f.k]), dg: P.map(p => p.drg ? p.drg.st.map(s => s ? s.map(v => +(+v).toFixed(2)) : 0) : 0), bz: P.map(p => p.bzk && p.bzk.st ? p.bzk.st : 0), br: P.map(p => p.brk && p.brk.st ? p.brk.st.map(v => +(+v).toFixed(2)) : 0), tw: P.map(p => p.tw && p.tw.st ? p.tw.st.map(v => +(+v).toFixed(2)) : 0), fz: P.map(p => p.frz && p.frz.st ? p.frz.st : 0), zr: P.map(p => p.zr ? p.zr.st : 0), rp: P.map(p => p.ropeSt ? p.ropeSt.map(v => +(+v).toFixed(2)) : 0), gr: P.map(p => p.gar && p.gar.st ? p.gar.st.map(v => +(+v).toFixed(2)) : 0), sh: P.map(p => p.shadow && p.shadow.op > .02 ? [+(p.shadow.x ?? p.x).toFixed(2), p.shadow.f.targetName || 'jab', +p.shadow.op.toFixed(2), +(p.shadow.y || 0).toFixed(2), p.shadow.side || p.face] : 0) }); }
+    
   }
+  // ---------- MODE PETUALANGAN: anak buah (bisa beberapa sekaligus) lalu bos ----------
+  async advSetup() { const A = this.cfg.adv, boss = this.P[1]; this.E = [];
+    boss.out = true; boss.f.root.visible = false; if (boss.f.blob) boss.f.blob.visible = false; boss.dif = A.bossDif; boss.boss = true;
+    const mi = A.mi ?? this.cfg.p2, gs = await Promise.all(Array.from({ length: A.on }, () => loadFresh(mi)));
+    gs.forEach((g, i) => { const f = new Fighter(g, { fix: !CHARS[mi].noFix, height: (CHARS[mi].ht || 1.8) * .94 }); f.style = CHARS[mi].style;
+      if (A.mi == null) { const col = new THREE.Color('#7a3dff'); f.root.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiplyScalar(.42); o.material.emissive = col; o.material.emissiveIntensity = .05; } }); }
+      f.root.visible = false; this.ar.S.add(f.root); f.blob = this.ar.blob(); f.blob.visible = false;
+      this.E.push({ k: 1, ci: mi, mini: true, out: true, name: A.miName || 'Anak Buah', f, x: 4, y: 0, vy: 0, vx: 0, face: -1, hp: 100, hpMax: 100, ul: 0, jm: 0, act: null, t: 0, stun: 0, ko: false, down: 0, walk: 0, wins: 0, combo: 0, dif: A.miDif, ai: { next: 1 + i * .5 }, stats: { hits: 0, maxCombo: 0 } }); });
+    this.adv = { left: A.total, killed: 0, bossIn: false }; }
+  advSpawn(e) { const pl = this.P[0], A = this.adv; if (A.left <= 0) return false; A.left--; A.side = -(A.side || -1); const sd = this.E.filter(q => !q.out && !q.ko).length ? A.side : 1;
+    Object.assign(e, { out: false, ko: false, hp: e.hpMax, down: 0, act: null, stun: 0, vy: 0, y: 0, kb: 0, dash: 0, spin: 0, seq: null, ul: 0, jm: 0, goneT: 0, x: Math.max(-5, Math.min(5, pl.x + sd * 4.2)), face: -sd, ai: { next: .8 + Math.random() } });
+    e.f.root.visible = true; e.f.blob.visible = true; e.f.body.rotation.x = 0; e.f.grounded = true; e.f.pose('idle', 30); this.ar.spark(e.x, 1, '#a64dff'); return true; }
+  advBoss() { const b = this.P.boss || this.bossObj, pl = this.P[0]; this.adv.bossIn = true; b.out = false; b.hp = b.hpMax = 200; b.ko = false; b.down = 0; b.act = null; b.ul = 0; b.jm = 50;
+    const sd = pl.x > 0 ? -1 : 1; b.x = Math.max(-5, Math.min(5, pl.x + sd * 3.2)); b.face = -sd; b.f.root.visible = true; if (b.f.blob) b.f.blob.visible = true; b.f.pose('taunt', 10); this.E.push(b);
+    this.shake = .5; snd(90, .8, 'sawtooth', .14); for (let i = 0; i < 3; i++) this.ar.spark(b.x + (Math.random() - .5), .5 + Math.random() * 1.5, '#ff3a5a');
+    this.say('BOS: ' + b.name.toUpperCase() + '!', 1.6); }
+  stepAdv(dt, now) { const P = this.P, pl = P[0], A = this.adv; if (!A || !this.E) return;
+    if (this.hitstop > 0) { this.hitstop -= dt; dt *= .15; }
+    const act = this.E.filter(e => !e.out), live = act.filter(e => !e.ko);
+    let tg = live.length ? live.reduce((a, e) => Math.abs(e.x - pl.x) < Math.abs(a.x - pl.x) ? e : a) : (P[1] && !P[1].out ? P[1] : act[0]);
+    if (!tg) tg = P[1]; if (tg !== this._tg) { this._tg = tg; this.ui.names(pl.name, tg.name); }
+    // giliran menyerang: yang paling dekat menyerang, sisanya menunggu di sekitar
+    live.sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x)).forEach((e, i) => e.wait = !e.boss && i >= this.cfg.adv.atk);
+    P[1] = tg; this.stepOne(0, dt, now);
+    for (const e of act) { P[1] = e; this.stepOne(1, dt, now); this.stepGrab(e, pl, dt); this.stepRope(e, pl, dt); this.holdOnRock(e, pl, dt); this.holdFrozen(e, pl, dt);
+      if (e.ko && e.mini) { e.goneT = (e.goneT || 0) + dt; if (e.goneT > 1.4) { e.out = true; e.f.root.visible = false; e.f.blob.visible = false; if (!this.advSpawn(e) && !A.bossIn && !this.E.some(q => q.mini && !q.out)) this.advBoss(); } } }
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j], d = b.x - a.x; if (Math.abs(d) < .7 && a.y < 1 && b.y < 1) { const m = (a.x + b.x) / 2, s = Math.sign(d) || 1; a.x = m - s * .35; b.x = m + s * .35; } }
+    P[1] = tg; this.stepGrab(pl, tg, dt); this.stepRope(pl, tg, dt); this.holdOnRock(pl, tg, dt); this.holdFrozen(pl, tg, dt);
+    this.stepBalls(dt); this.stepFx(dt); this.stepCine(dt); this.camera(dt);
+    this.ui.hud(P, Infinity, 'MUSUH ' + (A.left + this.E.filter(e => e.mini && !e.out && !e.ko).length + (A.bossIn ? (this.E.some(e => e.boss && !e.ko) ? 1 : 0) : 1)));
+    if (!this.E.some(p => p.act?.super) && !pl.act?.super) this.ar.ultiLight.intensity *= .9; }
+  advKO(def, win) { const pl = this.P[0];
+    if (def.mini) { def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; def.goneT = 0; this.adv.killed++; snd(150, .3, 'sawtooth', .12); return; }
+    def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'over'; snd(110, .5, 'sawtooth', .2);
+    const won = def !== pl, lay = Math.ceil(Math.max(0, pl.hp) / 100);
+    setTimeout(() => { if (won) pl.f.pose('win', 8); this.say(won ? 'K.O.!' : 'KALAH', 1.4, () => this.say(won ? 'TAHAP SELESAI!' : 'COBA LAGI', 1.8, () => this.cfg.onEnd?.({ win: won, adv: true, lay, killed: this.adv.killed, secs: (performance.now() - this.t0) / 1000, maxCombo: pl.stats.maxCombo, myRounds: won ? 1 : 0, oppRounds: won ? 0 : 1 }))); }, 600); }
   // ---------- bayangan Josh: keluar dari badan, menerjang, memukul bertubi-tubi ----------
   stepShadow(p, o, dt) {
     const sh = p.shadow, f = sh.f, t = p.t, on = p.act?.super, side = Math.sign(o.x - p.x) || p.face;

@@ -154,6 +154,7 @@ body.watching #ctl{display:none!important}
   <div><div class="logo"><b>ARENA<br>BERTANDING</b><span>Adu jurus para petarung</span></div></div>
   <div><span class="pm">◂ PILIH MODE ▸</span>
   <div class="modes">
+    <button class="mode" data-go="adv" style="--a:#7a3dff;--b:#2a0f6a"><i>🗺️</i><b>Petualangan</b><span class="live" style="background:#ffd21f;color:#3a2a00">BARU</span></button>
     <button class="mode" data-go="room" style="--a:#8a3ff0;--b:#3a138a"><i>🌐</i><b>Online</b><span class="live">LIVE</span></button>
     <button class="mode" data-go="arcade" style="--a:#e63946;--b:#7a1020"><i>🏆</i><b>Arcade</b></button>
     <button class="mode" data-go="versus" style="--a:#2e7dd7;--b:#0f2f70"><i>⚔️</i><b>Versus CPU</b></button>
@@ -246,7 +247,27 @@ body.watching #ctl{display:none!important}
 .br .col{display:flex;flex-direction:column;gap:8px;justify-content:space-around;height:100%}
 .br .m{background:#ffffff10;border-radius:10px;padding:6px 8px;border:1px solid #ffffff22}.br .m div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .br .w{color:var(--y);font-weight:800}.br .me{color:var(--c);font-weight:800}.br .out{opacity:.45;text-decoration:line-through}
+.bar s{position:absolute;top:0;left:0;height:100%;width:0;background:linear-gradient(#b4fcff,#22c3dc);transition:width .15s}.pl.r .bar s{left:auto;right:0}
+.advStar{margin-left:auto;font-weight:800;color:var(--y);font-size:16px}
+.advWho{display:flex;align-items:center;gap:10px;background:#ffffff10;border:2px solid #ffffff22;border-radius:14px;padding:6px 10px;margin:6px 0}.advWho img{width:40px;height:48px;object-fit:contain}.advWho b{display:block;font-size:17px}.advWho span{font-size:12px;opacity:.7}.advWho .btn{margin-left:auto;padding:6px 14px;font-size:14px}
+.advMap{position:relative;margin:4px 0 10px}.advMap svg{position:absolute;inset:0;pointer-events:none}
+.nd{position:absolute;width:86px;transform:translate(-50%,-50%);text-align:center;background:none;border:0;color:#fff;padding:0;font-family:inherit}
+.nd .c{width:74px;height:74px;margin:0 auto;border-radius:50%;background-size:cover;background-position:center;border:4px solid #fff;box-shadow:0 4px 10px #0008;position:relative}
+.nd .c img{position:absolute;right:-12px;bottom:-6px;width:40px;height:48px;object-fit:contain;filter:drop-shadow(0 2px 3px #000)}
+.nd .c i{position:absolute;left:-8px;top:-8px;width:28px;height:28px;border-radius:50%;background:var(--y);color:#3a2a00;font:900 16px/28px system-ui;font-style:normal}
+.nd small{display:block;font-weight:800;font-size:12px;margin-top:4px;text-shadow:0 2px 3px #000;line-height:1.1}.nd u{display:block;text-decoration:none;font-size:13px;letter-spacing:1px}
+.nd.lock .c{filter:grayscale(1) brightness(.45);border-color:#777}.nd.lock .c::after{content:'🔒';position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
+.nd.now .c{border-color:var(--y);animation:ndp 1.2s infinite}.nd.sel .c{outline:4px solid #4df3ff;outline-offset:2px}
+@keyframes ndp{50%{box-shadow:0 0 0 8px #ffd21f55}}
+.advInfo{position:sticky;bottom:0;background:#141a33f2;border:2px solid #ffffff33;border-radius:16px;padding:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.advInfo img{width:56px;height:68px;object-fit:contain}.advInfo .tx{flex:1;min-width:150px}.advInfo b{font-size:17px;display:block}.advInfo span{display:block;font-size:13px;opacity:.85}.advInfo .btn{width:100%}
 </style>
+<div class="scr" id="advS" hidden><div class="wrap">
+  <div class="top"><button class="back" data-back>←</button><h2>Petualangan</h2><span class="advStar" id="advStar">⭐ 0/27</span></div>
+  <div class="advWho"><img id="advMeI" alt=""><div><b id="advMeN">-</b><span>Petarungmu</span></div><button class="btn sm" id="advCh">Ganti</button></div>
+  <div class="advMap" id="advMap"></div>
+  <div class="advInfo" id="advInfo"></div>
+</div></div>
 <div class="scr" id="path" hidden><div class="wrap">
   <div class="top"><button class="back" data-back>←</button><h2 id="pathTitle">Arcade</h2></div>
   <div id="pathBody"></div>
@@ -340,9 +361,9 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 <div id="vs" hidden><div class="vh l"><img id="vsI0" alt=""><div class="vn"><b id="vsN0"></b><span id="vsC0"></span></div></div><div class="vh r"><img id="vsI1" alt=""><div class="vn"><b id="vsN1"></b><span id="vsC1"></span></div></div><div class="vsT">VS</div><div class="vsS" id="vsS"></div></div>
 <div id="cap"></div>
 <div id="hud" hidden>
-  <div class="pl"><div class="nm"><span id="n0">-</span><span class="st" id="w0"><i></i><i></i></span></div><div class="bar"><i id="h0"></i><b id="g0"></b></div><div class="sa" id="sa0"><i id="u0"></i></div><div class="sa jb" id="jb0"><i id="j0"></i></div></div>
+  <div class="pl"><div class="nm"><span id="n0">-</span><span class="st" id="w0"><i></i><i></i></span></div><div class="bar"><i id="h0"></i><b id="g0"></b><s id="x0"></s></div><div class="sa" id="sa0"><i id="u0"></i></div><div class="sa jb" id="jb0"><i id="j0"></i></div></div>
   <div><div id="time">60</div><div id="rnd">RONDE 1</div></div>
-  <div class="pl r"><div class="nm"><span class="st" id="w1"><i></i><i></i></span><span id="n1">-</span></div><div class="bar"><i id="h1"></i><b id="g1"></b></div><div class="sa" id="sa1"><i id="u1"></i></div><div class="sa jb" id="jb1"><i id="j1"></i></div></div>
+  <div class="pl r"><div class="nm"><span class="st" id="w1"><i></i><i></i></span><span id="n1">-</span></div><div class="bar"><i id="h1"></i><b id="g1"></b><s id="x1"></s></div><div class="sa" id="sa1"><i id="u1"></i></div><div class="sa jb" id="jb1"><i id="j1"></i></div></div>
 </div>
 <div id="msg"></div><div class="cmb" id="cmb0"></div><div class="cmb" id="cmb1"></div><div class="ctr" id="ctr0"></div><div class="ctr" id="ctr1"></div>
 <button id="pauseB" hidden aria-label="Pengaturan">⚙</button>
