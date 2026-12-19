@@ -6,13 +6,13 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 // ---------- profil (tersimpan di HP) ----------
 const KEY = 'ab_v1';
-const P0 = { name: '', coins: 50, wins: 0, losses: 0, owned: ['biru'], aura: 'biru', char: 0, set: { music: 1, sfx: 1, gfx: 'tinggi' } };
+const P0 = { name: '', coins: 50, wins: 0, losses: 0, owned: ['biru'], aura: 'biru', char: 0, set: { music: 1, sfx: 1, voice: 1, gfx: 'tinggi' } };
 let me; try { me = Object.assign({}, P0, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { me = { ...P0 }; }
 me.set = Object.assign({}, P0.set, me.set);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) { } paintMe(); };
 const AURA = [{ id: 'biru', name: 'Biru Petir', col: '#4df3ff', price: 0 }, { id: 'merah', name: 'Merah Api', col: '#ff4d4d', price: 150 }, { id: 'hijau', name: 'Hijau Racun', col: '#4dff88', price: 150 }, { id: 'ungu', name: 'Ungu Gaib', col: '#b46bff', price: 200 }, { id: 'emas', name: 'Emas Juara', col: '#ffd21f', price: 300 }, { id: 'putih', name: 'Putih Suci', col: '#ffffff', price: 250 }];
 const auraCol = () => (AURA.find(a => a.id === me.aura) || AURA[0]).col;
-audio.music = !!me.set.music; audio.sfx = !!me.set.sfx;
+me.set.voice ??= 1; audio.music = !!me.set.music; audio.sfx = !!me.set.sfx; audio.voice = me.set.voice !== 0;
 
 // ---------- arena 3D ----------
 const arena = new Arena($('c')); arena.gfx(me.set.gfx);
@@ -310,7 +310,7 @@ function paintAdm() { $('admOff').hidden = !!me.admin; $('admOn').hidden = !me.a
 $('admGo').onclick = async () => { const k = $('admKey').value.trim(); if (!k) return; $('admEr').textContent = 'Memeriksa...';
   try { const r = await fetch('/api/feedback?key=' + encodeURIComponent(k)); if (r.ok) { me.admin = 1; save(); $('admKey').value = ''; paintAdm(); pop('Mode Admin aktif', 'Semua karakter dan arena sudah terbuka untuk dicek.'); } else $('admEr').textContent = 'Kode admin salah.'; } catch (e) { $('admEr').textContent = 'Tidak bisa memeriksa. Periksa internet.'; } };
 $('admExit').onclick = () => { me.admin = 0; save(); paintAdm(); if (!owns(me.char)) { me.char = ownedIdx()[0]; save(); } };
-function paintSet() { paintAdm(); document.querySelectorAll('#set .seg').forEach(sg => { const k = sg.dataset.k; sg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', String(me.set[k]) === b.dataset.v); b.onclick = () => { me.set[k] = k === 'gfx' ? b.dataset.v : +b.dataset.v; audio.music = !!me.set.music; audio.sfx = !!me.set.sfx; if (k === 'gfx') arena.gfx(me.set.gfx); if (k === 'music') { if (audio.music) menuMusic(); else music(false); } save(); paintSet(); }; }); }); }
+function paintSet() { paintAdm(); document.querySelectorAll('#set .seg').forEach(sg => { const k = sg.dataset.k; sg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', String(me.set[k]) === b.dataset.v); b.onclick = () => { me.set[k] = k === 'gfx' ? b.dataset.v : +b.dataset.v; audio.music = !!me.set.music; audio.sfx = !!me.set.sfx; audio.voice = me.set.voice !== 0; if (k === 'gfx') arena.gfx(me.set.gfx); if (k === 'music') { if (audio.music) menuMusic(); else music(false); } save(); paintSet(); }; }); }); }
 
 // ---------- peringkat online (Tamu) ----------
 const SKEY = 'ab_sess';

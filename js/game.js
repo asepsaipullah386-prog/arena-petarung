@@ -422,7 +422,16 @@ export class Arena {
 }
 
 // ---------- suara ----------
-let AC; export const audio = { sfx: true, music: true };
+let AC; export const audio = { sfx: true, music: true, voice: true };
+// ---------- suara karakter (teriakan nama jurus/super, KO, menang) ----------
+const VOX = { josh: { p: 1.35, r: 1.15, j: 'Tinju Tornado!', w: 'Ayo lagi!' }, xinn: { p: .85, r: 1.1, j: 'Tendangan Kilat!', w: 'Latihan lagi sana.' }, yush: { p: 1.05, r: 1.2, j: 'Pukulan Seribu Tangan!', w: 'Kemenangan untukku!' },
+  shadee: { p: 1.7, r: 1.25, j: 'Tali Pengikat!', w: 'Hihihi, kena kau!' }, kyra: { p: 1.6, r: 1.1, j: 'Lempar Sakura!', w: 'Terlalu mudah.', f: 1 }, basalt: { p: .2, r: .8, j: 'Batu Raksasa!', w: 'Aku tak tergoyahkan!' }, krant: { p: .45, r: .95, j: 'Klon Bazoka!', w: 'Target dihancurkan.' } };
+let vIdV = null, vFem = null;
+function pickVoices() { const L = speechSynthesis.getVoices().filter(v => /^id|in[-_]ID/i.test(v.lang)); vIdV = L[0] || null; vFem = L.find(v => /female|wanita|perempuan|-idc-|-idd-/i.test(v.name)) || vIdV; }
+try { speechSynthesis.onvoiceschanged = pickVoices; pickVoices(); } catch (e) { }
+export function voice(id, kind, ulti) { if (!audio.voice || !audio.sfx || !window.speechSynthesis) return; const V = VOX[id]; if (!V) return;
+  const t = kind === 'jurus' ? V.j : kind === 'super' ? ulti + '!' : kind === 'ko' ? 'Aaaargh!' : kind === 'win' ? V.w : ''; if (!t) return;
+  try { if (kind !== 'ko') speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'id-ID'; const vv = V.f ? vFem : vIdV; if (vv) u.voice = vv; u.pitch = V.p; u.rate = V.r; u.volume = 1; speechSynthesis.speak(u); } catch (e) { } }
 export function snd(f, d = .08, type = 'square', v = .15) { if (!audio.sfx) return; try { AC = AC || new AudioContext(); const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, AC.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(40, f * .4), AC.currentTime + d); g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) { } }
 // ---------- musik pertandingan (dibuat langsung di HP lewat WebAudio, bebas hak cipta) ----------
 let musT = null, musBus = null, musStep = 0, musNext = 0, musTheme = null, noiseBuf = null;
@@ -555,6 +564,7 @@ export class Match {
     if (a.leap) { const o = this.P[1 - p.k]; p.vy = 5.2; p.y = .001; p.vx = Math.max(-8, Math.min(8, (o.x - p.face * .75 - p.x) / .69)); p.f.grounded = false; snd(330, .3, 'sawtooth', .07); }
     if (a.rise) { p.vy = 7; p.y = .001; p.vx = p.face * 1.3; p.f.grounded = false; snd(240, .25, 'sawtooth', .08); }
     if (a.super) { snd(180, .7, 'sawtooth', .12); this.say(CHARS[p.ci].ulti.toUpperCase() + '!', .9); }
+    if (a.sp && !this.cfg.dummy) { const kd = a.super ? 'super' : 'jurus'; voice(CHARS[p.ci].id, kd, CHARS[p.ci].ulti); this.emit({ ev: 'vox', c: CHARS[p.ci].id, k: kd, u: CHARS[p.ci].ulti }); }
     else snd(700 - a.dmg * 25, .05, 'triangle', .05);
     return true;
   }
@@ -603,10 +613,11 @@ export class Match {
     def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'roundEnd'; snd(110, .5, 'sawtooth', .2);
     win.wins++; this.ui.wins(this.P[0].wins, this.P[1].wins); this.emit({ ev: 'wins', a: this.P[0].wins, b: this.P[1].wins });
     const perfect = win.hp >= 200;
+    { const lo = this.P.find(q => q !== win); if (lo) { voice(CHARS[lo.ci].id, 'ko'); this.emit({ ev: 'vox', c: CHARS[lo.ci].id, k: 'ko' }); } }
     setTimeout(() => {
       win.f.pose(Math.random() < .5 ? 'win' : 'win2', 8);
       this.say(perfect ? 'SEMPURNA!' : 'K.O.!', 1.4, () => {
-        if (win.wins >= this.cfg.rounds) { this.state = 'over'; this.say(win.name + ' MENANG!', 2, () => this.finish(win)); }
+        if (win.wins >= this.cfg.rounds) { this.state = 'over'; voice(CHARS[win.ci].id, 'win'); this.emit({ ev: 'vox', c: CHARS[win.ci].id, k: 'win' }); this.say(win.name + ' MENANG!', 2, () => this.finish(win)); }
         else { this.round++; this.beginRound(); }
       });
     }, 600);
@@ -986,6 +997,7 @@ export class Match {
     if (this.cfg.net?.role === 'host') { if (m.ev === 'in') { this.remote.x = m.x; this.remote.y = m.y; this.remote.block = !!m.k; if (m.b) this.remote.press.push(...m.b); } return; }
     if (m.ev === 'st') this.snap = m;
     else if (m.ev === 'say') this.ui.say(m.t);
+    else if (m.ev === 'vox') voice(m.c, m.k, m.u);
     else if (m.ev === 'spark') this.ar.spark(m.x, m.y, m.c, m.big);
     else if (m.ev === 'fist') this.ar.fist(m.x, m.y, m.d);
     else if (m.ev === 'fx') this.fxAdd(m);
