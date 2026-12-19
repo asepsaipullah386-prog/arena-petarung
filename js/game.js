@@ -24,7 +24,7 @@ const BGS = {
   gua: { split: .72, fog: '#140e22', sky: '#b8a0ff', gnd: '#1a1020', hI: 1.0, sun: '#d8c0ff', sI: 1.2, bright: 1 },
 };
 // model anak buah khusus mode petualangan (per bos). Bos tanpa model memakai versi bayangan dirinya.
-export const MINI = { xinn: { file: 'm_kungfu.glb', name: 'Murid Kungfu', ht: 1.72 } };
+export const MINI = { josh: { file: 'm_josh.glb', name: 'Petinju Gimbal', ht: 1.78 }, xinn: { file: 'm_kungfu.glb', name: 'Murid Kungfu', ht: 1.72 } };
 MINI._ = MINI.xinn; // bos yang belum punya model anak buah sendiri memakai anak buah umum dulu
 export const ARENAS = [{ id: 'gang', name: 'Gang Warung' }, { id: 'pantai', name: 'Pantai Senja' }, { id: 'atap', name: 'Atap Kota' }, { id: 'pasar', name: 'Pasar Pagi' }, { id: 'dojo', name: 'Dojo Kayu' }, { id: 'gunung', name: 'Puncak Gunung' }, { id: 'karang', name: 'Pantai Karang' }, { id: 'hutan', name: 'Hutan Reruntuhan' }, { id: 'padang', name: 'Padang Kincir' }, { id: 'gua', name: 'Gua Kristal' }];
 
