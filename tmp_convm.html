@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';import * as BU from 'three/addons/utils/BufferGeometryUtils.js';
+const o=await new FBXLoader().loadAsync('tmp_mkungfu.fbx');
+const info={children:[],bones:0,anim:o.animations.length};
+o.traverse(c=>{if(c.isSkinnedMesh){info.children.push([c.name,c.geometry.attributes.position.count,c.skeleton.bones.length,!!c.material.map,c.material.map?.image?.width]);} if(c.isBone)info.bones++;});
+const b=new THREE.Box3().setFromObject(o);info.box=[b.min.toArray(),b.max.toArray()];info.scale=o.scale.toArray();
+window.info=info;
+o.animations=[];
+const tex=await new THREE.TextureLoader().loadAsync('tmp_mkungfu.jpg');tex.colorSpace=THREE.SRGBColorSpace;tex.userData.mimeType='image/jpeg';
+o.traverse(c=>{if(c.isSkinnedMesh){const g=c.geometry;g.deleteAttribute('color');for(const k of Object.keys(g.attributes))if(!['position','normal','uv','skinIndex','skinWeight'].includes(k))g.deleteAttribute(k);c.geometry=BU.mergeVertices(g,1e-5);c.material=new THREE.MeshStandardMaterial({map:tex,roughness:.8,metalness:0});}});
+o.traverse(c=>{if(c.isSkinnedMesh)info.merged=c.geometry.attributes.position.count;});
+const names=[];o.traverse(c=>{if(c.isBone)names.push(c.name)});info.names=names.slice(0,40);
+new GLTFExporter().parse(o,g=>{window.glb=new Uint8Array(g);window.done=1;},e=>{window.err=String(e);window.done=1;},{binary:true,animations:[]});
+</script></body></html>

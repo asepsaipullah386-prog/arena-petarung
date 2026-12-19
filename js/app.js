@@ -1,5 +1,5 @@
 // Arena Bertanding: menu, mode permainan, kontrol, koin, toko, peringkat online, lawan teman.
-import { Arena, Match, CHARS, ARENAS, DIFF, preload, snd, music, musicNow, audio, Showcase } from './game.js';
+import { Arena, Match, CHARS, ARENAS, MINI, DIFF, preload, snd, music, musicNow, audio, Showcase } from './game.js';
 const show3d = new Showcase();
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -157,7 +157,7 @@ function paintAdv() {
       return `<button class="nd${lock ? ' lock' : ''}${i === done && i < ADV.length ? ' now' : ''}${i === advSel ? ' sel' : ''}" data-s="${i}" style="left:${x}px;top:${y}px"><div class="c" style="background-image:url(ar/${s.arena}.webp)"><i>${i + 1}</i>${lock ? '' : `<img src="${b.img}" alt="">`}</div><small>${esc(an)}</small><u>${lock ? '' : '★'.repeat(st) + '☆'.repeat(3 - st)}</u></button>`; }).join('');
   $('advMap').querySelectorAll('.nd').forEach(b => b.onclick = () => { const i = +b.dataset.s; if (i > done) return pop('Tahap terkunci', 'Selesaikan tahap ' + i + ' dulu untuk membuka tahap ini.'); advSel = i; snd(720, .05, 'triangle', .06); paintAdv(); });
   const s = ADV[advSel], b = CHARS[s.boss], an = ARENAS.find(a => a.id === s.arena)?.name || '', st = advStars(advSel);
-  $('advInfo').innerHTML = `<img src="${b.img}" alt=""><div class="tx"><b>Tahap ${s.n} · ${esc(an)}</b><span>Bos: <b style="display:inline;font-size:13px;color:var(--y)">${esc(b.name)}</b> · ${s.total} anak buah</span><span>Darahmu 3 lapis · ${st ? 'Bintang ' + '★'.repeat(st) + '☆'.repeat(3 - st) : 'Hadiah 🪙 ' + s.reward}</span></div><button class="btn" id="advGo">Mulai tahap ${s.n}</button>`;
+  $('advInfo').innerHTML = `<img src="${b.img}" alt=""><div class="tx"><b>Tahap ${s.n} · ${esc(an)}</b><span>Bos: <b style="display:inline;font-size:13px;color:var(--y)">${esc(b.name)}</b> · ${s.total} anak buah (${esc(MINI[b.id]?.name || 'Bayang ' + b.name)})</span><span>Darahmu 3 lapis · ${st ? 'Bintang ' + '★'.repeat(st) + '☆'.repeat(3 - st) : 'Hadiah 🪙 ' + s.reward}</span></div><button class="btn" id="advGo">Mulai tahap ${s.n}</button>`;
   $('advGo').onclick = () => advStart(advSel);
   show('advS');
   const nd = $('advMap').querySelector('.nd.sel'); if (nd) setTimeout(() => nd.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);

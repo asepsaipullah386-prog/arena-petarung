@@ -23,6 +23,8 @@ const BGS = {
   padang: { split: .79, fog: '#bfe6ff', sky: '#ffffff', gnd: '#6a8a3a', hI: 1.5, sun: '#fff8e0', sI: 2.6, bright: 1 },
   gua: { split: .72, fog: '#140e22', sky: '#b8a0ff', gnd: '#1a1020', hI: 1.0, sun: '#d8c0ff', sI: 1.2, bright: 1 },
 };
+// model anak buah khusus mode petualangan (per bos). Bos tanpa model memakai versi bayangan dirinya.
+export const MINI = { xinn: { file: 'm_kungfu.glb', name: 'Murid Kungfu', ht: 1.72 } };
 export const ARENAS = [{ id: 'gang', name: 'Gang Warung' }, { id: 'pantai', name: 'Pantai Senja' }, { id: 'atap', name: 'Atap Kota' }, { id: 'pasar', name: 'Pasar Pagi' }, { id: 'dojo', name: 'Dojo Kayu' }, { id: 'gunung', name: 'Puncak Gunung' }, { id: 'karang', name: 'Pantai Karang' }, { id: 'hutan', name: 'Hutan Reruntuhan' }, { id: 'padang', name: 'Padang Kincir' }, { id: 'gua', name: 'Gua Kristal' }];
 
 // ---------- serangan (LP MP HP LK MK HK + versi jongkok & lompat) ----------
@@ -799,11 +801,11 @@ export class Match {
   // ---------- MODE PETUALANGAN: anak buah (bisa beberapa sekaligus) lalu bos ----------
   async advSetup() { const A = this.cfg.adv, boss = this.P[1]; this.E = [];
     boss.out = true; boss.f.root.visible = false; if (boss.f.blob) boss.f.blob.visible = false; boss.dif = A.bossDif; boss.boss = true;
-    const mi = A.mi ?? this.cfg.p2, gs = await Promise.all(Array.from({ length: A.on }, () => loadFresh(mi)));
-    gs.forEach((g, i) => { const f = new Fighter(g, { fix: !CHARS[mi].noFix, height: (CHARS[mi].ht || 1.8) * .94 }); f.style = CHARS[mi].style;
-      if (A.mi == null) { const col = new THREE.Color('#7a3dff'); f.root.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiplyScalar(.42); o.material.emissive = col; o.material.emissiveIntensity = .05; } }); }
+    const mi = this.cfg.p2, M = MINI[CHARS[mi].id], gs = await Promise.all(Array.from({ length: A.on }, () => M ? loader.loadAsync(M.file) : loadFresh(mi)));
+    gs.forEach((g, i) => { const f = new Fighter(g, { fix: M ? !M.noFix && false : !CHARS[mi].noFix, height: M ? M.ht || 1.75 : (CHARS[mi].ht || 1.8) * .94 }); f.style = CHARS[mi].style;
+      if (!M) { const col = new THREE.Color('#7a3dff'); f.root.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiplyScalar(.42); o.material.emissive = col; o.material.emissiveIntensity = .05; } }); }
       f.root.visible = false; this.ar.S.add(f.root); f.blob = this.ar.blob(); f.blob.visible = false;
-      this.E.push({ k: 1, ci: mi, mini: true, out: true, name: A.miName || 'Anak Buah', f, x: 4, y: 0, vy: 0, vx: 0, face: -1, hp: 100, hpMax: 100, ul: 0, jm: 0, act: null, t: 0, stun: 0, ko: false, down: 0, walk: 0, wins: 0, combo: 0, dif: A.miDif, ai: { next: 1 + i * .5 }, stats: { hits: 0, maxCombo: 0 } }); });
+      this.E.push({ k: 1, ci: mi, mini: true, out: true, name: M ? M.name : A.miName || 'Anak Buah', f, x: 4, y: 0, vy: 0, vx: 0, face: -1, hp: 100, hpMax: 100, ul: 0, jm: 0, act: null, t: 0, stun: 0, ko: false, down: 0, walk: 0, wins: 0, combo: 0, dif: A.miDif, ai: { next: 1 + i * .5 }, stats: { hits: 0, maxCombo: 0 } }); });
     this.adv = { left: A.total, killed: 0, bossIn: false }; }
   advSpawn(e) { const pl = this.P[0], A = this.adv; if (A.left <= 0) return false; A.left--; A.side = -(A.side || -1); const sd = this.E.filter(q => !q.out && !q.ko).length ? A.side : 1;
     Object.assign(e, { out: false, ko: false, hp: e.hpMax, down: 0, act: null, stun: 0, vy: 0, y: 0, kb: 0, dash: 0, spin: 0, seq: null, ul: 0, jm: 0, goneT: 0, x: Math.max(-5, Math.min(5, pl.x + sd * 4.2)), face: -sd, ai: { next: .8 + Math.random() } });
