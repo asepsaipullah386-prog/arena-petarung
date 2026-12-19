@@ -72,7 +72,7 @@ $('nameIn').onkeydown = e => { if (e.key === 'Enter') $('nameOk').click(); };
 $('meEdit').onclick = askName;
 
 // ---------- menu utama ----------
-const PRICE = { josh: 300, shadee: 500, kyra: 500, basalt: 800, krant: 800, darius: 800 };
+const PRICE = { josh: 300, shadee: 500, kyra: 500, basalt: 800, krant: 800, darius: 800, zora: 800 };
 if (!Array.isArray(me.chars)) me.chars = ['xinn', 'yush'];
 const owns = i => !!me.admin || me.chars.includes(CHARS[i].id), ownedIdx = () => CHARS.map((_, i) => i).filter(owns);
 if (!owns(me.char || 0)) me.char = CHARS.findIndex(c => c.id === 'yush');
@@ -96,7 +96,7 @@ function openSelect() {
   if (mode === 'watch') { const oi = ownedIdx(); wStep = 0; wPick = [pick, oi.find(i => i !== pick) ?? pick]; $('selTitle').textContent = 'Komputer 1 (kiri): pilih petarung'; $('selGo').textContent = 'Lanjut'; } else $('selGo').textContent = 'Mulai';
   paintChars(); selTab('c'); show('select');
 }
-const STATS = { josh: [7, 9, 7, 6], xinn: [8, 7, 9, 7], yush: [8, 8, 9, 7], shadee: [6, 8, 8, 6], kyra: [6, 8, 8, 7], basalt: [8, 6, 7, 9], krant: [9, 6, 6, 8], darius: [9, 7, 6, 7] };
+const STATS = { josh: [7, 9, 7, 6], xinn: [8, 7, 9, 7], yush: [8, 8, 9, 7], shadee: [6, 8, 8, 6], kyra: [6, 8, 8, 7], basalt: [8, 6, 7, 9], krant: [9, 6, 6, 8], darius: [9, 7, 6, 7], zora: [7, 8, 9, 6] };
 const stHtml = c => (STATS[c.id] || [7, 7, 7, 7]).map((v, k) => `<span>${['POWER', 'SPEED', 'TEKNIK', 'DEFENSE'][k]}</span><u>${Array.from({ length: 10 }, (_, n) => `<s class="${n < v ? 'f' : ''}"></s>`).join('')}</u>`).join('');
 function paintChars() {
   const cur = mode === 'watch' ? wPick[wStep] : pick, two = mode === 'watch' && wStep === 1;
@@ -284,7 +284,7 @@ const TUT = [
   { t: 'Tahan joystick <b>ke depan</b> lalu tekan <b>TENDANG</b>: tendangan berat.', key: 'HK' },
   { t: 'Tahan tombol <b>JONGKOK</b> sambil joystick <b>ke depan</b>, lalu tekan <b>TENDANG</b> untuk sapuan yang menjatuhkan lawan.', key: 'cHK' },
   { t: 'Tekan tombol <b>LOMPAT</b>, lalu tekan <b>TENDANG</b> di udara.', key: 'jK' },
-  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR', 'WK', 'SW', 'PA', 'CN', 'GP', 'GF', 'TG', 'TH', 'RB', 'TN', 'KB', 'BR', 'HJ', 'RP', 'RT', 'SK'], fillJ: true },
+  { t: 'Bar oranye <b>JURUS</b> sudah penuh, tombol <b>JURUS</b> muncul. Tekan sekarang!', keys: ['FB', 'UP', 'DP', 'DR', 'WK', 'SW', 'PA', 'CN', 'GP', 'GF', 'TG', 'TH', 'RB', 'TN', 'KB', 'BR', 'HJ', 'RK', 'RP', 'RT', 'SK'], fillJ: true },
   { t: 'Combo: tekan <b>PUKUL</b> beberapa kali dengan cepat. Dapatkan <b>2 HIT</b>!', combo: 2 },
   { t: 'Bar biru sudah penuh. Tekan <b>SUPER</b> untuk jurus pamungkas!', key: 'SA', fill: true },
   { t: 'Untuk <b>menangkis</b>, tahan tombol <b>TANGKIS</b> (atau joystick menjauhi lawan). <b>JURUS</b> dan <b>SUPER</b> lawan selalu kena, hanya bisa ditahan dengan tombol <b>TANGKIS</b>. Tahan ke bawah-belakang untuk menangkis serangan bawah. Latihan selesai, silakan coba bebas!', end: true },
