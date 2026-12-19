@@ -85,6 +85,15 @@ const MOVES = {
   },
   silat: { SA: [[[0, 'ultiCharge', 12], [.5, 'palm', 22], [1.95, 'idle', 8]]] },
 };
+// gaya bertarung komputer tiap karakter: jarak favorit, agresif, menangkis, lompat, combo, terjang, jarak pakai jurus
+const AIP = { _: { pref: 1.1, aggr: 1, block: 1, jump: .12, combo: .15, dash: 1, jr: [0, 3] },
+  josh: { pref: 1.0, aggr: 1.25, block: .7, jump: .08, combo: .5, dash: 1.4, jr: [0, 3.5] },
+  xinn: { pref: 1.3, aggr: .8, block: 1.45, jump: .1, combo: .25, dash: .8, jr: [0, 3], counter: 1 },
+  yush: { pref: 1.0, aggr: 1.05, block: 1, jump: .1, combo: .85, dash: 1.1, jr: [0, 2.6] },
+  shadee: { pref: 3.0, aggr: .9, block: .9, jump: .14, combo: .2, dash: 1, jr: [1.8, 9] },
+  kyra: { pref: 1.2, aggr: 1, block: .8, jump: .3, combo: .3, dash: 1.3, jr: [1.5, 6], hitrun: 1 },
+  basalt: { pref: .9, aggr: 1.1, block: .4, jump: .02, combo: .2, dash: .5, jr: [0, 2.6] },
+  krant: { pref: 2.2, aggr: .9, block: 1, jump: .04, combo: .3, dash: .7, jr: [1.5, 9] } };
 export const DIFF = {
   mudah: { think: [.9, 1.6], block: .15, react: .45, aggr: .45, mult: 1 },
   sedang: { think: [.5, 1.0], block: .45, react: .28, aggr: .65, mult: 1.5 },
@@ -633,33 +642,41 @@ export class Match {
     this.cfg.onEnd?.({ win: win === me, myRounds: me.wins, oppRounds: op.wins, perfect: me.wins >= this.cfg.rounds && op.wins === 0, secs: (performance.now() - this.t0) / 1000, maxCombo: me.stats.maxCombo }); }
   // ---------- AI ----------
   think(p, o, dt) {
-    const d = DIFF[this.cfg.ai] || DIFF.sedang, inp = p.aiIn || (p.aiIn = { x: 0, y: 0 }); p.ai.next -= dt;
+    const d = DIFF[this.cfg.ai] || DIFF.sedang, A = AIP[CHARS[p.ci].id] || AIP._, inp = p.aiIn || (p.aiIn = { x: 0, y: 0 }); p.ai.next -= dt;
     const dist = Math.abs(o.x - p.x), toward = Math.sign(o.x - p.x) || 1;
     if (this.cfg.dummy) { inp.x = 0; inp.y = this.cfg.dummy === 'jongkok' ? -1 : 0; return; }
     // jurus/super lawan hanya bisa ditahan dengan TANGKIS: komputer kadang berhasil menangkis
-    if (o.act && (o.act.sp || o.act.super)) { if (p.ai.spb === undefined) p.ai.spb = Math.random() < d.block * .8; inp.block = p.ai.spb && !p.act; if (inp.block) { inp.x = 0; inp.y = 0; return; } } else { p.ai.spb = undefined; inp.block = false; }
+    if (o.act && (o.act.sp || o.act.super)) { if (p.ai.spb === undefined) p.ai.spb = Math.random() < Math.min(.95, d.block * .8 * A.block); inp.block = p.ai.spb && !p.act; if (inp.block) { inp.x = 0; inp.y = 0; return; } } else { p.ai.spb = undefined; inp.block = false; }
     // menangkis saat lawan menyerang dekat
-    if (o.act && dist < 1.7 && !p.act) { if (p.ai.blk === undefined) p.ai.blk = Math.random() < d.block; if (p.ai.blk) { inp.x = -toward; inp.y = o.act.h === 'low' ? -1 : 0; return; } } else p.ai.blk = undefined;
+    if (o.act && dist < 1.7 && !p.act) { if (p.ai.blk === undefined) p.ai.blk = Math.random() < Math.min(.95, d.block * A.block); if (p.ai.blk) { p.ai.wb = 1; inp.x = -toward; inp.y = o.act.h === 'low' ? -1 : 0; return; } } else p.ai.blk = undefined;
+    if (p.ai.wb && !o.act) { p.ai.wb = 0; if (A.counter && dist < 1.6) p.ai.next = 0; } // Xinn: balas setelah menangkis
     inp.y = 0;
     if (p.act || p.stun > 0) { inp.x = 0; return; }
-    if (this.state === 'fight' && p.y <= 0 && !(p.dash > 0) && Math.random() < dt * (dist > 2.4 ? 1.2 : .35)) { p.dash = .22; p.dashDir = dist > 2.4 || Math.random() < .5 ? toward : -toward; inp.x = 0; return; }
+    // jarak favorit tiap karakter (penyerang jarak jauh sesekali menerjang maju)
+    p.ai.rt = (p.ai.rt ?? 3 + Math.random() * 3) - dt; if (p.ai.rt <= 0) { p.ai.rt = 3 + Math.random() * 3; p.ai.rush = A.pref > 1.6 ? 1.4 : 0; } p.ai.rush = Math.max(0, (p.ai.rush || 0) - dt);
+    const pref = p.ai.rush > 0 ? 1.0 : A.pref; p.ai.back = Math.max(0, (p.ai.back || 0) - dt);
+    if (p.ai.back > 0) { inp.x = -toward; return; } // Kyra: pukul lalu kabur
+    if (this.state === 'fight' && p.y <= 0 && !(p.dash > 0) && Math.random() < dt * A.dash * (dist > pref + 1.2 ? 1.2 : .35)) { p.dash = .22; p.dashDir = dist > pref + .3 ? toward : dist < pref - .3 ? -toward : Math.random() < .5 ? toward : -toward; inp.x = 0; return; }
     p.ai.sway = (p.ai.sway || 0) - dt; if (p.ai.sway <= 0) { p.ai.sway = .25 + Math.random() * .5; p.ai.sd = Math.random() < .35 ? -1 : Math.random() < .5 ? 1 : 0; }
-    if (dist > 1.4) inp.x = toward; else if (dist < .65) inp.x = -toward * .7; else inp.x = toward * p.ai.sd * .8;
+    if (dist > pref + .4) inp.x = toward; else if (dist < Math.min(.65, pref - .4) || (pref > 1.6 && dist < pref - .4)) inp.x = -toward * .8; else inp.x = toward * p.ai.sd * .8;
+    if (A.jump > .15 && p.y <= 0 && !p.act && Math.random() < dt * A.jump * 1.5) { p.vy = 5.6; p.y = .001; p.vx = (Math.random() < .5 ? toward : -toward) * 2; }
     p.ai.sp = (p.ai.sp ?? 1.5) - dt;
     if (p.ai.sp <= 0 && this.state === 'fight' && p.y <= 0) { p.ai.sp = .8 + Math.random() * 1.6;
-      if ((p.jm || 0) >= 100 && CHARS[p.ci].jurus) { if (dist < 3 && Math.random() < d.aggr) return this.press(p, CHARS[p.ci].jurus); }
+      if ((p.jm || 0) >= 100 && CHARS[p.ci].jurus) { if (dist >= A.jr[0] && dist <= A.jr[1] && Math.random() < d.aggr) return this.press(p, CHARS[p.ci].jurus); }
       else if (dist > 2.3 && !p.fb && (p.jm || 0) >= 100 && Math.random() < d.aggr) { inp.x = 0; return this.press(p, 'FB'); }
       if (!CHARS[p.ci].jurus && (p.jm || 0) >= 100 && dist < 1.4 && (o.y > .3 || o.act) && Math.random() < d.aggr * .7) return this.press(p, 'UP'); }
     if (p.ai.next <= 0 && dist < 1.55) {
       p.ai.next = d.think[0] + Math.random() * (d.think[1] - d.think[0]);
-      if (Math.random() > d.aggr) return;
+      if (Math.random() > Math.min(.98, d.aggr * A.aggr)) return;
       const r = Math.random();
       if (p.ul >= 100 && r < .45) return this.press(p, 'SA');
-      if (r < .12 && p.y <= 0) { p.vy = 5.6; p.y = .001; p.vx = toward * 2; setTimeout(() => this.press(p, Math.random() < .5 ? 'HK' : 'HP'), 220); return; }
+      if (r < A.jump && p.y <= 0) { p.vy = 5.6; p.y = .001; p.vx = toward * 2; setTimeout(() => this.press(p, Math.random() < .5 ? 'HK' : 'HP'), 220); return; }
       const opts = dist > 1.25 ? ['HK', 'MK', 'cHK'] : ['LP', 'MP', 'HP', 'LK', 'MK', 'cLK', 'cMK', 'cHK'];
       let b = opts[Math.floor(Math.random() * opts.length)];
       if (b.startsWith('c')) { inp.y = -1; p.crouch = true; b = b.slice(1); }
-      this.press(p, b);
+      this.press(p, b); if (A.hitrun && Math.random() < .6) p.ai.back = .45;
+      if (Math.random() < A.combo) setTimeout(() => this.press(p, ['LP', 'MP', 'MK', 'HP'][Math.floor(Math.random() * 4)]), 150 + Math.random() * 60);
+      if (A.combo > .6 && Math.random() < A.combo - .3) setTimeout(() => this.press(p, ['MP', 'HK'][Math.floor(Math.random() * 2)]), 330);
       if (this.cfg.ai === 'sulit' && Math.random() < .5) setTimeout(() => this.press(p, ['MP', 'MK', 'HP'][Math.floor(Math.random() * 3)]), 160);
     }
   }
