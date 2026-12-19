@@ -33,7 +33,7 @@ function show(id, push = true) { for (const s of SCR) $(s).hidden = s !== id; if
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { snd(500, .05, 'triangle', .06); stack.pop(); if (stack.at(-1) === 'room' || stack.at(-1) === undefined) stack = ['home']; leaveRoom(); show(stack.at(-1) || 'home', false); });
 const RANKS = [['BRONZE', '#d08a4c', 0], ['SILVER', '#cfd8e2', 300], ['GOLD', '#ffd23a', 600], ['PLATINUM', '#6ff0d8', 900], ['DIAMOND', '#7ec4ff', 1200], ['MASTER', '#c58cff', 1500], ['IMMORTAL', '#ff5a4a', 1800], ['LEGEND', '#ffcf3a', 2100]];
 const rpOf = () => (me.rp ??= Math.max(0, (me.wins || 0) * 25 - (me.losses || 0) * 10));
-function tierOf(rp) { let t = 0; RANKS.forEach((r, i) => { if (rp >= r[2]) t = i; }); return t; }
+function tierOf(rp) { let t = 0; RANKS.forEach((r, i) => { if (i < 7 && rp >= r[2]) t = i; }); return me.legend && rp >= RANKS[6][2] ? 7 : t; } // Legend = Top 10 season
 function rankOf(rp) { const t = tierOf(rp), r = RANKS[t], sub = t === RANKS.length - 1 ? 3 : Math.min(3, 1 + Math.floor((rp - r[2]) / 100)); return [t === RANKS.length - 1 ? r[0] : r[0] + ' ' + ['III', 'II', 'I'][sub - 1], r[1], t, sub]; }
 // lencana peringkat (SVG buatan sendiri)
 function badge(t, sz = 64, pips = -1) {
@@ -49,7 +49,12 @@ function badge(t, sz = 64, pips = -1) {
   if (pips >= 0) for (let i = 0; i < 3; i++) x += `<rect x="${37 + i * 9.5}" y="88" width="7" height="6" rx="1" fill="${i < pips ? '#fff' : '#ffffff33'}"/>`;
   return `<svg viewBox="0 0 100 ${pips >= 0 ? 96 : 88}" width="${sz}" height="${sz * (pips >= 0 ? .96 : .88)}">${x}</svg>`;
 }
-function tierRow() { const rp = rpOf(), [, , ct, sub] = rankOf(rp); return '<div class="tiers">' + RANKS.map((r, i) => `<div class="tr${i === ct ? ' on' : ''}${i > ct ? ' lk' : ''}">${badge(i, 58, i < ct ? 3 : i === ct ? sub : 0)}<b style="color:${r[1]}">${r[0]}</b><span>${r[2]}+</span></div>`).join('') + '</div>' + (ct < RANKS.length - 1 ? `<p class="note" style="text-align:center">Poin Peringkat kamu <b style="color:#ffd23a">${rp}</b> · butuh ${RANKS[ct + 1][2] - rp} Poin Peringkat lagi ke ${RANKS[ct + 1][0]}</p>` : `<p class="note" style="text-align:center">Poin Peringkat kamu <b style="color:#ffd23a">${rp}</b> · kamu sudah LEGEND!</p>`) + '<p class="note" style="text-align:center">Menang +25 Poin Peringkat (menang sempurna +10), kalah −10 Poin Peringkat.</p>'; }
+function tierRow() { const rp = rpOf(), [, , ct, sub] = rankOf(rp); return '<div class="tiers">' + RANKS.map((r, i) => `<div class="tr${i === ct ? ' on' : ''}${i > ct ? ' lk' : ''}">${badge(i, 58, i < ct ? 3 : i === ct ? sub : 0)}<b style="color:${r[1]}">${r[0]}</b><span>${i === 7 ? 'TOP 10' : r[2] + '+'}</span></div>`).join('') + '</div>' + (ct < RANKS.length - 1 ? `<p class="note" style="text-align:center">Poin Peringkat kamu <b style="color:#ffd23a">${rp}</b> · ${ct === 6 ? 'masuk 10 besar season untuk jadi LEGEND' : 'butuh ' + (RANKS[ct + 1][2] - rp) + ' Poin Peringkat lagi ke ' + RANKS[ct + 1][0]}</p>` : `<p class="note" style="text-align:center">Poin Peringkat kamu <b style="color:#ffd23a">${rp}</b> · kamu sudah LEGEND!</p>`) + '<p class="note" style="text-align:center">Menang +25 Poin Peringkat (menang sempurna +10), kalah −10 Poin Peringkat.</p>' + seasonBan(); }
+function seasonBan() { if (!SEASON.id) return ''; const d = Math.max(0, Math.ceil((SEASON.endsAt - Date.now()) / 864e5)); return `<div class="seaBan"><b>SEASON ${SEASON.id} &nbsp;·&nbsp; BERAKHIR ${d} HARI LAGI</b><p>Akhir season: hadiah poin sesuai rank + lencana season, lalu Poin Peringkat dipotong setengah. Legend = 10 pemain teratas season ini (minimal 1800 Poin Peringkat).</p></div>`; }
+const SEASON = {};
+// sinkron Poin Peringkat & hadiah season dari server
+async function syncMe() { try { const ss = await session(); if (!ss) return; const r = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + ss } }); if (!r.ok) return; const j = await r.json(); me.rp = j.rp; SEASON.id = j.season; SEASON.endsAt = j.endsAt; save(); paintMe(); if (j.reward) giveReward(j.reward, ss); } catch (e) { } }
+function giveReward(rw, ss) { me.coins += rw.coins; (me.badges ||= []).push({ season: rw.season, tier: rw.tier }); save(); paintMe(); pop('Season ' + rw.season + ' selesai!', `Rank akhir kamu ${RANKS[rw.tier][0]}. Hadiah 🪙 ${rw.coins} poin sudah masuk. Poin Peringkat dipotong setengah untuk season baru.`); fetch('/api/me', { method: 'POST', headers: { Authorization: 'Bearer ' + ss, 'Content-Type': 'application/json' }, body: JSON.stringify({ claim: true }) }).catch(() => { }); }
 function paintMe() { $('meName').textContent = me.name || '-'; $('meCoin').textContent = me.coins; $('meRec').textContent = me.wins + ' M · ' + me.losses + ' K'; $('shopCoin').textContent = me.coins; const [rn, rc, rt, rs] = rankOf(rpOf()); $('meRank').textContent = rn; $('meRank').style.color = rc; $('meShield').innerHTML = badge(rt, 40, rt === 7 ? -1 : rs); }
 function pop(t, m, act, fn) { $('popT').textContent = t; $('popM').textContent = m; $('popAct').hidden = !act; $('popAct').textContent = act || ''; $('popAct').onclick = () => { $('pop').hidden = true; fn?.(); }; $('popOk').textContent = act ? 'Batal' : 'OK'; $('pop').hidden = false; } $('popOk').onclick = () => $('pop').hidden = true;
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { snd(720, .05, 'triangle', .06); const x = b.dataset.x;
@@ -229,7 +234,7 @@ function endFight(res, o) {
   $('resSub').textContent = (up ? 'NAIK RANK ke ' + RANKS[tierOf(me.rp)][0] + '! ' : '') + (extra ? extra + ' ' : '') + `Poin Peringkat ${drp > 0 ? '+' : ''}${me.rp - rp0} (total ${me.rp}) · Ronde ${res.myRounds}–${res.oppRounds}` + (res.maxCombo > 1 ? ` · combo terbaik ${res.maxCombo} hit` : '');
   $('resCoin').textContent = coin + (bonus.stageClear ? 100 : 0) + (bonus.champion ? 200 : 0); $('resPt').textContent = '...';
   const md = o.net ? 'online' : mode === 'tourn' ? 'turnamen' : mode;
-  submit({ mode: md, diff: o.ai || 'sedang', win: res.win, myRounds: res.myRounds, oppRounds: res.oppRounds, perfect: res.perfect, ...bonus }).then(r => $('resPt').textContent = r ? '+' + r.gained + ' poin' + (r.why ? ' (' + r.why + ')' : '') : 'offline');
+  submit({ mode: md, diff: o.ai || 'sedang', win: res.win, myRounds: res.myRounds, oppRounds: res.oppRounds, perfect: res.perfect, ...bonus }).then(r => { $('resPt').textContent = r ? '+' + r.gained + ' poin' + (r.why ? ' (' + r.why + ')' : '') : 'offline'; if (r && r.rp != null) { me.rp = r.rp; SEASON.id = r.season; SEASON.endsAt = r.endsAt; save(); paintMe(); if (r.reward) session().then(ss => ss && giveReward(r.reward, ss)); } });
   const cont = (run?.kind === 'arcade' && mode === 'arcade' && res.win && run.stage < run.list.length) || (run?.kind === 'tourn' && mode === 'tourn');
   $('resNext').textContent = o.net ? 'Main lagi' : cont ? 'Lanjut' : 'Main lagi';
   $('resNext').onclick = () => { $('result').hidden = true; if (o.net) { closeFight(); openRoomAgain(); } else if (cont) { closeFight(); paintPath(); } else if (mode === 'arcade') { closeFight(); if (run.stage >= run.list.length) run.stage = 0; paintPath(); } else fight(o); };
@@ -317,7 +322,7 @@ const SKEY = 'ab_sess';
 async function session() { let s = localStorage.getItem(SKEY); if (s) return s; const r = await fetch('/api/guest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: me.name }) }); if (!r.ok) return null; s = (await r.json()).session; localStorage.setItem(SKEY, s); return s; }
 async function startTicket() { ticket = null; try { const s = await session(); if (!s) return; const r = await fetch('/api/start', { method: 'POST', headers: { Authorization: 'Bearer ' + s } }); if (r.status === 401) localStorage.removeItem(SKEY); if (r.ok) ticket = (await r.json()).ticket; } catch (e) { } }
 async function submit(body) { try { const s = await session(); if (!s) return null; const r = await fetch('/api/result', { method: 'POST', headers: { Authorization: 'Bearer ' + s, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, tk: ticket, name: me.name }) }); ticket = null; return r.ok ? r.json() : null; } catch (e) { return null; } }
-let rkData = null, rkTab = 'week';
+let rkData = null, rkTab = 'season';
 // ---------- Kritik & Saran ----------
 let fbType = 'saran', fbLast = 0;
 function openFb() { $('fbTx').value = ''; $('fbEr').textContent = ''; $('fbBox').hidden = false; setTimeout(() => $('fbTx').focus(), 80); }
@@ -365,13 +370,13 @@ $('tourNext').onclick = () => { if (++tourI >= TOUR.length) endTour(); else pain
 $('tourSkip').onclick = endTour;
 addEventListener('resize', () => { if (!$('tour').hidden) paintTour(); });
 function menuMusic() { if (match) return; if (document.getElementById('intro')) { if (musicNow() !== 'intro') music(true, 'intro'); setTimeout(menuMusic, 800); return; } if (musicNow() !== 'menu') music(true, 'menu'); }
-async function openRank() { show('rank'); $('rkList').innerHTML = '<p class="note">Memuat...</p>'; try { rkData = await (await fetch('/api/leaderboard')).json(); } catch (e) { rkData = null; } paintRank(); }
+async function openRank() { show('rank'); paintRank(); $('rkList').innerHTML = '<p class="note">Memuat...</p>'; try { rkData = await (await fetch('/api/leaderboard')).json(); SEASON.id = rkData.seasonId; SEASON.endsAt = rkData.endsAt; me.legend = !!(rkData.season || []).find(x => x.legend && x.name === me.name); save(); paintMe(); } catch (e) { rkData = null; } paintRank(); }
 function paintRank() {
   $('rkTiers').innerHTML = tierRow();
   $('rkSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === rkTab));
   if (!rkData) { $('rkList').innerHTML = '<p class="note">Peringkat belum bisa dimuat. Periksa internet.</p>'; return; }
   const rows = rkData[rkTab] || [];
-  $('rkList').innerHTML = rows.length ? rows.map((r, i) => `<div class="rk${r.name === me.name ? ' me' : ''}"><div class="n">${i + 1}</div><div class="nm">${esc(r.name)}<div class="note">${r.wins} menang · ${r.losses} kalah</div></div><div class="pt">${rkTab === 'week' ? r.week : r.total}</div></div>`).join('') : '<p class="note">Belum ada pemain. Jadilah yang pertama: menangkan pertandingan!</p>';
+  $('rkList').innerHTML = rows.length ? rows.map((r, i) => `<div class="rk${r.name === me.name ? ' me' : ''}"><div class="n">${i + 1}</div>${rkTab === 'season' ? '<div class="bd">' + badge(r.legend ? 7 : RANKS.slice(0, 7).reduce((t, x, k) => r.rp >= x[2] ? k : t, 0), 34) + '</div>' : ''}<div class="nm">${esc(r.name)}<div class="note">${r.wins} menang · ${r.losses} kalah</div></div><div class="pt">${rkTab === 'season' ? r.rp : rkTab === 'week' ? r.week : r.total}</div></div>`).join('') : '<p class="note">Belum ada pemain. Jadilah yang pertama: menangkan pertandingan!</p>';
 }
 $('rkSeg').querySelectorAll('button').forEach(b => b.onclick = () => { rkTab = b.dataset.t; paintRank(); });
 
@@ -405,3 +410,4 @@ paintMe();
 const qRoom = new URLSearchParams(location.search).get('room');
 if (!validName(me.name)) askName(); else show('home');
 if (qRoom) { const go = () => { if (!validName(me.name)) return setTimeout(go, 500); mode = 'room'; show('room'); $('roomMenu').hidden = true; $('roomJoin').hidden = false; $('joinIn').value = qRoom.toUpperCase().slice(0, 5); }; go(); }
+if (localStorage.getItem(SKEY)) setTimeout(syncMe, 2500); // Poin Peringkat & hadiah season dari server

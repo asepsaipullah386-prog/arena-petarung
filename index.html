@@ -49,6 +49,7 @@ body.watching #ctl{display:none!important}
 .tr{display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:10px;padding:4px 0}.tr svg{width:100%;max-width:62px;height:auto;filter:drop-shadow(0 3px 0 #0009)}
 .tr b{font:900 clamp(9px,2.2vw,15px)/1.1 "Baloo 2",system-ui;letter-spacing:.02em;margin-top:2px;text-shadow:0 2px 0 #0008}.tr span{font:800 clamp(9px,2vw,13px)/1.2 system-ui;color:#fff}
 .tr.on{background:#ffffff14;box-shadow:0 0 0 2px #ffd23a inset}.tr.lk svg{filter:grayscale(.55) brightness(.75) drop-shadow(0 3px 0 #0009)}</style>
+<style>.seaBan{margin:8px 0 4px;text-align:center;background:linear-gradient(90deg,#0000,#ffd23a22,#0000);padding:6px 4px;border-radius:10px}.seaBan b{display:block;font:900 clamp(15px,3vw,22px)/1.1 "Baloo 2",system-ui;color:#ffd23a;letter-spacing:.03em;text-shadow:0 2px 0 #0008}.seaBan p{margin:4px 0 0;font-size:12px;opacity:.85}.rk .bd{line-height:0}</style>
 </head>
 <body>
 <!-- ===== intro studio ===== -->
@@ -271,7 +272,7 @@ table.pts{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}tabl
 <div class="scr" id="rank" hidden><div class="wrap">
   <div class="top"><button class="back" data-back>←</button><h2>Peringkat</h2></div>
   <div id="rkTiers"></div>
-  <div class="seg" id="rkSeg"><button data-t="week" class="on">Mingguan</button><button data-t="all">Global</button></div>
+  <div class="seg" id="rkSeg"><button data-t="season" class="on">Season</button><button data-t="week">Mingguan</button><button data-t="all">Global</button></div>
   <div id="rkList"><p class="note">Memuat...</p></div>
   <details style="margin-top:14px"><summary style="font-weight:800;cursor:pointer">Cara dapat poin</summary>
   <table class="pts"><tr><td>Menang (Mudah / Sedang / Sulit)</td><td>100 / 150 / 200</td></tr><tr><td>Menang lawan teman online</td><td>200</td></tr><tr><td>Kalah (tetap dapat)</td><td>20+</td></tr><tr><td>Menang sempurna 2–0 tanpa kena</td><td>+50 × pengali</td></tr><tr><td>Tamat Arcade</td><td>+200</td></tr><tr><td>Juara Turnamen</td><td>+300</td></tr></table>
