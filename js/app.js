@@ -142,7 +142,7 @@ $('selGo').onclick = () => {
 
 // ---------- MODE PETUALANGAN ----------
 // tiap tahap: arena berurutan, anak buah datang (beberapa sekaligus), lalu bos muncul setelah semua anak buah kalah
-const ADV = [['josh', 'gang'], ['xinn', 'pantai'], ['yush', 'atap'], ['shadee', 'pasar'], ['kyra', 'dojo'], ['darius', 'gunung'], ['krant', 'karang'], ['basalt', 'hutan'], ['zora', 'padang']].map(([b, a], i) => ({ n: i + 1, boss: CHARS.findIndex(c => c.id === b), arena: a, total: 5, on: 5, atk: i < 3 ? 1 : 2, miDif: i < 2 ? 'sedang' : 'sulit', bossDif: i < 3 ? 'mudah' : i < 6 ? 'sedang' : 'sulit', reward: 50 + i * 25 }));
+const ADV = [['josh', 'gang'], ['xinn', 'pantai'], ['yush', 'atap'], ['shadee', 'pasar'], ['kyra', 'dojo'], ['darius', 'gunung'], ['krant', 'karang'], ['basalt', 'hutan'], ['zora', 'padang']].map(([b, a], i) => ({ n: i + 1, boss: CHARS.findIndex(c => c.id === b), arena: a, total: 5, on: 2, atk: i < 3 ? 1 : 2, miDif: i < 2 ? 'sedang' : 'sulit', bossDif: i < 3 ? 'mudah' : i < 6 ? 'sedang' : 'sulit', reward: 50 + i * 25 }));
 let advSel = null;
 const advDone = () => (me.adv || {}).done || 0, advStars = i => ((me.adv || {}).stars || {})[i] || 0;
 function paintAdv() {

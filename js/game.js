@@ -836,7 +836,7 @@ export class Match {
       if (e.ko && e.mini) { e.goneT = (e.goneT || 0) + dt; if (e.goneT > 1.4) { e.out = true; e.f.root.visible = false; e.f.blob.visible = false; if (!this.advSpawn(e) && !A.bossIn && !this.E.some(q => q.mini && !q.out)) this.advBoss(); } } }
     for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j], d = b.x - a.x; if (Math.abs(d) < .7 && a.y < 1 && b.y < 1) { const m = (a.x + b.x) / 2, s = Math.sign(d) || 1; a.x = m - s * .35; b.x = m + s * .35; } }
     P[1] = tg; this.stepGrab(pl, tg, dt); this.stepRope(pl, tg, dt); this.holdOnRock(pl, tg, dt); this.holdFrozen(pl, tg, dt);
-    this.stepBalls(dt); this.stepFx(dt); this.stepCine(dt); this.camera(dt); this.advTags();
+    this.stepBalls(dt); this.stepFx(dt); this.stepCine(dt); this.camera(dt);
     this.ui.hud(P, Infinity, 'MUSUH ' + (A.left + this.E.filter(e => e.mini && !e.out && !e.ko).length + (A.bossIn ? (this.E.some(e => e.boss && !e.ko) ? 1 : 0) : 1)));
     if (!this.E.some(p => p.act?.super) && !pl.act?.super) this.ar.ultiLight.intensity *= .9; }
   advTags() { // bar darah kecil di atas kepala tiap anak buah: masing-masing punya darah sendiri
