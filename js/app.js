@@ -157,7 +157,7 @@ function paintAdv() {
       return `<button class="nd${lock ? ' lock' : ''}${i === done && i < ADV.length ? ' now' : ''}${i === advSel ? ' sel' : ''}" data-s="${i}" style="left:${x}px;top:${y}px"><div class="c" style="background-image:url(ar/${s.arena}.webp)"><i>${i + 1}</i>${lock ? '' : `<img src="${b.img}" alt="">`}</div><small>${esc(an)}</small><u>${lock ? '' : '★'.repeat(st) + '☆'.repeat(3 - st)}</u></button>`; }).join('');
   $('advMap').querySelectorAll('.nd').forEach(b => b.onclick = () => { const i = +b.dataset.s; if (i > done) return pop('Tahap terkunci', 'Selesaikan tahap ' + i + ' dulu untuk membuka tahap ini.'); advSel = i; snd(720, .05, 'triangle', .06); paintAdv(); });
   const s = ADV[advSel], b = CHARS[s.boss], an = ARENAS.find(a => a.id === s.arena)?.name || '', st = advStars(advSel);
-  $('advInfo').innerHTML = `<img src="${b.img}" alt=""><div class="tx"><b>Tahap ${s.n} · ${esc(an)}</b><span>Bos: <b style="display:inline;font-size:13px;color:var(--y)">${esc(b.name)}</b> · ${s.total} anak buah (${esc((MINI[b.id] || MINI._).name)})</span><span>Darahmu 3 lapis · ${st ? 'Bintang ' + '★'.repeat(st) + '☆'.repeat(3 - st) : 'Hadiah 🪙 ' + s.reward}</span></div><button class="btn" id="advGo">Mulai tahap ${s.n}</button>`;
+  $('advInfo').innerHTML = `<img src="${b.img}" alt=""><div class="tx"><b>Tahap ${s.n} · ${esc(an)}</b><span>Bos: <b style="display:inline;font-size:13px;color:var(--y)">${esc(b.name)}</b> · ${s.total} anak buah (${esc((MINI[b.id] || MINI._).name)})</span><span>Mulai umur 20 · tiap kalah bangkit lebih tua · ${st ? 'Bintang ' + '★'.repeat(st) + '☆'.repeat(3 - st) : 'Hadiah 🪙 ' + s.reward}</span></div><button class="btn" id="advGo">Mulai tahap ${s.n}</button>`;
   $('advGo').onclick = () => advStart(advSel);
   show('advS');
   const nd = $('advMap').querySelector('.nd.sel'); if (nd) setTimeout(() => nd.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
@@ -168,10 +168,10 @@ function advStart(i) { const s = ADV[i], b = CHARS[s.boss]; run = { kind: 'adv',
 function advEnd(res, o) {
   music(false); const i = run?.stage ?? 0, s = ADV[i]; me.adv = me.adv || { done: 0, stars: {} }; me.adv.stars = me.adv.stars || {};
   let coin = 0, first = false, st = 0;
-  if (res.win) { st = Math.max(1, Math.min(3, res.lay)); first = i >= advDone(); if (first) me.adv.done = i + 1; coin = first ? s.reward : 10; me.adv.stars[i] = Math.max(advStars(i), st); me.coins += coin; me.wins++; } else me.losses++;
+  if (res.win) { const ag = res.age || 20; st = ag <= 25 ? 3 : ag <= 40 ? 2 : 1; first = i >= advDone(); if (first) me.adv.done = i + 1; coin = first ? s.reward : 10; me.adv.stars[i] = Math.max(advStars(i), st); me.coins += coin; me.wins++; } else me.losses++;
   save();
   $('resT').textContent = res.win ? (i === ADV.length - 1 && first ? 'PETUALANGAN TAMAT!' : 'TAHAP ' + s.n + ' SELESAI!') : 'KALAH'; $('resT').style.color = res.win ? 'var(--y)' : '#ff8a8a';
-  $('resSub').textContent = res.win ? `${'★'.repeat(st)}${'☆'.repeat(3 - st)} · sisa darah ${res.lay} lapis · ${res.killed} anak buah dikalahkan` + (first && i < ADV.length - 1 ? ' · Tahap ' + (s.n + 1) + ' terbuka!' : '') : `Darahmu habis. ${res.killed} anak buah sempat kamu kalahkan.`;
+  $('resSub').textContent = res.win ? `${'★'.repeat(st)}${'☆'.repeat(3 - st)} · umur akhir ${res.age || 20} tahun · ${res.killed} anak buah dikalahkan` + (first && i < ADV.length - 1 ? ' · Tahap ' + (s.n + 1) + ' terbuka!' : '') : `Umurmu sudah lewat 70 tahun. ${res.killed} anak buah sempat kamu kalahkan.`;
   $('resCoin').textContent = coin; $('resPt').textContent = '-';
   $('resNext').textContent = res.win ? 'Ke peta' : 'Coba lagi';
   $('resNext').onclick = () => { $('result').hidden = true; if (res.win) { closeFight(); advSel = Math.min(advDone(), ADV.length - 1); paintAdv(); } else fight(o); };
@@ -303,15 +303,15 @@ $('resume').onclick = () => { paused = false; $('pause').hidden = true; };
 $('quit').onclick = () => { paused = false; $('pause').hidden = true; closeFight(); leaveRoom(); show('home'); };
 
 // ---------- kontrol: joystick + 6 tombol + SUPER ----------
-const input = { x: 0, y: 0, press: [], block: false };
+const input = { x: 0, y: 0, jx: 0, jy: 0, press: [], block: false };
 const stick = $('stick'), knob = $('knob'); let sid = null, btnY = 0;
 // tombol LOMPAT & JONGKOK di dekat TANGKIS
 for (const [id, v] of [['kUp', 1], ['kDn', -1]]) { const b = $(id), on = e => { e.preventDefault(); btnY = v; input.y = v; b.classList.add('on'); }, off = () => { if (btnY === v) { btnY = 0; input.y = 0; } b.classList.remove('on'); };
   b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); }
-function stickMove(e) { const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R * .8) { dx *= R * .8 / d; dy *= R * .8 / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; const t = R * .3; input.x = dx > t ? 1 : dx < -t ? -1 : 0; input.y = btnY; }
+function stickMove(e) { const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R * .8) { dx *= R * .8 / d; dy *= R * .8 / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; const t = R * .3; input.x = dx > t ? 1 : dx < -t ? -1 : 0; input.y = btnY; input.jx = dx / (R * .8); input.jy = -dy / (R * .8); }
 stick.addEventListener('pointerdown', e => { e.preventDefault(); sid = e.pointerId; stick.setPointerCapture(sid); stickMove(e); });
 stick.addEventListener('pointermove', e => { if (e.pointerId === sid) stickMove(e); });
-const stickEnd = e => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ''; input.x = 0; input.y = btnY; };
+const stickEnd = e => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ''; input.x = 0; input.y = btnY; input.jx = 0; input.jy = 0; };
 stick.addEventListener('pointerup', stickEnd); stick.addEventListener('pointercancel', stickEnd);
 const kBlk = $('kBlk'); const blkOn = e => { e.preventDefault(); input.block = true; kBlk.classList.add('on'); }, blkOff = () => { input.block = false; kBlk.classList.remove('on'); };
 kBlk.addEventListener('pointerdown', blkOn); kBlk.addEventListener('pointerup', blkOff); kBlk.addEventListener('pointerleave', blkOff); kBlk.addEventListener('pointercancel', blkOff);
@@ -319,7 +319,7 @@ document.querySelectorAll('.k[data-b]').forEach(b => { b.addEventListener('point
 const KB = { KeyJ: 'P', KeyK: 'K', KeyL: 'J', KeyU: 'P', KeyI: 'K', KeyO: 'J', Space: 'SA' }; const held = {};
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (KB[e.code] && !e.repeat && match) { input.press.push(KB[e.code]); e.preventDefault(); } if (e.code === 'Escape' && match) $('pauseB').click(); held[e.code] = true; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyH') input.block = true; keyDir(); });
 addEventListener('keyup', e => { held[e.code] = false; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyH') input.block = false; keyDir(); });
-function keyDir() { if (sid !== null || btnY) return; input.x = (held.KeyD || held.ArrowRight ? 1 : 0) - (held.KeyA || held.ArrowLeft ? 1 : 0); input.y = (held.KeyW || held.ArrowUp ? 1 : 0) - (held.KeyS || held.ArrowDown ? 1 : 0); }
+function keyDir() { if (sid !== null || btnY) return; input.x = (held.KeyD || held.ArrowRight ? 1 : 0) - (held.KeyA || held.ArrowLeft ? 1 : 0); input.y = (held.KeyW || held.ArrowUp ? 1 : 0) - (held.KeyS || held.ArrowDown ? 1 : 0); input.jx = input.x; input.jy = input.y; if (match?.cfg?.adv) input.y = 0; }
 
 // ---------- latihan ----------
 const TUT = [
