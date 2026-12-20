@@ -439,7 +439,7 @@ export class Arena {
   fist(x, y, dir) { if (!this.fistTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.shadowColor = '#ffb020'; g.shadowBlur = 18; g.font = '92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(64, 64); g.rotate(-Math.PI / 2); g.fillText('👊', 0, 6); this.fistTex = new THREE.CanvasTexture(c); this.fistTex.colorSpace = THREE.SRGBColorSpace; }
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.fistTex, transparent: true, depthWrite: false })); m.material.rotation = dir > 0 ? 0 : Math.PI; m.position.set(x, y, .45); m.scale.setScalar(.3); this.S.add(m); this.sparks.push({ m, t: 0, fist: dir }); }
   puff(x, y, col, size = .22, life = .4, vy = .6, z = .35) { // partikel ringan (aura & jejak) — sprite dipakai ulang supaya tidak berat
-    const P = this.pf || (this.pf = []); let q = P.find(q => !q.on); if (!q) { if (P.length > 90) return; const m = new THREE.Sprite(); m.renderOrder = 4; this.S.add(m); q = { m }; P.push(q); }
+    const P = this.pf || (this.pf = []); let q = P.find(q => !q.on); if (!q) { if (P.length > (this.lite ? 24 : 48)) return; const m = new THREE.Sprite(); m.renderOrder = 4; this.S.add(m); q = { m }; P.push(q); }
     const mc = this._pm || (this._pm = {}); q.m.material = mc[col] || (mc[col] = new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col }));
     Object.assign(q, { on: true, t: 0, life, size, vy }); q.m.visible = true; q.m.position.set(x, y, z); q.m.scale.setScalar(size); }
   spark(x, y, col = '#ffe066', big = false) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); m.position.set(x, y, .4); m.scale.setScalar(.2); this.S.add(m); this.sparks.push({ m, t: 0, big }); if (big) { this.hitLight.color.set(col); this.hitLight.position.set(x, y, .8); this.hitLight.intensity = 7; } }
@@ -856,12 +856,9 @@ export class Match {
     [...S.children].forEach(c => { if (c !== G && !this._stat.has(c)) G.add(c); });
     S.add = (...o) => { o.forEach(x => G.add(x)); return S; }; S.remove = (...o) => { o.forEach(x => x?.parent && THREE.Object3D.prototype.remove.call(x.parent, x)); return S; };
     for (const e of [this.P[0], this.bossObj, ...this.E]) { e.w = { x: 0, z: 0 }; e.kbw = null; }
-    this.P[0].age = 20; this.P[0].deaths = 0; this.ar.pf = null; this.fr = { ox: 0, oz: 0, ux: 1, uz: 0, d: 2 };
-    // properti tambahan di tepi lantai (peti & tong) sebagai batas area bertarung
-    const PG = this.props3 = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: '#8a5a32', roughness: .9 }), drum = new THREE.MeshStandardMaterial({ color: '#3d6b8a', roughness: .6, metalness: .3 });
-    [[-6.3, -1.9], [-6.5, -.6], [-4.4, -2.6], [6.3, -1.7], [6.5, -.4], [4.6, -2.6]].forEach(([x, z], i) => { const m = i % 2 ? new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .9, 14), drum) : new THREE.Mesh(new THREE.BoxGeometry(.85, .85, .85), wood); m.position.set(x, .45, z); m.rotation.y = i * .7; m.castShadow = m.receiveShadow = true; PG.add(m); });
-    THREE.Object3D.prototype.add.call(S, PG); }
-  adv3Off() { const S = this.ar.S; if (!this.G3) return; delete S.add; delete S.remove; S.remove(this.G3); if (this.props3) S.remove(this.props3); this.G3 = null; this.props3 = null; this.ar.pf = null; this.ar.sparks = []; }
+    this.P[0].age = 20; this.P[0].deaths = 0; this.ar.pf = null; this.ar.lite = true; this._pr = this.ar.R.getPixelRatio(); this.ar.R.setPixelRatio(Math.min(this._pr, .85)); this.fr = { ox: 0, oz: 0, ux: 1, uz: 0, d: 2 };
+  }
+  adv3Off() { const S = this.ar.S; if (!this.G3) return; delete S.add; delete S.remove; S.remove(this.G3); if (this.props3) S.remove(this.props3); this.G3 = null; this.props3 = null; this.ar.pf = null; this.ar.lite = false; if (this._pr) this.ar.R.setPixelRatio(this._pr); this.ar.sparks = []; }
   d3(a, b) { return Math.hypot(b.w.x - a.w.x, b.w.z - a.w.z); }
   frame3(pl, tg) { const dx = tg.w.x - pl.w.x, dz = tg.w.z - pl.w.z, d = Math.hypot(dx, dz); const f = this.fr; f.ox = pl.w.x; f.oz = pl.w.z; if (d > 1e-3 && tg !== pl) { f.ux = dx / d; f.uz = dz / d; } f.d = d; return f; }
   loc3(e) { const f = this.fr, X = e.w.x - f.ox, Z = e.w.z - f.oz; return [X * f.ux + Z * f.uz, -X * f.uz + Z * f.ux]; }
@@ -1194,7 +1191,7 @@ export class Match {
     if (p.air && p.y <= 0 && HEAVY.has(CHARS[p.ci].id)) { this.shake = Math.max(this.shake || 0, .3); for (let i = 0; i < 6; i++) this.ar.puff(p.x + (i - 2.5) * .25, .1, '#c9b79a', .45, .5, .5); snd(60, .3, 'sine', .14); }
     p.air = p.y > .05;
     // aura saat super penuh / jurus
-    if ((p.ul >= 100 || p.act?.sp) && !p.ko && !p.out && Math.random() < dt * 9) this.ar.puff(p.x + (Math.random() - .5) * .8, .2 + Math.random() * 1.6, AURA[CHARS[p.ci].id] || '#fff', .15 + Math.random() * .1, .5, 1.1);
+    if ((p.ul >= 100 || p.act?.sp) && !p.ko && !p.out && Math.random() < dt * (this.G3 ? 3 : 9)) this.ar.puff(p.x + (Math.random() - .5) * .8, .2 + Math.random() * 1.6, AURA[CHARS[p.ci].id] || '#fff', .15 + Math.random() * .1, .5, 1.1);
     // jejak cahaya tangan/kaki saat memukul
     const a0 = p.act; if (a0 && !a0.sp && !a0.super && p.t > a0.hit - .14 && p.t < a0.hit + .08 && p.f.limb) { const kick = /K$/.test(p.actKey || ''), L = p.f.limb, c1 = L[kick ? 'RightFoot' : 'RightHand'], c2 = L[kick ? 'LeftFoot' : 'LeftHand']; if (c1 && c2) { const v1 = c1.getWorldPosition(this._v1 || (this._v1 = new THREE.Vector3())), v2 = c2.getWorldPosition(this._v2 || (this._v2 = new THREE.Vector3())), v = (v1.x - p.x) * p.face > (v2.x - p.x) * p.face ? v1 : v2; if (this.G3) this.G3.worldToLocal(v); this.ar.puff(v.x, v.y, a0.dmg > 9 ? '#ffd23a' : '#ffffff', a0.dmg > 9 ? .34 : .24, .2, 0, v.z + .05); } }
     if (cLie) p.f.liftAboveFloor(true); else if (lying || p.down > 0) p.f.liftAboveFloor();
