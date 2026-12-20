@@ -553,7 +553,7 @@ export class Match {
     this.round = 1; this.ui.names(this.P[0].name, this.P[1].name); this.ui.wins(0, 0);
     if (!this.cfg.hold) this.beginRound(); return this;
   }
-  dispose() { this._row?.remove(); this._row = null; this.P.forEach(p => p.crew?.f.forEach(f => this.ar.S.remove(f.root))); (this.E || []).filter(e => e.mini).forEach(e => { this.ar.S.remove(e.f.root); this.ar.S.remove(e.f.blob); }); this.E = []; if (this.bossObj && !this.P.includes(this.bossObj)) this.P[1] = this.bossObj; this.clearBalls(); (this.fx || []).forEach(f => this.ar.S.remove(f.o)); this.fx = []; for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.f.blob) this.ar.S.remove(p.f.blob); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.orb) p.orb.g.forEach(g => this.ar.S.remove(g)); if (p.kl) { this.ar.S.remove(p.kl.f.root); if (p.kl.gun) this.ar.S.remove(p.kl.gun); } if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); if (p.bzk) p.bzk.g.forEach(g => this.ar.S.remove(g)); if (p.tw) this.ar.S.remove(p.tw.g); if (p.brk) this.ar.S.remove(p.brk.g); if (p.frz) this.ar.S.remove(p.frz.g); if (p.rope) { this.ar.S.remove(p.rope.line); this.ar.S.remove(p.rope.rings); } if (p.gar) { this.ar.S.remove(p.gar.g); (p.gar.f || []).forEach(f => this.ar.S.remove(f.sp)); } } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
+  dispose() { ['sa1', 'jb1'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = ''; }); this._mb = undefined; this._row?.remove(); this._row = null; this.P.forEach(p => p.crew?.f.forEach(f => this.ar.S.remove(f.root))); (this.E || []).filter(e => e.mini).forEach(e => { this.ar.S.remove(e.f.root); this.ar.S.remove(e.f.blob); }); this.E = []; if (this.bossObj && !this.P.includes(this.bossObj)) this.P[1] = this.bossObj; this.clearBalls(); (this.fx || []).forEach(f => this.ar.S.remove(f.o)); this.fx = []; for (const p of this.P) { this.ar.S.remove(p.f.root); if (p.f.blob) this.ar.S.remove(p.f.blob); if (p.shadow) this.ar.S.remove(p.shadow.f.root); if (p.orb) p.orb.g.forEach(g => this.ar.S.remove(g)); if (p.kl) { this.ar.S.remove(p.kl.f.root); if (p.kl.gun) this.ar.S.remove(p.kl.gun); } if (p.drg) p.drg.d.forEach(d => this.ar.S.remove(d)); if (p.bzk) p.bzk.g.forEach(g => this.ar.S.remove(g)); if (p.tw) this.ar.S.remove(p.tw.g); if (p.brk) this.ar.S.remove(p.brk.g); if (p.frz) this.ar.S.remove(p.frz.g); if (p.rope) { this.ar.S.remove(p.rope.line); this.ar.S.remove(p.rope.rings); } if (p.gar) { this.ar.S.remove(p.gar.g); (p.gar.f || []).forEach(f => this.ar.S.remove(f.sp)); } } this.P = []; this.ar.ultiLight.intensity = 0; this.state = 'done'; }
   // sinematik pembuka: kamera dekat ke tiap petarung, lalu ronde dimulai
   cinema() { if (this.cfg.adv) return this.beginRound();
     this.state = 'intro'; this.cine = { t: 0, who: -1 };
@@ -600,6 +600,7 @@ export class Match {
     else if (p.crouch) key = 'c' + btn;
     const a = A[key]; if (!a) return;
     const mv = MOVES[CHARS[p.ci].style]?.[key]; p.vi = (p.vi || 0) + 1; p.seq = mv ? mv[p.vi % mv.length] : a.p;
+    if (p.mini) p.cool = .7 + Math.random() * .9; // anak buah jeda sebentar setelah menyerang
     p.act = a; p.actKey = key; p.t = 0; if (this.cfg.dummy) this.cfg.onEvent?.({ type: 'act', key, by: p.k }); p.hitDone = false; p.landed = false; p.msd = 0; p.rn = 0; p.rhits = 0; p.gst = 0; p.slam = 0; p.thrown = 0; p.rst = 0; p.rk = 0; p.bt = 0; p.tnd = 0;
     if (a.multi && a.fists) { p.mh = 0; snd(520, .2, 'square', .06); }
     else if (a.multi) { p.vy = 4.6; p.y = .001; p.vx = p.face * 3.4; p.f.grounded = false; p.mh = 0; snd(300, .3, 'sawtooth', .06); }
@@ -625,7 +626,7 @@ export class Match {
     let blocked = sp ? (this.blkOf(def) && (a.super || def.stun <= 0) && !(def.act && !def.act.sp)) : (def.blockHold && back && !def.act && def.stun <= 0 && def.y <= 0);
     if (blocked && !sp && a.h === 'low' && !def.crouch) blocked = false;
     if (blocked && !sp && a.h === 'over' && def.crouch) blocked = false;
-    let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp * (att.mini ? .55 + (this.cfg.adv?.n || 1) * .03 : def.mini ? 1 - (this.cfg.adv?.n || 1) * .035 : 1); // anak buah makin kuat & tahan pukul di tahap lanjut
+    let dmg = a.dmg * CHARS[att.ci].pow / CHARS[def.ci].hp * (att.mini ? .55 + (this.cfg.adv?.n || 1) * .03 : def.mini ? 1.4 - (this.cfg.adv?.n || 1) * .05 : 1); // anak buah makin kuat & tahan pukul di tahap lanjut
     if (sp) dmg = a.fixDmg ?? (a.super ? 30 : a.multi ? 15 / a.multi.length : 15); // jurus & super: damage sama untuk semua karakter
     const col = this.cfg.aura?.[att.k] || '#ffe066';
     if (blocked) { dmg = this.blkOf(def) ? 0 : dmg * .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); def.jm = Math.min(100, (def.jm || 0) + 3); }
@@ -681,6 +682,7 @@ export class Match {
     if (p.ai.wb && !o.act) { p.ai.wb = 0; if (A.counter && dist < 1.6) p.ai.next = 0; } // Xinn: balas setelah menangkis
     inp.y = 0;
     if (p.act || p.stun > 0) { inp.x = 0; return; }
+    if (p.mini) { p.cool = Math.max(0, (p.cool || 0) - dt); if (p.cool > 0) { const w = 1.2; inp.x = dist > w + .4 ? toward : dist < w - .3 ? -toward : 0; return; } }
     if (p.wait) { const w = 2.4 + (p.ai.wd ?? (p.ai.wd = Math.random() * .9)); inp.x = dist > w + .4 ? toward : dist < w - .4 ? -toward : 0; return; } // anak buah menunggu giliran
     // jarak favorit tiap karakter (penyerang jarak jauh sesekali menerjang maju)
     p.ai.rt = (p.ai.rt ?? 3 + Math.random() * 3) - dt; if (p.ai.rt <= 0) { p.ai.rt = 3 + Math.random() * 3; p.ai.rush = A.pref > 1.6 ? 1.4 : 0; } p.ai.rush = Math.max(0, (p.ai.rush || 0) - dt);
@@ -836,7 +838,7 @@ export class Match {
       if (e.ko && e.mini) { e.goneT = (e.goneT || 0) + dt; if (e.goneT > 1.4) { e.out = true; e.f.root.visible = false; e.f.blob.visible = false; if (!this.advSpawn(e) && !A.bossIn && !this.E.some(q => q.mini && !q.out)) this.advBoss(); } } }
     for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j], d = b.x - a.x; if (Math.abs(d) < .7 && a.y < 1 && b.y < 1) { const m = (a.x + b.x) / 2, s = Math.sign(d) || 1; a.x = m - s * .35; b.x = m + s * .35; } }
     P[1] = tg; this.stepGrab(pl, tg, dt); this.stepRope(pl, tg, dt); this.holdOnRock(pl, tg, dt); this.holdFrozen(pl, tg, dt);
-    this.stepBalls(dt); this.stepFx(dt); this.stepCine(dt); this.camera(dt); this.advRow();
+    this.stepBalls(dt); this.stepFx(dt); this.stepCine(dt); this.camera(dt); this.advRow(); const mb = !!tg?.mini; if (this._mb !== mb) { this._mb = mb; ['sa1', 'jb1'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = mb ? 'none' : ''; }); }
     this.ui.hud(P, Infinity, 'MUSUH ' + (A.left + this.E.filter(e => e.mini && !e.out && !e.ko).length + (A.bossIn ? (this.E.some(e => e.boss && !e.ko) ? 1 : 0) : 1)));
     if (!this.E.some(p => p.act?.super) && !pl.act?.super) this.ar.ultiLight.intensity *= .9; }
   advRow() { // 5 bar darah kecil: tiap anak buah punya darah sendiri (yang sudah kalah kosong, yang belum datang penuh)
