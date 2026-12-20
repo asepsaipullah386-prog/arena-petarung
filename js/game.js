@@ -668,7 +668,7 @@ export class Match {
   blkOf(p) { return !!this.inpOf(p)?.block; }
   inpOf(p) { return p.k === 0 && !this.cfg.watch ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); }
   dirOf(p) { return this.inpOf(p)?.x || 0; }
-  ko(def, win) { this.slow = 1.1; this.koCam = { t: 0, x: def.x, w: def.w && !def.mini ? { ...def.w } : null }; if (def.mini) this.koCam = null; this.ui.flash?.(1); if (this.cfg.adv) return this.advKO(def, win);
+  ko(def, win) { if (def.mini) { this.koCam = null; this.hitstop = Math.max(this.hitstop || 0, .08); } else { this.slow = 1.1; this.koCam = { t: 0, x: def.x, w: def.w ? { ...def.w } : null }; this.ui.flash?.(1); } if (this.cfg.adv) return this.advKO(def, win);
     def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'roundEnd'; snd(110, .5, 'sawtooth', .2);
     win.wins++; this.ui.wins(this.P[0].wins, this.P[1].wins); this.emit({ ev: 'wins', a: this.P[0].wins, b: this.P[1].wins });
     const perfect = win.hp >= 200;
@@ -867,7 +867,7 @@ export class Match {
   loc3(e) { const f = this.fr, X = e.w.x - f.ox, Z = e.w.z - f.oz; return [X * f.ux + Z * f.uz, -X * f.uz + Z * f.ux]; }
   clamp3(e) { e.w.x = Math.max(-5.7, Math.min(5.7, e.w.x)); e.w.z = Math.max(-1.9, Math.min(3, e.w.z)); }
   takedown(p, t) { // TAKEDOWN: penghabisan anak buah yang darahnya tinggal sedikit
-    p.act = null; p.f.pose('upper', 30); this.slow = .7; this.ui.flash?.(.85); this.ui.banner(0, 'TAKEDOWN!'); this.shake = .5; snd(80, .5, 'sawtooth', .18);
+    p.act = null; p.f.pose('upper', 30); this.slow = .3; this.ui.flash?.(.85); this.ui.banner(0, 'TAKEDOWN!'); this.shake = .5; snd(80, .5, 'sawtooth', .18);
     for (let i = 0; i < 5; i++) this.ar.spark(t.x + (Math.random() - .5) * .6, .8 + Math.random(), i % 2 ? '#ffd23a' : '#ffffff', true);
     t.hp = 0; const dx = t.w.x - p.w.x, dz = t.w.z - p.w.z, l = Math.hypot(dx, dz) || 1; t.kbw = { x: dx / l * 7, z: dz / l * 7 }; this.ko(t, p); p.ul = Math.min(100, (p.ul || 0) + 10); }
   step3(dt, now, act, live) { const P = this.P, pl = P[0], A = this.adv, inp = this.input;
@@ -878,7 +878,7 @@ export class Match {
     if (inp.block && !this._pb) pl.pAt = performance.now(); this._pb = inp.block; if (pl.inv > 0) pl.inv -= dt;
     // gerak bebas pemain (joystick 2 arah: kiri-kanan & maju-mundur)
     const jx = inp.jx ?? inp.x, jy = inp.jy ?? 0, mag = Math.min(1, Math.hypot(jx, jy)), canMove = this.state === 'fight' && !pl.act && pl.stun <= 0 && pl.down <= 0 && !pl.ko && !inp.block, moving = canMove && mag > .25;
-    if (moving) { const sp = 3.1 * CHARS[pl.ci].spd / 3.3 * mag; pl.w.x += jx / mag * sp * dt * mag; pl.w.z -= jy / mag * sp * dt * mag; pl.mv = { x: jx, z: -jy }; } else pl.mv = null;
+    if (moving) { const sp = 3.6 * CHARS[pl.ci].spd / 3.3 * Math.min(1, mag * 1.4); pl.w.x += jx / mag * sp * dt; pl.w.z -= jy / mag * sp * dt; pl.mv = { x: jx, z: -jy }; } else pl.mv = null;
     // langkah pemain dalam bingkai pemain -> sasaran
     this.frame3(pl, tg); const u = { x: this.fr.ux, z: this.fr.uz }; pl.x = 0; if (tg !== pl) tg.x = this.fr.d; P[1] = tg; const ix = inp.x, iy = inp.y; inp.x = moving ? 1 : 0;
     this.stepOne(0, dt, now); if (tg !== pl) { this.stepGrab(pl, tg, dt); this.stepRope(pl, tg, dt); this.holdOnRock(pl, tg, dt); this.holdFrozen(pl, tg, dt); } inp.x = ix; inp.y = iy;
@@ -893,7 +893,7 @@ export class Match {
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; if (a.ko || b.ko || a.y > 1 || b.y > 1) continue; const dx = b.w.x - a.w.x, dz = b.w.z - a.w.z, d = Math.hypot(dx, dz), m = .72; if (d < m && d > 1e-4) { const p = (m - d) / 2; a.w.x -= dx / d * p; a.w.z -= dz / d * p; b.w.x += dx / d * p; b.w.z += dz / d * p; } }
     all.forEach(e => this.clamp3(e));
     // tampilkan di ruang 3D: grup tempur mengikuti bingkai pemain -> sasaran
-    const f = this.frame3(pl, tg), G = this.G3; G.position.set(f.ox, 0, f.oz); G.rotation.y = Math.atan2(-f.uz, f.ux); G.updateMatrixWorld(true);
+    const f = this.frame3(pl, tg), G = this.G3; G.position.set(f.ox, 0, f.oz); G.rotation.y = Math.atan2(-f.uz, f.ux); G.updateMatrix(); G.matrixWorld.copy(G.matrix);
     for (const e of all) { const [lx, lz] = this.loc3(e); e.x = lx; e.lz = lz; e.f.root.position.set(lx, Math.max(0, e.y), lz);
       let fx, fz; if (e === pl) { if (pl.mv && (!tg || tg === pl || this.d3(pl, tg) > 2.3)) { fx = pl.mv.x; fz = pl.mv.z; } else { fx = tg.w.x - pl.w.x; fz = tg.w.z - pl.w.z; } } else { fx = pl.w.x - e.w.x; fz = pl.w.z - e.w.z; }
       const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l; e.fw = { x: fx, z: fz }; const a = fx * f.ux + fz * f.uz, b = -fx * f.uz + fz * f.ux; e.f.root.rotation.y = Math.atan2(a, b) + (e.spin || 0) * (e.face || 1);
@@ -904,7 +904,7 @@ export class Match {
   tdTarget() { const pl = this.P[0]; let best = null, bd = 2.1; for (const e of this.E || []) if (e.mini && !e.ko && !e.out && e.hp / e.hpMax <= .3) { const d = this.d3(pl, e); if (d < bd) { bd = d; best = e; } } return best; }
   tdMark() { const pl = this.P[0], tg = this.tdTarget(), on = !!tg;
     let el = this._tdm; if (!el) { el = this._tdm = Object.assign(document.createElement('div'), { className: 'tdm', innerHTML: '⚡ JURUS = TAKEDOWN' }); document.body.appendChild(el); }
-    el.style.display = on ? '' : 'none'; if (!on) return; const v = new THREE.Vector3(tg.w.x, tg.y + 2.15, tg.w.z).project(this.ar.cam); el.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - v.y) / 2 * innerHeight).toFixed(0)}px)`; }
+    if (el._on !== on) { el._on = on; el.style.display = on ? '' : 'none'; } if (!on) return; const v = new THREE.Vector3(tg.w.x, tg.y + 2.15, tg.w.z).project(this.ar.cam); el.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - v.y) / 2 * innerHeight).toFixed(0)}px)`; }
   camera3(dt) { const P = this.P, pl = P[0], tg = P[1] && P[1].w ? P[1] : pl, cam = this.ar.cam, port = cam.aspect < 1;
     if (this.sCine) { const p = this.sCine.p, w = p.w || pl.w, fw = p.fw || { x: 1, z: 0 }, k = Math.min(1, this.sCine.t / .35), d = port ? 2.4 : 1.8; cam.position.set(w.x + fw.x * d * (1.1 - k * .3), 1.62 + (1 - k) * .3, w.z + fw.z * d + .25); cam.lookAt(w.x, 1.45, w.z); return; }
     const mx = pl.w.x * .65 + tg.w.x * .35, mz = pl.w.z * .65 + tg.w.z * .35, span = Math.hypot(tg.w.x - pl.w.x, tg.w.z - pl.w.z);
@@ -917,7 +917,7 @@ export class Match {
     let box = this._row; if (!box) { box = this._row = Object.assign(document.createElement('div'), { className: 'advRow' }); box.innerHTML = Array.from({ length: this.cfg.adv.total }, (_, i) => `<div><b>${i + 1}</b><span><i></i></span></div>`).join(''); }
     if (!box.isConnected) (document.getElementById('h1')?.closest('.pl') || document.body).appendChild(box); const A = this.adv, sn = A.sn || 0;
     [...box.children].forEach((el, i) => { const e = this.E.find(q => q.mini && q.sl === i && !q.out), hp = i >= sn ? 100 : e && !e.ko ? e.hp / e.hpMax * 100 : 0;
-      el.firstElementChild.nextElementSibling.firstChild.style.width = Math.max(0, hp).toFixed(0) + '%'; el.className = hp <= 0 ? 'dead' : e && e === this.P[1] ? 'on' : ''; }); }
+      const w = Math.max(0, Math.round(hp)), cl = hp <= 0 ? 'dead' : e && e === this.P[1] ? 'on' : ''; if (el._w !== w) { el._w = w; el.firstElementChild.nextElementSibling.firstChild.style.width = w + '%'; } if (el._c !== cl) { el._c = cl; el.className = cl; } }); }
   advKO(def, win) { const pl = this.P[0];
     if (def.mini) { def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; def.goneT = 0; this.adv.killed++; snd(150, .3, 'sawtooth', .12); return; }
     if (def === pl && this.G3) { pl.deaths++; const na = pl.age + pl.deaths; // SISTEM MENUA: bangkit lagi, tapi umur bertambah
