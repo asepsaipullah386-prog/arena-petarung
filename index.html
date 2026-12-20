@@ -64,8 +64,9 @@ body.watching #ctl{display:none!important}
 #intro .nm{margin-top:10px;text-align:center;opacity:0;animation:nmIn .8s ease-out 3s forwards}
 #intro .nm b{display:inline-block;font:800 clamp(14px,3.6vw,22px)/1 "Baloo 2",system-ui;letter-spacing:.14em;color:#f4ead4;text-shadow:0 0 12px #e5d3b366;position:relative;overflow:hidden;padding:2px 4px}
 #intro .nm b:after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#fffb,transparent);animation:sweep 1s ease-in-out 3.8s forwards}
-#intro .cr{display:flex;justify-content:center;gap:clamp(2px,1vw,10px);margin-top:12px;opacity:0;animation:nmIn .8s ease-out 3.6s forwards}
-#intro .cr img{height:min(15vh,90px);width:auto;filter:drop-shadow(0 4px 8px #000);animation:bob 1.2s ease-in-out infinite}
+#intro>div{width:100%;max-width:100vw}
+#intro .cr{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(2px,1vw,10px);max-width:96vw;margin:12px auto 0;opacity:0;animation:nmIn .8s ease-out 3.6s forwards}
+#intro .cr img{height:min(15vh,90px,19vw);max-width:17vw;object-fit:contain;width:auto;filter:drop-shadow(0 4px 8px #000);animation:bob 1.2s ease-in-out infinite}
 #intro .lb{margin:12px auto 0;width:min(60vw,320px);text-align:center;opacity:0;animation:nmIn .6s ease-out 3.2s forwards}
 #intro .lb i{display:block;height:7px;border-radius:6px;background:#ffffff1f;overflow:hidden;border:1px solid #e5d3b355}
 #intro .lb u{display:block;height:100%;width:0;background:linear-gradient(90deg,#0a525b,#e5d3b3,#f4ead4);transition:width .3s}
@@ -83,7 +84,7 @@ body.watching #ctl{display:none!important}
 <div id="intro"><div><div class="bo"><div class="sp"><img src="logo_as.webp" alt=""></div></div><div class="sh"></div><div class="nm"><b>A. SAIPULLAH APPS</b></div><div class="cr" id="introCr"></div><div class="lb"><i><u id="introBar"></u></i><span id="introPct">MEMUAT 0%</span></div></div></div>
 <script>
 (() => { const el = document.getElementById('intro'); for (let k = 0; k < 24; k++) { const i = document.createElement('i'); const a = Math.random() * 6.28, r = 120 + Math.random() * 220; i.style.left = '50%'; i.style.top = '40%'; i.style.setProperty('--x', Math.cos(a) * r + 'px'); i.style.setProperty('--y', Math.sin(a) * r + 'px'); i.style.animationDelay = (2.9 + Math.random() * 3) + 's'; el.appendChild(i); }
-  ['josh', 'xinn', 'yush', 'shadee', 'kyra', 'basalt', 'krant'].forEach((n, k) => { const im = new Image(); im.src = 'p/' + n + '.webp'; im.style.animationDelay = (k * .15) + 's'; document.getElementById('introCr').appendChild(im); });
+  ['josh', 'xinn', 'yush', 'shadee', 'kyra', 'basalt', 'krant', 'darius', 'zora'].forEach((n, k) => { const im = new Image(); im.src = 'p/' + n + '.webp'; im.style.animationDelay = (k * .15) + 's'; document.getElementById('introCr').appendChild(im); });
   let done = false, pct = 0; const t0 = Date.now(); const end = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 9600); };
   window.introProg = p => { pct = Math.max(pct, p); document.getElementById('introBar').style.width = Math.round(pct * 100) + '%'; document.getElementById('introPct').textContent = 'MEMUAT ' + Math.round(pct * 100) + '%'; if (pct >= 1) setTimeout(end, Math.max(400, 8500 - (Date.now() - t0))); };
   el.addEventListener('pointerdown', () => { if (pct >= 1) end(); }); setTimeout(end, 30000); })();
