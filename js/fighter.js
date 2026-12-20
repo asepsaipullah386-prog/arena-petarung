@@ -241,6 +241,7 @@ export class Fighter {
     this.body = new THREE.Group();            // untuk jatuh/lompat
     this.root.add(this.body);
     const s = gltf.scene;
+    this.limb = {}; s.traverse(o => { if (o.isBone) { const nm = o.name.replace(/^mixamorig:?/, ''); if (/^(Left|Right)(Hand|Foot)$/.test(nm)) this.limb[nm] = o; } }); // untuk jejak cahaya pukulan
     if (fix && !window.__nofix) fixArmWeights(s);
     // Xinn & Yush: lengan model terlalu panjang -> pendekkan lengan atas & bawah
     { let n = 0; s.traverse(o => { if (o.isSkinnedMesh) n = o.geometry.attributes.position.count; }); const k = window.__armk ?? ARMK[n]; if (k) s.traverse(o => { const nm = o.name.replace(/^mixamorig:?/, ''); if (/^(Left|Right)(ForeArm|Hand)$/.test(nm)) o.position.multiplyScalar(k); }); }

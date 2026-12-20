@@ -225,6 +225,11 @@ const ui = {
   wins(a, b) { [a, b].forEach((n, k) => $('w' + k).querySelectorAll('i').forEach((i, j) => i.classList.toggle('on', j < n))); },
   say(t) { voice(t); const e = $('msg'); e.textContent = t; e.classList.remove('mpop'); if (t) { void e.offsetWidth; e.classList.add('mpop'); } },
   cap(k, n, c) { const e = $('cap'); if (k < 0) { e.className = ''; document.body.classList.remove('cine'); return; } document.body.classList.add('cine'); e.innerHTML = '<b>' + esc(n) + '</b><span>' + esc(c) + '</span>'; e.className = 'on ' + (k ? 'r' : 'l'); },
+  superFx(k, c, col = '#ffd21f') { // sinematik super: ledakan warna + potret + nama super
+    let e = $('sfx'); if (!e) { e = document.createElement('div'); e.id = 'sfx'; document.body.appendChild(e); }
+    e.style.setProperty('--c', col); e.className = k ? 'r' : ''; e.innerHTML = `<div class="burst"></div><div class="lines"></div><img src="${c.img}" alt=""><b><small>${esc(c.name)}</small>${esc(c.ulti)}</b>`;
+    void e.offsetWidth; e.classList.add('go'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('go'), 1050); },
+  flash(v = .5) { let e = $('hfl'); if (!e) { e = document.createElement('div'); e.id = 'hfl'; document.body.appendChild(e); } e.style.setProperty('--v', v); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
   banner(k, t) { const e = $('ctr' + k); e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
   combo(k, n) { const e = $('cmb' + k); e.innerHTML = '<b>' + n + '</b> HITS'; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 900); },
   hud(P, t, r) { // hanya ubah tampilan yang berubah (hemat untuk laptop/HP lemah)

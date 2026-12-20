@@ -26,6 +26,8 @@ const BGS = {
 // model anak buah khusus mode petualangan (per bos). Bos tanpa model memakai versi bayangan dirinya.
 export const MINI = { josh: { file: 'm_josh.glb', name: 'Petinju Gimbal', ht: 1.78 }, xinn: { file: 'm_kungfu.glb', name: 'Murid Kungfu', ht: 1.72 } };
 MINI._ = MINI.xinn; // bos yang belum punya model anak buah sendiri memakai anak buah umum dulu
+export const AURA = { josh: '#ff4a3a', xinn: '#ff9a2a', yush: '#3ad8ff', shadee: '#7dff4a', kyra: '#ff6ad5', basalt: '#5aff9a', krant: '#ffb000', darius: '#ff5a1a', zora: '#b45cff' };
+const AGILE = new Set(['josh', 'xinn', 'yush', 'kyra', 'shadee', 'zora']), HEAVY = new Set(['basalt', 'krant', 'darius']);
 export const ARENAS = [{ id: 'gang', name: 'Gang Warung' }, { id: 'pantai', name: 'Pantai Senja' }, { id: 'atap', name: 'Atap Kota' }, { id: 'pasar', name: 'Pasar Pagi' }, { id: 'dojo', name: 'Dojo Kayu' }, { id: 'gunung', name: 'Puncak Gunung' }, { id: 'karang', name: 'Pantai Karang' }, { id: 'hutan', name: 'Hutan Reruntuhan' }, { id: 'padang', name: 'Padang Kincir' }, { id: 'gua', name: 'Gua Kristal' }];
 
 // ---------- serangan (LP MP HP LK MK HK + versi jongkok & lompat) ----------
@@ -436,6 +438,10 @@ export class Arena {
   gfx(level) { const lo = level === 'rendah'; this.R.setPixelRatio(this.slow ? .6 : lo ? .75 : Math.min(devicePixelRatio, 1)); this.crowd.visible = !['gunung', 'karang', 'hutan', 'padang', 'gua'].includes(this.theme); this._w = 0; }
   fist(x, y, dir) { if (!this.fistTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.shadowColor = '#ffb020'; g.shadowBlur = 18; g.font = '92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(64, 64); g.rotate(-Math.PI / 2); g.fillText('👊', 0, 6); this.fistTex = new THREE.CanvasTexture(c); this.fistTex.colorSpace = THREE.SRGBColorSpace; }
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.fistTex, transparent: true, depthWrite: false })); m.material.rotation = dir > 0 ? 0 : Math.PI; m.position.set(x, y, .45); m.scale.setScalar(.3); this.S.add(m); this.sparks.push({ m, t: 0, fist: dir }); }
+  puff(x, y, col, size = .22, life = .4, vy = .6, z = .35) { // partikel ringan (aura & jejak) — sprite dipakai ulang supaya tidak berat
+    const P = this.pf || (this.pf = []); let q = P.find(q => !q.on); if (!q) { if (P.length > 90) return; const m = new THREE.Sprite(); m.renderOrder = 4; this.S.add(m); q = { m }; P.push(q); }
+    const mc = this._pm || (this._pm = {}); q.m.material = mc[col] || (mc[col] = new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col }));
+    Object.assign(q, { on: true, t: 0, life, size, vy }); q.m.visible = true; q.m.position.set(x, y, z); q.m.scale.setScalar(size); }
   spark(x, y, col = '#ffe066', big = false) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); m.position.set(x, y, .4); m.scale.setScalar(.2); this.S.add(m); this.sparks.push({ m, t: 0, big }); if (big) { this.hitLight.color.set(col); this.hitLight.position.set(x, y, .8); this.hitLight.intensity = 7; } }
   // bola energi: inti bercahaya + pendar
   ball(col) { const g = new THREE.Group(); const core = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })); const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: col })); glow.scale.setScalar(1.1); g.add(core, glow); g.userData.glow = glow; this.S.add(g); return g; }
@@ -445,6 +451,7 @@ export class Arena {
     if (w !== this._w || h !== this._h) { this._w = w; this._h = h; this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     this.crowd.children.forEach(o => o.position.y = o.userData.h / 2 + .18 + Math.max(0, Math.sin(now / 180 + o.userData.ph)) * (hype ? .12 : .03));
     for (let i = this.sparks.length - 1; i >= 0; i--) { const s = this.sparks[i], life = s.fist ? .16 : s.big ? .5 : .28; s.t += dt; if (s.fist) { s.m.position.x += s.fist * dt * 3; s.m.scale.setScalar(.3 + s.t * 2.2); } else s.m.scale.setScalar((s.big ? 1.6 : .7) * Math.min(1, s.t * 8)); s.m.material.opacity = 1 - s.t / life; if (s.t > life) { this.S.remove(s.m); this.sparks.splice(i, 1); } }
+    if (this.pf) for (const q of this.pf) { if (!q.on) continue; q.t += dt; if (q.t > q.life) { q.on = false; q.m.visible = false; continue; } const k = q.t / q.life; q.m.position.y += q.vy * dt; q.m.scale.setScalar(q.size * (1 - k * .6)); q.m.material.opacity = 1; q.m.material.opacity = 1 - k; }
     this.hitLight.intensity *= Math.pow(.002, dt);
     this.R.render(this.S, this.cam);
   }
@@ -594,7 +601,7 @@ export class Match {
       if (!(p.hitDone && p.landed && p.act.m <= 7 && btn !== 'SA')) return;
     }
     let key = btn;
-    if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; }
+    if (btn === 'SA') { if (p.ul < 100) return; p.ul = 0; this.sCine = { p, t: 0 }; this.ui.superFx?.(p.k, CHARS[p.ci], AURA[CHARS[p.ci].id]); this.emit({ ev: 'sfx', k: p.k }); snd(70, .9, 'sawtooth', .16); }
     else if (btn === 'FB' || btn === 'UP' || btn === 'DP' || btn === 'DR' || btn === 'WK' || btn === 'SW' || btn === 'PA' || btn === 'CN' || btn === 'GP' || btn === 'GF' || btn === 'TG' || btn === 'TH' || btn === 'RB' || btn === 'TN' || btn === 'KB' || btn === 'BR' || btn === 'HJ' || btn === 'RK' || btn === 'RP' || btn === 'RT' || btn === 'SK') { if (p.y > 0 || (p.jm || 0) < 100) return; if (btn === 'FB' && p.fb) return; p.jm = 0; }
     else if (p.y > 0) key = btn.endsWith('P') ? 'jP' : 'jK';
     else if (p.crouch) key = 'c' + btn;
@@ -632,10 +639,12 @@ export class Match {
     if (blocked) { dmg = this.blkOf(def) ? 0 : dmg * .12; def.x += att.face * .18; def.stun = .12; snd(330, .06, 'triangle', .12); this.ar.spark(def.x - att.face * .35, def.crouch ? .8 : 1.25, '#9fd3ff'); this.emit({ ev: 'spark', x: def.x - att.face * .35, y: 1.2, c: '#9fd3ff' }); def.ul = Math.min(100, def.ul + 3); def.jm = Math.min(100, (def.jm || 0) + 3); }
     else {
       const ctr = def.act ? (def.hitDone ? 'PUNISH COUNTER' : 'COUNTER HIT') : null;
+      const rev = !ctr && att.hurtAt && performance.now() - att.hurtAt < 700 && !this._spr; if (rev) { this.ui.banner(att.k, 'REVERSAL'); }
       if (ctr) { if (!sp) dmg *= def.hitDone ? 1.3 : 1.2; this.ui.banner(att.k, ctr); this.emit({ ev: 'ctr', k: att.k, t: ctr }); snd(990, .12, 'square', .07); }
       att.jm = Math.min(100, (att.jm || 0) + 7); def.jm = Math.min(100, (def.jm || 0) + 4);
       att.combo = (att.lastHit && performance.now() - att.lastHit < 900) ? att.combo + 1 : 1; att.lastHit = performance.now(); att.stats.hits++; att.stats.maxCombo = Math.max(att.stats.maxCombo, att.combo);
       if (att.combo > 1) { if (!sp) dmg *= Math.max(.5, 1 - (att.combo - 1) * .1); this.ui.combo(att.k, att.combo); this.emit({ ev: 'combo', k: att.k, n: att.combo }); }
+      def.hurtAt = performance.now(); if (a.super || sp || a.dmg > 9) { this.ui.flash?.(a.super ? .9 : .45); this.shake = Math.max(this.shake || 0, a.super ? .45 : .2); }
       def.spin = 0; def.act = null; def.stun = a.super ? .9 : a.dmg > 9 ? .45 : .32; if (ctr) def.stun += .15; def.kb = att.face * (a.super ? 6 : a.dmg > 9 ? 3.2 : 1.8); this.hitstop = a.dmg > 9 ? .06 : .035;
       if (a.down || (a.lift && def.y <= 0 && false) || def.y > 0) { def.down = a.launch ? 1.5 : 1.1; def.vy = a.launch ? 5 : a.super ? 4 : 2.2; if (a.launch) { def.kb = att.face * 8; this.shake = .4; this.hitstop = .1; } def.y = Math.max(def.y, .01); def.f.grounded = false; def.f.pose('down', 10); }
       else { const hn = def.crouch ? 'crouchBlock' : a.h === 'low' ? 'hitLow' : a.h === 'mid' ? 'hitMid' : (att.combo % 2 ? 'hit' : 'hitMid'); if (def.f.hasClip(hn)) def.f.setClip(hn, 1); def.f.pose(hn, 30); }
@@ -653,7 +662,7 @@ export class Match {
   blkOf(p) { return !!this.inpOf(p)?.block; }
   inpOf(p) { return p.k === 0 && !this.cfg.watch ? this.input : (this.cfg.ai || this.cfg.dummy ? p.aiIn : this.remote); }
   dirOf(p) { return this.inpOf(p)?.x || 0; }
-  ko(def, win) { if (this.cfg.adv) return this.advKO(def, win);
+  ko(def, win) { this.slow = 1.1; this.koCam = { t: 0, x: def.x }; this.ui.flash?.(1); if (this.cfg.adv) return this.advKO(def, win);
     def.ko = true; def.act = null; def.down = 99; def.vy = 3; def.y = .01; def.f.grounded = false; def.f.pose('ko', 8); def.x += win.face * .6; this.state = 'roundEnd'; snd(110, .5, 'sawtooth', .2);
     win.wins++; this.ui.wins(this.P[0].wins, this.P[1].wins); this.emit({ ev: 'wins', a: this.P[0].wins, b: this.P[1].wins });
     const perfect = win.hp >= 200;
@@ -719,6 +728,8 @@ export class Match {
     const guest = this.cfg.net?.role === 'guest';
     if (guest) return this.stepGuest(dt, now);
     if (this.cfg.adv) return this.stepAdv(dt, now);
+    if (this.sCine) { this.sCine.t += dt; if (this.sCine.t > .95) this.sCine = null; else dt *= .04; }
+    if (this.slow > 0) { this.slow -= dt; dt *= .3; }
     if (this.hitstop > 0) { this.hitstop -= dt; dt *= .15; }
     if (this.state === 'fight') { this.timer -= dt; if (this.timer <= 0) { this.timer = 0; this.timeUp(); } }
     for (let k = 0; k < 2; k++) this.stepOne(k, dt, now);
@@ -788,7 +799,7 @@ export class Match {
       if (CHARS[p.ci].crew) this.stepDarius(p, o, dt);
       if (CHARS[p.ci].arwah) this.stepZora(p, o, dt);
       // lompat (joystick ke atas)
-      if (live && my > .5 && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { p.vy = 5.6; p.y = .001; p.vx = mx * 2.4; snd(500, .08, 'triangle', .06); }
+      if (live && my > .5 && p.y <= 0 && !p.act && p.stun <= 0 && p.down <= 0) { p.vy = 5.6; p.y = .001; p.vx = mx * 2.4; snd(500, .08, 'triangle', .06); if (AGILE.has(CHARS[p.ci].id) && Math.abs(mx) > .3) p.flip = { t: 0, d: Math.sign(mx) * p.face }; }
       const onGround = p.y <= 0;
       const spd = CHARS[p.ci].spd * (mx * p.face < 0 ? .65 : 1);
       if (onGround && !p.crouch && p.down <= 0) p.x += mx * spd * dt; else if (!onGround) p.x += p.vx * dt;
@@ -825,6 +836,9 @@ export class Match {
     this.shake = .5; snd(90, .8, 'sawtooth', .14); for (let i = 0; i < 3; i++) this.ar.spark(b.x + (Math.random() - .5), .5 + Math.random() * 1.5, '#ff3a5a');
     this.say('BOS: ' + b.name.toUpperCase() + '!', 1.6); }
   stepAdv(dt, now) { const P = this.P, pl = P[0], A = this.adv; if (!A || !this.E) return;
+    if (this.sCine) { this.sCine.t += dt; if (this.sCine.t > .95) this.sCine = null; else dt *= .04; }
+    if (this.slow > 0) { this.slow -= dt; dt *= .3; }
+
     if (this.hitstop > 0) { this.hitstop -= dt; dt *= .15; }
     const act = this.E.filter(e => !e.out), live = act.filter(e => !e.ko);
     const jd = Math.abs(this.input.x) > .5 ? Math.sign(this.input.x) : 0, side = jd ? live.filter(e => Math.sign(e.x - pl.x) === jd) : [];
@@ -1114,16 +1128,26 @@ export class Match {
     else if (lying) { p.f.grounded = false; p.f.body.rotation.x += (-Math.PI / 2 * .92 - p.f.body.rotation.x) * Math.min(1, dt * 7); p.f.body.position.y += (.12 - p.f.body.position.y) * Math.min(1, dt * 7); }
     else { p.f.body.rotation.x *= Math.max(0, 1 - dt * 10); p.f.body.position.y *= Math.max(0, 1 - dt * 10); if (p.y <= 0) p.f.grounded = true; else p.f.grounded = false; }
     p.f.update(dt);
+    if (p.flip && !lying) { if (p.y <= 0 || p.act) p.flip = null; else { p.flip.t += dt; const th = Math.min(1, p.flip.t / .6) * Math.PI * 2 * p.flip.d, b = p.f.body; b.rotation.x = th; b.position.y = .9 - .9 * Math.cos(th); b.position.z = -.9 * Math.sin(th); if (Math.random() < .5) this.ar.puff(p.x, p.y + .9, AURA[CHARS[p.ci].id] || '#fff', .3, .3, 0); } }
+    else if (p.f.body.position.z) p.f.body.position.z *= Math.max(0, 1 - dt * 12);
+    if (p.air && p.y <= 0 && HEAVY.has(CHARS[p.ci].id)) { this.shake = Math.max(this.shake || 0, .3); for (let i = 0; i < 6; i++) this.ar.puff(p.x + (i - 2.5) * .25, .1, '#c9b79a', .45, .5, .5); snd(60, .3, 'sine', .14); }
+    p.air = p.y > .05;
+    // aura saat super penuh / jurus
+    if ((p.ul >= 100 || p.act?.sp) && !p.ko && !p.out && Math.random() < dt * 16) this.ar.puff(p.x + (Math.random() - .5) * .8, .2 + Math.random() * 1.6, AURA[CHARS[p.ci].id] || '#fff', .28 + Math.random() * .2, .55, 1.1);
+    // jejak cahaya tangan/kaki saat memukul
+    const a0 = p.act; if (a0 && !a0.sp && !a0.super && p.t > a0.hit - .14 && p.t < a0.hit + .08 && p.f.limb) { const kick = /K$/.test(p.actKey || ''), L = p.f.limb, c1 = L[kick ? 'RightFoot' : 'RightHand'], c2 = L[kick ? 'LeftFoot' : 'LeftHand']; if (c1 && c2) { const v1 = c1.getWorldPosition(this._v1 || (this._v1 = new THREE.Vector3())), v2 = c2.getWorldPosition(this._v2 || (this._v2 = new THREE.Vector3())), v = (v1.x - p.x) * p.face > (v2.x - p.x) * p.face ? v1 : v2; this.ar.puff(v.x, v.y, a0.dmg > 9 ? '#ffd23a' : '#ffffff', a0.dmg > 9 ? .34 : .24, .2, 0, v.z + .05); } }
     if (cLie) p.f.liftAboveFloor(true); else if (lying || p.down > 0) p.f.liftAboveFloor();
   }
   camera(dt) {
     const P = this.P, cam = this.ar.cam, c = cam.aspect, port = c < 1;
     if (this.cine) { const ci = this.cine, p = P[ci.who < 0 ? 0 : ci.who], ph = ci.who ? (ci.t - .9) / .9 : ci.t / .9, d = (port ? 3.2 : 2.3) - Math.min(1, ph) * .7;
       cam.position.set(p.x + p.face * d * .8, 1.5 + (1 - ph) * .35, d * .75 + .3); cam.lookAt(p.x, 1.35, 0); return; }
+    if (this.sCine) { const p = this.sCine.p, k = Math.min(1, this.sCine.t / .35), d = port ? 2.4 : 1.7; cam.position.set(p.x + p.face * d * (1.1 - k * .35), 1.62 + (1 - k) * .3, d * (1 - k * .25) + .25); cam.lookAt(p.x, 1.48, 0); return; }
     const mid = (P[0].x + P[1].x) / 2, span = Math.abs(P[0].x - P[1].x);
-    const sup = P.some(p => p.act?.super); this.zoom = (this.zoom || 1) + ((sup ? .78 : 1) - (this.zoom || 1)) * Math.min(1, dt * 4);
+    const sup = P.some(p => p.act?.super), cmb = P.some(p => (p.combo || 0) >= 4); this.zoom = (this.zoom || 1) + ((sup ? .78 : cmb ? .86 : 1) - (this.zoom || 1)) * Math.min(1, dt * 4);
     const dist = ((port ? 7.4 : 4.7) + span * (port ? 1.1 : .55)) * this.zoom;
     cam.position.set(mid + (this.shake > 0 ? (Math.random() - .5) * this.shake * .3 : 0), 1.55 + (port ? .6 : 0), dist); cam.lookAt(mid, 1.05 + (port ? .1 : 0), 0);
+    if (this.koCam) { const c = this.koCam; c.t += dt; if (c.t > 2.4) this.koCam = null; else { const a = Math.min(1, c.t / 1.2) * .55; cam.position.x = c.x + Math.sin(a) * dist * .9; cam.position.z = Math.cos(a) * dist * .85; cam.lookAt(c.x, 1, 0); } }
     this.shake = Math.max(0, this.shake - dt);
   }
   // ---------- online: tamu menerima keadaan dari tuan rumah ----------
@@ -1137,10 +1161,11 @@ export class Match {
     else if (m.ev === 'fx') this.fxAdd(m);
     else if (m.ev === 'combo') this.ui.combo(m.k, m.n);
     else if (m.ev === 'ctr') this.ui.banner(m.k, m.t);
+    else if (m.ev === 'sfx') { const p = this.P[m.k]; if (p) { this.ui.superFx?.(m.k, CHARS[p.ci], AURA[CHARS[p.ci].id]); this.sCine = { p, t: 0 }; } }
     else if (m.ev === 'wins') this.ui.wins(m.a, m.b);
     else if (m.ev === 'end') this.cfg.onEnd?.(m.res);
   }
-  stepGuest(dt, now) {
+  stepGuest(dt, now) { if (this.sCine) { this.sCine.t += dt; if (this.sCine.t > .95) this.sCine = null; }
     const s = this.snap; const P = this.P;
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.p[k]; p.x += (q[0] - p.x) * Math.min(1, dt * 15); p.y = q[1]; p.face = q[2]; if (p.f.targetName !== q[3]) p.f.pose(q[3], 18); p.f.layer(q[3] === 'idle' ? (CHARS[p.ci].style === 'box' ? 1.3 : .7) : 0, 0, 0); p.hp = q[4]; p.ul = q[5]; p.ko = !!q[6]; p.down = q[7] ? 1 : 0; p.jm = q[8] || 0; p.spin = q[9] || 0; if (q[10]) p.f.syncClip(q[10], q[11]); else if (p.f.cl) p.f.cl = null; this.place(p, dt, now); }
     if (s) for (let k = 0; k < 2; k++) { const p = P[k], q = s.sh?.[k]; if (!p.shadow) continue; if (q) { p.shadow.x = q[0]; p.shadow.op = q[2]; p.shadow.y = q[3] || 0; p.shadow.side = q[4]; if (p.shadow.f.targetName !== q[1]) p.shadow.f.pose(q[1], 30); } else p.shadow.op = 0; this.placeShadow(p, dt); }
